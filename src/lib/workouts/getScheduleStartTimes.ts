@@ -1,6 +1,9 @@
 import { unstable_cache } from "next/cache";
 import { getSql } from "@/lib/db";
-import type { ScheduleStartTimes } from "@/lib/backblast/backblastSummaryLine";
+import { buildScheduleStartTimes, type ScheduleRow, type ScheduleStartTimes } from "@/lib/backblast/backblastSummaryLine";
+
+/** Revalidated by the admin workout mutation routes. */
+export const SCHEDULE_START_TIMES_TAG = "workout-schedule";
 
 /** The schedule changes rarely and every card list shares it: one Neon wake a day. */
 export const SCHEDULE_START_TIMES_CACHE_SECONDS = 86_400;
@@ -14,17 +17,11 @@ export const SCHEDULE_START_TIMES_CACHE_SECONDS = 86_400;
 const queryScheduleStartTimes = unstable_cache(
   async (): Promise<ScheduleStartTimes> => {
     const sql = getSql();
-    const rows = await sql`SELECT ao_name, day_of_week, start_time::text AS start_time FROM workout_schedule WHERE start_time IS NOT NULL ORDER BY start_time DESC`;
-    const out: ScheduleStartTimes = {};
-    for (const r of rows as Array<{ ao_name: string | null; day_of_week: number; start_time: string }>) {
-      if (!r.ao_name) continue;
-      // Ordered latest-first, so the earliest start overwrites last.
-      (out[r.ao_name] ??= {})[r.day_of_week] = r.start_time;
-    }
-    return out;
+    const rows = await sql`SELECT ao_name, day_of_week, start_time::text AS start_time, COALESCE(is_active, false) AS is_active FROM workout_schedule WHERE start_time IS NOT NULL`;
+    return buildScheduleStartTimes(rows as ScheduleRow[]);
   },
   ["workout-schedule-start-times-v1"],
-  { revalidate: SCHEDULE_START_TIMES_CACHE_SECONDS, tags: ["workout-schedule"] },
+  { revalidate: SCHEDULE_START_TIMES_CACHE_SECONDS, tags: [SCHEDULE_START_TIMES_TAG] },
 );
 
 /** Empty on any failure (the cache does not store a thrown result), so cards simply omit the time. */

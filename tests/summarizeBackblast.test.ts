@@ -97,3 +97,41 @@ test("summary line omits unknown parts", () => {
   assert.equal(buildBackblastSummaryLine({ paxCount: null, qName: null, eventDate: "2026-12-15", time: null }), "Dec 15, 2026");
   assert.equal(buildBackblastSummaryLine({ paxCount: null, qName: null, eventDate: null, time: null }), "");
 });
+
+test("decodes numeric and named entities in the Q handle", () => {
+  for (const ent of ["&#039;", "&#x27;", "&#39;", "&apos;"]) {
+    const html = `<p>Backblast! X DATE : 2026-12-10 Q : <span class="mention">@O${ent}Brien</span> PAX : <span class="mention">@A</span> COUNT : 3</p>`;
+    assert.equal(summarizeBackblast({ ...blank, content_html: html }).qName, "O'Brien", ent);
+  }
+});
+
+test("title needs a separator after Backblast and stops at the first label or line break", () => {
+  const t = (s: string) => summarizeBackblast({ ...blank, content_text: s }).title;
+  assert.equal(t("Backblast is there, but we forgot to take a picture\nDATE: 2026-12-10"), null);
+  assert.equal(t("Backblast later but holy cow that was fun you guys!!!"), null);
+  assert.equal(t("Backblast - Kenmo\nDATE: 2026-12-10"), "Kenmo");
+  assert.equal(t("Backblast: Kenmo DATE: 2026-12-10"), "Kenmo");
+  assert.equal(t("Backblast! Kenmo\nsome other line\nDATE: 2026-12-10"), "Kenmo");
+  assert.equal(t("Backblast! Kenmo Q: Bob PAX: a"), "Kenmo");
+  assert.equal(t("Backblast! " + "x".repeat(150) + " DATE: 1"), null);
+});
+
+test("hand-typed Q accepts a short plain name, trimmed", () => {
+  const q = (s: string) => summarizeBackblast({ ...blank, content_text: s }).qName;
+  assert.equal(q("Backblast! X\nDATE: 2026-12-10\nQ: Knope,\nPAX: a"), "Knope");
+  assert.equal(q("Q: Knope"), "Knope");
+  assert.equal(q("Q: " + "y".repeat(80)), null);
+  assert.equal(q("Q:"), null);
+});
+
+test("PAX mention-count fallback needs a bounded segment of mentions only", () => {
+  const html = (pax: string) => `<p>PAX : ${pax}</p>`;
+  const m = (n: string) => `<span class="mention">@${n}</span>`;
+  const count = (h: string) => summarizeBackblast({ ...blank, content_html: h }).paxCount;
+  assert.equal(count(html(`${m("A")} ${m("B")} COT : x`)), 2);
+  assert.equal(count(html(`${m("A")} ${m("B")} ${m("C")} <strong>NOTES :</strong> x`)), 3);
+  assert.equal(count(html(`${m("A")} ${m("B")}`)), null, "unbounded segment");
+  assert.equal(count(html(`${m("A")} Bob WEATHER : x`)), null, "plain name present");
+  assert.equal(count(html(`${m("A")} , ${m("B")} MARY : x`)), 2, "separators are fine");
+  assert.equal(count("<p>COUNT : 7 PAX : a</p>"), 7);
+});

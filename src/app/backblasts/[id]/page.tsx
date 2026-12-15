@@ -8,7 +8,7 @@ import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { extractFirstImageUrl } from "@/lib/backblast/getBackblastsPaginated";
 import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
 import { summarizeBackblast } from "@/lib/backblast/summarizeBackblast";
-import { resolveStartTime } from "@/lib/backblast/backblastSummaryLine";
+import { resolveStartTime, buildBackblastSummaryLine, buildBackblastDescription } from "@/lib/backblast/backblastSummaryLine";
 import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
 import { replaceEmojiShortcodes, replaceEmojiShortcodesInHtml } from "@/lib/slack/emojiShortcodes";
 import type { F3Event } from "@/types/f3Event";
@@ -44,9 +44,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   const evt = await getEvent(id);
   if (!evt) return { title: "Backblast" };
+  const summary = summarizeBackblast(evt);
+  const schedule = evt.event_time ? null : await getScheduleStartTimes();
+  const line = buildBackblastSummaryLine({
+    paxCount: summary.paxCount,
+    qName: summary.qName,
+    eventDate: evt.event_date,
+    time: resolveStartTime(evt, schedule),
+  });
   return {
-    title: summarizeBackblast(evt).title ?? "Backblast",
-    description: evt.content_text ? replaceEmojiShortcodes(evt.content_text).slice(0, 140) : undefined,
+    title: summary.title ?? "Backblast",
+    description: buildBackblastDescription(evt.ao_display_name, line),
   };
 }
 

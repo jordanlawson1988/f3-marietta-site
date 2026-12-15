@@ -6,6 +6,43 @@
 /** AO name -> day of week (as stored: 0 or 7 = Sunday) -> "HH:MM:SS" start time. */
 export type ScheduleStartTimes = Record<string, Record<number, string>>;
 
+export type ScheduleRow = {
+  ao_name: string | null;
+  day_of_week: number;
+  start_time: string;
+  is_active: boolean;
+};
+
+/**
+ * Build the lookup from raw rows. Per AO and weekday an active row beats an
+ * inactive one (retired times are used only when nothing active exists), then
+ * the earliest start wins. Weekdays are normalized with % 7 so 0 and 7 are
+ * both Sunday and row order never matters.
+ */
+export function buildScheduleStartTimes(rows: ScheduleRow[]): ScheduleStartTimes {
+  const out: ScheduleStartTimes = {};
+  const active: Record<string, boolean> = {};
+  for (const r of rows) {
+    if (!r.ao_name || !r.start_time || !Number.isFinite(r.day_of_week)) continue;
+    const dow = ((r.day_of_week % 7) + 7) % 7;
+    const key = `${r.ao_name}\u0000${dow}`;
+    const current = out[r.ao_name]?.[dow];
+    const wins =
+      current === undefined ||
+      (r.is_active && !active[key]) ||
+      (r.is_active === !!active[key] && r.start_time < current);
+    if (!wins) continue;
+    (out[r.ao_name] ??= {})[dow] = r.start_time;
+    active[key] = r.is_active;
+  }
+  return out;
+}
+
+export function buildBackblastDescription(ao: string | null, summaryLine: string): string {
+  return [ao?.trim() || "F3 Marietta", summaryLine].filter(Boolean).join(" \u00B7 ") +
+    (summaryLine ? "" : " backblast");
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 type Ymd = { y: number; m: number; d: number };
@@ -55,10 +92,7 @@ export function resolveStartTime(
   if (dow === null || !event.ao_display_name || !schedule) return null;
   const days = schedule[event.ao_display_name];
   if (!days) return null;
-  for (const [key, time] of Object.entries(days)) {
-    if (Number(key) % 7 === dow) return formatClockTime(time);
-  }
-  return null;
+  return formatClockTime(days[dow] ?? days[dow + 7] ?? null);
 }
 
 export function formatSummaryDate(value: string | Date | null | undefined): string | null {
@@ -66,18 +100,20 @@ export function formatSummaryDate(value: string | Date | null | undefined): stri
   return ymd ? `${MONTHS[ymd.m - 1]} ${ymd.d}, ${ymd.y}` : null;
 }
 
-export function buildBackblastSummaryLine(parts: {
+export function buildBackblastSummaryParts(parts: {
   paxCount: number | null;
   qName: string | null;
   eventDate: string | Date | null;
   time: string | null;
-}): string {
+}): string[] {
   return [
     parts.paxCount != null ? `${parts.paxCount} PAX` : null,
     parts.qName ? `Q ${parts.qName}` : null,
     formatSummaryDate(parts.eventDate),
     parts.time,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter((p): p is string => !!p);
+}
+
+export function buildBackblastSummaryLine(parts: Parameters<typeof buildBackblastSummaryParts>[0]): string {
+  return buildBackblastSummaryParts(parts).join(" \u00B7 ");
 }

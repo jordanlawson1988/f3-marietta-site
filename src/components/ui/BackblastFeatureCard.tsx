@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
+import { BackblastSummaryLine } from "@/components/ui/BackblastSummaryLine";
 import { getBackblastCardSummary } from "@/lib/backblast/backblastCardSummary";
 import type { ScheduleStartTimes } from "@/lib/backblast/backblastSummaryLine";
 import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
@@ -9,7 +10,7 @@ import type { F3EventRow } from "@/lib/backblast/getBackblastsPaginated";
 type Props = { item: F3EventRow; className?: string; schedule?: ScheduleStartTimes | null };
 
 export function BackblastFeatureCard({ item, className = "", schedule }: Props) {
-  const { title, line } = getBackblastCardSummary(item, schedule);
+  const { title, parts } = getBackblastCardSummary(item, schedule);
   const photo = getBackblastImage(item.id, item.image_url);
 
   return (
@@ -36,14 +37,14 @@ export function BackblastFeatureCard({ item, className = "", schedule }: Props) 
             "linear-gradient(115deg, rgba(10,13,18,.92) 0%, rgba(10,13,18,.78) 45%, rgba(10,13,18,.45) 100%)",
         }}
       />
-      <div className="relative z-10 flex flex-col h-full">
+      <div className="relative z-10 flex flex-col min-h-[432px]">
         <MonoTag variant="steel">{item.ao_display_name ?? "F3 Marietta"}</MonoTag>
-        <h3 className="mt-5 font-display font-bold uppercase text-[clamp(36px,4vw,56px)] leading-[.92] tracking-[-.01em] max-w-[580px]">
+        <h3 className="mt-5 font-display font-bold uppercase text-[clamp(36px,4vw,56px)] leading-[.92] tracking-[-.01em] max-w-[580px] mb-8">
           {title}
         </h3>
-        {line && (
+        {parts.length > 0 && (
           <div className="mt-auto pt-6 border-t border-bone/20 font-mono text-[11px] tracking-[.15em] uppercase text-bone/80">
-            {line}
+            <BackblastSummaryLine parts={parts} />
           </div>
         )}
       </div>

@@ -57,3 +57,27 @@ test("html: legitimate italics and unknown names are untouched", () => {
   const html = "<p>_ok_ <em>hello</em> :foo<em>bar</em>baz: 10:16:7</p>";
   assert.equal(replaceEmojiShortcodesInHtml(html), html);
 });
+
+test("prototype keys are not emoji", () => {
+  for (const name of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+    assert.equal(replaceEmojiShortcodes(`:${name}:`), `:${name}:`);
+  }
+});
+
+test("numeric-only names do not convert inside digit runs", () => {
+  assert.equal(replaceEmojiShortcodes("5:100:30"), "5:100:30");
+  assert.equal(replaceEmojiShortcodes("10:100:5"), "10:100:5");
+  assert.equal(replaceEmojiShortcodes("a +1: :+1:"), "a +1: \u{1F44D}");
+  assert.equal(replaceEmojiShortcodes("Great :100:"), "Great \u{1F4AF}");
+});
+
+test("glued-on codes after letters, apostrophes and digits still convert", () => {
+  assert.equal(replaceEmojiShortcodes("Milton’s Ladder:ladder:"), "Milton’s Ladder\u{1FA9C}");
+  assert.equal(replaceEmojiShortcodes("2.0:skullandcrossbones:"), "2.0☠️");
+});
+
+test("underscore-stripped fallback only applies to names with two or more underscores", () => {
+  assert.equal(replaceEmojiShortcodes("Note:redcar:"), "Note:redcar:");
+  assert.equal(replaceEmojiShortcodes(":flyingdisc:"), ":flyingdisc:");
+  assert.equal(replaceEmojiShortcodes(":skullandcrossbones:"), "☠️");
+});

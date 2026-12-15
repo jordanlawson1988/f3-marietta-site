@@ -1,7 +1,7 @@
 import type { F3EventRow } from "@/lib/backblast/getBackblastsPaginated";
 import { summarizeBackblast } from "@/lib/backblast/summarizeBackblast";
 import {
-  buildBackblastSummaryLine,
+  buildBackblastSummaryParts,
   resolveStartTime,
   type ScheduleStartTimes,
 } from "@/lib/backblast/backblastSummaryLine";
@@ -10,11 +10,11 @@ import {
 export function getBackblastCardSummary(
   item: F3EventRow,
   schedule?: ScheduleStartTimes | null,
-): { title: string; line: string } {
+): { title: string; parts: string[] } {
   const s = summarizeBackblast(item);
   return {
     title: s.title ?? "Backblast",
-    line: buildBackblastSummaryLine({
+    parts: buildBackblastSummaryParts({
       paxCount: s.paxCount,
       qName: s.qName,
       eventDate: item.event_date,

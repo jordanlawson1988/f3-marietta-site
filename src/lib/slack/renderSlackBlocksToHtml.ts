@@ -96,16 +96,17 @@ async function renderSectionBlock(
     }
 
     const textType = textObj.type as string;
-    const rawText = replaceEmojiShortcodes(textObj.text as string || '');
+    const rawText = textObj.text as string || '';
 
     if (textType === 'mrkdwn') {
         const { html, text } = await convertMrkdwnToHtml(rawText, userLookup);
         return { html: `<p>${html}</p>`, text };
     }
 
+    const plain = replaceEmojiShortcodes(rawText);
     return {
-        html: `<p>${escapeHtml(rawText)}</p>`,
-        text: rawText,
+        html: `<p>${escapeHtml(plain)}</p>`,
+        text: plain,
     };
 }
 
@@ -268,6 +269,17 @@ async function renderRichTextSection(
 }
 
 /**
+ * Emoji conversion that leaves Slack link/mention tokens (<...>) and code
+ * spans (`...`) untouched.
+ */
+function replaceShortcodesOutsideLiterals(mrkdwn: string): string {
+    return mrkdwn
+        .split(/(<[^<>\n]*>|`[^`]*`)/)
+        .map((part, i) => (i % 2 === 1 ? part : replaceEmojiShortcodes(part)))
+        .join('');
+}
+
+/**
  * Convert Slack mrkdwn to HTML
  */
 async function convertMrkdwnToHtml(
@@ -276,7 +288,7 @@ async function convertMrkdwnToHtml(
 ): Promise<{ html: string; text: string }> {
     // Emoji first: the italic pass below would otherwise mangle shortcodes
     // containing underscores (:skull_and_crossbones:).
-    mrkdwn = replaceEmojiShortcodes(mrkdwn);
+    mrkdwn = replaceShortcodesOutsideLiterals(mrkdwn);
     let html = escapeHtml(mrkdwn);
     let text = mrkdwn;
 

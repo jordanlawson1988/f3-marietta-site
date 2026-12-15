@@ -69,3 +69,16 @@ test("rich_text emoji without unicode resolves from its name", async () => {
   assert.ok(html.includes("\u{1F385}") && text.includes("\u{1F385}"));
   assert.ok(html.includes(":nope_zzz:"));
 });
+
+test("link tokens and code spans are not touched by emoji conversion", async () => {
+  const { html, text } = await renderSlackBlocksToHtml([
+    {
+      type: "section",
+      text: { type: "mrkdwn", text: "<https://x.com/a:smile:b> and `:smile:` and :smile:" },
+    },
+  ]);
+  assert.ok(html.includes('href="https://x.com/a:smile:b"'), html);
+  assert.ok(html.includes("<code>:smile:</code>"), html);
+  assert.ok(html.endsWith("\u{1F604}</p>"), html);
+  assert.equal(text, "https://x.com/a:smile:b and :smile: and \u{1F604}");
+});

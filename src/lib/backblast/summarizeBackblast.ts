@@ -19,41 +19,66 @@ const MENTION_CLOSE = "\u0002";
 const SLACK_ID = /^[UW][A-Z0-9]{8,}$/;
 
 function decode(s: string): string {
+  const cp = (n: number) => {
+    try {
+      return String.fromCodePoint(n);
+    } catch {
+      return "";
+    }
+  };
   return s
+    .replace(/&#(\d+);/g, (_, d) => cp(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => cp(parseInt(h, 16)))
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&");
 }
 
-/** Flatten stored html: mentions become \u0001name\u0002 markers, other tags become spaces. */
+function tidy(s: string): string {
+  return s.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n+/g, "\n").trim();
+}
+
+/** Flatten stored html: mentions become \u0001name\u0002 markers, breaks become newlines. */
 function flattenHtml(html: string): string {
-  return decode(
-    html
-      .replace(/<span[^>]*class="mention"[^>]*>\s*@?([^<]*?)\s*<\/span>/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`)
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]*>/g, " "),
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  return tidy(
+    decode(
+      html
+        .replace(/<span[^>]*class="mention"[^>]*>\s*@?([^<]*?)\s*<\/span>/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`)
+        .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, "\n")
+        .replace(/<[^>]*>/g, " "),
+    ),
+  );
 }
 
 function flattenText(text: string): string {
   // Unresolved ids (@U123...) are marked as mentions so they can be counted but never shown.
-  return text
-    .replace(/@([A-Za-z0-9_.'-]+)/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`)
-    .replace(/\s+/g, " ")
-    .trim();
+  return tidy(text.replace(/@([A-Za-z0-9_.'-]+)/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`));
 }
 
 const MENTION_RE = new RegExp(`${MENTION_OPEN}([^${MENTION_CLOSE}]*)${MENTION_CLOSE}`, "g");
+const MARKERS_RE = new RegExp(`[${MENTION_OPEN}${MENTION_CLOSE}]`, "g");
+const NOT_ALNUM_BEFORE = "(?<![A-Za-z0-9])";
+const FIELD_LABEL = new RegExp(`${NOT_ALNUM_BEFORE}(?:DATE|AO|Q|PAX|FNGs?|COUNT)\\s*:`, "i");
+const END_LABELS = new RegExp(
+  `${NOT_ALNUM_BEFORE}(?:FNGs?|COUNT|COT|ANNOUNCEMENTS|NOTES|WARMUP|THE THANG|MARY|CONDITIONS|WEATHER|MOLESKIN\\w*)\\s*:`,
+  "i",
+);
+const MAX_TITLE = 100;
+const MAX_PLAIN_Q = 30;
 
 function parseTitle(flat: string): string | null {
-  const m = flat.match(/^\s*Backblast!?\s*(.*?)\s*(?<![A-Za-z0-9])DATE\s*:/i);
-  const raw = m?.[1]?.replace(new RegExp(`[${MENTION_OPEN}${MENTION_CLOSE}]`, "g"), "").trim();
-  if (!raw) return null;
+  const m = flat.match(/^\s*Backblast\s*(?:!|:|[-\u2013\u2014])\s*([^]*)$/i);
+  if (!m) return null;
+  let rest = m[1];
+  const nl = rest.indexOf("\n");
+  if (nl >= 0) rest = rest.slice(0, nl);
+  const label = rest.search(FIELD_LABEL);
+  if (label >= 0) rest = rest.slice(0, label);
+  const raw = rest.replace(MARKERS_RE, "").trim();
+  if (!raw || raw.length > MAX_TITLE) return null;
   return replaceEmojiShortcodes(raw);
 }
 
@@ -63,14 +88,18 @@ function segmentAfter(flat: string, label: RegExp): string | null {
 }
 
 function parseQ(flat: string): string | null {
-  const seg = segmentAfter(flat, /(?<![A-Za-z0-9])Q\s*:/);
+  const seg = segmentAfter(flat, new RegExp(`${NOT_ALNUM_BEFORE}Q\\s*:`));
   if (seg === null) return null;
-  const end = seg.search(/(?<![A-Za-z0-9])PAX\s*:/i);
-  const head = end >= 0 ? seg.slice(0, end) : seg;
+  const ends = [seg.search(new RegExp(`${NOT_ALNUM_BEFORE}PAX\\s*:`, "i")), seg.search(END_LABELS)].filter((i) => i >= 0);
+  const head = ends.length ? seg.slice(0, Math.min(...ends)) : seg;
   const mention = new RegExp(MENTION_RE.source).exec(head);
-  if (!mention) return null;
-  const name = mention[1].trim();
-  return name && !SLACK_ID.test(name) ? name : null;
+  if (mention) {
+    const name = mention[1].trim();
+    return name && !SLACK_ID.test(name) ? name : null;
+  }
+  // Hand-typed: a short plain name on the first line, up to a comma.
+  const plain = head.split(/[\n,]/)[0].replace(/^[\s@]+/, "").replace(/[\s.,;:!]+$/, "");
+  return plain && plain.length <= MAX_PLAIN_Q && !SLACK_ID.test(plain) ? plain : null;
 }
 
 function parsePaxCount(flat: string): number | null {
@@ -78,10 +107,12 @@ function parsePaxCount(flat: string): number | null {
   if (count) return parseInt(count[1], 10);
   const seg = segmentAfter(flat, /(?<![A-Za-z0-9])PAX\s*:/i);
   if (seg === null) return null;
-  const end = seg.search(/(?<![A-Za-z0-9])(FNGs?|COUNT|WARMUP|THE THANG|MOLESKIN\w*)\s*:/i);
-  const head = end >= 0 ? seg.slice(0, end) : seg;
+  const end = seg.search(END_LABELS);
+  if (end < 0) return null; // unbounded: cannot tell where the roster stops
+  const head = seg.slice(0, end);
   const n = (head.match(MENTION_RE) ?? []).length;
-  return n > 0 ? n : null;
+  const leftover = head.replace(MENTION_RE, " ").replace(/\band\b/gi, " ").replace(/[\s,.;&+/-]+/g, "");
+  return n > 0 && leftover === "" ? n : null;
 }
 
 /**
