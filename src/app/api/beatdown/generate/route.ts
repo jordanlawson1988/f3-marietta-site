@@ -8,12 +8,19 @@ import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import { buildUserPrompt } from '@/lib/beatdown/prompts/user';
 import { parseResponse } from '@/lib/beatdown/parseResponse';
 import {
-  GEMINI_BILLING_LOG_TAG,
-  generateGeminiContent,
-  isBillingGeminiError,
-  isTransientGeminiError,
-  summarizeGeminiError,
-} from '@/lib/ai/gemini';
+  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  ClaudeStopError,
+  callClaude,
+  describeClaudeError,
+  isClaudeConfigured,
+  remainingBudgetMs,
+} from '@/lib/claude';
+import {
+  BEATDOWN_MAX_RETRIES,
+  BEATDOWN_ROUTE_BUDGET_MS,
+  buildGenerateRequest,
+  generateFallbackReason,
+} from '@/lib/beatdown/claudeRequests';
 import { LOCAL_BEATDOWN_MODEL, buildLocalBeatdownFallback } from '@/lib/beatdown/localFallback';
 import {
   DEFAULT_LENGTH_MIN,
@@ -23,13 +30,13 @@ import {
   type BeatdownEquipment,
   type BeatdownFocus,
   type BeatdownTheme,
-  type FallbackReason,
   type GenerateBeatdownResponse,
 } from '@/types/beatdown';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-// gemini-3.1-pro-preview with thinking can exceed default function limits.
+// The model call is bounded by BEATDOWN_ROUTE_BUDGET_MS (50s) so a slow or
+// stuck call still leaves time to serve the template draft.
 export const maxDuration = 60;
 
 const VALID_FOCUS: BeatdownFocus[] = ['full', 'legs', 'core', 'upper', 'cardio'];
@@ -64,8 +71,8 @@ export async function POST(request: NextRequest) {
 
   console.log(`[beatdown:${requestId}] start ao=${inputs.ao_id ?? 'none'} focus=${inputs.focus} length=${inputs.length_min}`);
 
-  if (!process.env.GOOGLE_AI_API_KEY) {
-    console.error(`[beatdown:${requestId}] GOOGLE_AI_API_KEY missing`);
+  if (!isClaudeConfigured()) {
+    console.error(`[beatdown:${requestId}] ANTHROPIC_API_KEY missing`);
     return NextResponse.json(
       { error: 'service_unavailable', message: 'Beatdown Builder is temporarily unavailable.' },
       { status: 503 }
@@ -100,34 +107,30 @@ export async function POST(request: NextRequest) {
   });
 
   try {
-    const { response: resp, model } = await generateGeminiContent({
-      contents: userPrompt,
-      systemInstruction: BEATDOWN_SYSTEM_INSTRUCTION,
-      reasoning: 'low',
-      // Long beatdowns need more items; headroom also covers 3.x thinking
-      // tokens so JSON never truncates mid-structure.
-      maxOutputTokens: inputs.length_min >= 75 ? 4096 : 3072,
-      legacy: { temperature: 0.7, topP: 0.9, thinkingBudget: 256 },
-    }, {
-      logPrefix: `[beatdown:${requestId}]`,
+    const result = await callClaude(buildGenerateRequest(userPrompt, inputs.length_min), {
+      deadlineMs: remainingBudgetMs(t0, BEATDOWN_ROUTE_BUDGET_MS),
+      maxRetries: BEATDOWN_MAX_RETRIES,
     });
 
-    const text = resp.text || '';
-    const draft = parseResponse(text);
+    const draft = parseResponse(result.text);
     const generation_ms = Date.now() - t0;
 
-    console.log(`[beatdown:${requestId}] ok ${generation_ms}ms`);
+    console.log(
+      `[beatdown:${requestId}] ok ${generation_ms}ms model=${result.model}` +
+        `${result.fallbackServed ? ' refusal_fallback=served' : ''}` +
+        ` cache_read=${result.usage.cache_read_input_tokens ?? 0}`
+    );
     const payload: GenerateBeatdownResponse = {
       title: draft.title,
       sections: draft.sections,
       generation_ms,
-      model,
+      model: result.model,
       knowledge_version: ctx.knowledgeVersion,
       intel,
     };
     return NextResponse.json(payload);
   } catch (err) {
-    const fallbackReason = classifyFallback(err);
+    const fallbackReason = generateFallbackReason(err);
     if (!fallbackReason) {
       console.error(`[beatdown:${requestId}] generate error`, err);
       return NextResponse.json(
@@ -137,14 +140,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (fallbackReason === 'ai_model_unavailable') {
-      // Owner action required (top up the AI Studio credits). Error level and a
+      // Owner action required (credit, key or permission). Error level and a
       // fixed tag so one Vercel log search finds every occurrence.
       console.error(
-        `[beatdown:${requestId}] ${GEMINI_BILLING_LOG_TAG} serving local fallback`,
-        summarizeGeminiError(err)
+        `[beatdown:${requestId}] ${AI_ACCOUNT_BLOCKED_LOG_TAG} serving local fallback`,
+        describeClaudeError(err)
       );
+    } else if (err instanceof ClaudeStopError) {
+      console.warn(`[beatdown:${requestId}] no usable draft: ${err.message}`);
     } else {
-      console.error(`[beatdown:${requestId}] generate error`, err);
+      console.error(`[beatdown:${requestId}] generate error`, describeClaudeError(err));
     }
 
     const draft = buildLocalBeatdownFallback(inputs);
@@ -161,17 +166,6 @@ export async function POST(request: NextRequest) {
     };
     return NextResponse.json(payload);
   }
-}
-
-/**
- * Which kind of template fallback an upstream failure earns, or null when the
- * failure is a genuine error. Billing is checked first: Google reports it with
- * the same RESOURCE_EXHAUSTED status string a rate limit uses.
- */
-function classifyFallback(err: unknown): FallbackReason | null {
-  if (isBillingGeminiError(err)) return 'ai_model_unavailable';
-  if (isTransientGeminiError(err)) return 'ai_model_busy';
-  return null;
 }
 
 async function validateInputs(raw: unknown, requestId: string): Promise<BeatdownInputs | { error: string; field?: string }> {
