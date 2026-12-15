@@ -95,6 +95,8 @@ interface ExerciseGroup {
   description: string;
   pattern: RegExp;
   entry: GlossaryEntry;
+  /** A single movement, not a format, routine, song or stub. See isRealExercise. */
+  real: boolean;
 }
 
 const compiled = new WeakMap<GlossaryEntry[], Map<number, ExerciseGroup[]>>();
@@ -138,13 +140,17 @@ function compileExicon(exicon: GlossaryEntry[], minTermLength: number): Exercise
     if (!existing || e.term.length < existing.term.length) chosen.set(key, e);
   }
 
-  const groups = [...chosen.entries()].map(([key, entry]) => ({
-    key,
-    term: entry.term,
-    description: entry.shortDescription ?? '',
-    pattern: termPattern(entry.term),
-    entry,
-  }));
+  const groups = [...chosen.entries()].map(([key, entry]) => {
+    const description = entry.shortDescription ?? '';
+    return {
+      key,
+      term: entry.term,
+      description,
+      pattern: termPattern(entry.term),
+      entry,
+      real: isRealExercise(entry.term, description, entry),
+    };
+  });
   byMin.set(minTermLength, groups);
   return groups;
 }
@@ -195,6 +201,7 @@ export function computeUsage(args: ComputeUsageArgs): UsageSummary {
   const entries: UsageEntry[] = [];
   const usedKeys = new Set<string>();
   for (const g of groups) {
+    if (!g.real) continue;
     const { count, last } = countGroup(g, windowTexts);
     if (count === 0) continue;
     usedKeys.add(g.key);
@@ -210,23 +217,16 @@ export function computeUsage(args: ComputeUsageArgs): UsageSummary {
   const priorCounts = new Map<string, { count: number; last: string | null }>();
   const lookbackTexts = lookbackRows.filter((r) => r.text);
   for (const g of groups) {
-    if (usedKeys.has(g.key)) continue;
+    if (!g.real || usedKeys.has(g.key)) continue;
     const c = countGroup(g, lookbackTexts);
     if (c.count > 0) priorCounts.set(g.key, c);
   }
 
   const worth_a_try = selectWorthATry({ groups, usedKeys, priorCounts, today, count: worthCount });
 
-  const scope_label = useAo
-    ? (aoName as string)
-    : aoName
-      ? `Region-wide (no backblasts at ${aoName} in the window)`
-      : 'Region-wide';
-
   return {
-    window_days: USAGE_WINDOW_DAYS,
     scope: useAo ? 'ao' : 'region',
-    scope_label,
+    scope_label: useAo ? (aoName as string) : 'Region-wide',
     requested_ao: aoName,
     fell_back_to_region: aoName !== null && !useAo,
     backblasts: windowRows.length,
@@ -247,13 +247,17 @@ function trimDescription(raw: string): string {
   return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.]+$/, '')}…`;
 }
 
-function isRealExercise(g: ExerciseGroup): boolean {
-  if (g.description.trim().length < MIN_DESCRIPTION_LENGTH) return false;
-  if (isRoutineEntry(g.entry)) return false;
-  const tags = entryTags(g.entry);
-  if (tags.some((t) => FORMAT_ONLY_TAGS.has(t))) return false;
-  // Untagged formats ("21s", "4x4s", "7 of Diamonds") lead with a digit.
-  if (/^\d/.test(g.term)) return false;
+/**
+ * What counts as "an exercise" in both lists: not a routine or format (Workouts,
+ * Routine tags), not a song-driven Music entry, not a stub with no real
+ * description, and not an untagged format that leads with a digit ("21s").
+ * Tags only; there is no name list.
+ */
+function isRealExercise(term: string, description: string, entry: GlossaryEntry): boolean {
+  if (description.trim().length < MIN_DESCRIPTION_LENGTH) return false;
+  if (isRoutineEntry(entry)) return false;
+  if (entryTags(entry).some((t) => FORMAT_ONLY_TAGS.has(t))) return false;
+  if (/^\d/.test(term)) return false;
   return true;
 }
 
@@ -269,13 +273,27 @@ interface SelectArgs {
   count: number;
 }
 
-/** Take `n` items from a sorted pool starting at a week-derived offset, wrapping. */
-function rotate<T>(pool: T[], offset: number, n: number): T[] {
-  if (pool.length === 0 || n <= 0) return [];
-  const take = Math.min(n, pool.length);
-  const out: T[] = [];
-  for (let i = 0; i < take; i++) out.push(pool[(offset + i) % pool.length]);
-  return out;
+/** FNV-1a, 32 bit. Stable across runs and platforms, unlike Math.random. */
+function fnv1a(input: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/**
+ * Order a pool by a hash of ISO week plus term. Each term's rank depends only
+ * on the week and its own name, so adding or removing other terms from the pool
+ * (a new backblast landing mid-week) cannot reshuffle the ones already picked,
+ * and the order changes every week even when the pool is no larger than the list.
+ */
+function weekOrdered(pool: ExerciseGroup[], week: number): ExerciseGroup[] {
+  return pool
+    .map((g) => ({ g, h: fnv1a(`${week}:${g.term}`) }))
+    .sort((a, b) => a.h - b.h || a.g.term.localeCompare(b.g.term))
+    .map((x) => x.g);
 }
 
 function selectWorthATry({ groups, usedKeys, priorCounts, today, count }: SelectArgs): WorthTryEntry[] {
@@ -288,7 +306,7 @@ function selectWorthATry({ groups, usedKeys, priorCounts, today, count }: Select
 
   // 1. Dormant favorites: used before the window, not in it, ranked by earlier use.
   const dormant = groups
-    .filter((g) => !usedKeys.has(g.key) && priorCounts.has(g.key) && g.description.trim().length > 0)
+    .filter((g) => !usedKeys.has(g.key) && priorCounts.has(g.key))
     .sort((a, b) => {
       const pa = priorCounts.get(a.key)!;
       const pb = priorCounts.get(b.key)!;
@@ -306,20 +324,46 @@ function selectWorthATry({ groups, usedKeys, priorCounts, today, count }: Select
   // 2. Top up from exercises never seen, rotated by ISO week so the list is
   //    stable within a week and moves on the next.
   if (out.length < count) {
-    const unseen = groups
-      .filter((g) => !usedKeys.has(g.key) && !priorCounts.has(g.key) && !chosen.has(g.key) && isRealExercise(g))
-      .sort((a, b) => a.term.localeCompare(b.term));
-    const tagged = unseen.filter(isTaggedExercise);
-    const untagged = unseen.filter((g) => !isTaggedExercise(g));
+    const unseen = groups.filter(
+      (g) => !usedKeys.has(g.key) && !priorCounts.has(g.key) && !chosen.has(g.key) && g.real,
+    );
     const week = isoWeekIndex(today);
-    const need = count - out.length;
-    const fromTagged = rotate(tagged, (week * count) % Math.max(1, tagged.length), need);
-    for (const g of fromTagged) push(g, 'unseen');
-    if (out.length < count) {
-      const rest = count - out.length;
-      for (const g of rotate(untagged, (week * count) % Math.max(1, untagged.length), rest)) push(g, 'unseen');
+    // Exercise-tagged entries first; untagged real exercises only top up the rest.
+    const ordered = [
+      ...weekOrdered(unseen.filter(isTaggedExercise), week),
+      ...weekOrdered(unseen.filter((g) => !isTaggedExercise(g)), week),
+    ];
+    for (const g of ordered) {
+      if (out.length >= count) break;
+      push(g, 'unseen');
     }
   }
 
   return out;
+}
+
+/** A valid summary with nothing in it, for when usage cannot be computed. */
+export function emptyUsage(aoDisplayName: string | null): UsageSummary {
+  return {
+    scope: aoDisplayName ? 'ao' : 'region',
+    scope_label: aoDisplayName ?? 'Region-wide',
+    requested_ao: aoDisplayName,
+    fell_back_to_region: false,
+    backblasts: 0,
+    entries: [],
+    worth_a_try: [],
+  };
+}
+
+/**
+ * computeUsage that never throws: usage is informational, so a bad row or a
+ * malformed Exicon entry must not take a generation down with it.
+ */
+export function computeUsageSafe(args: ComputeUsageArgs): UsageSummary {
+  try {
+    return computeUsage(args);
+  } catch (err) {
+    console.error('[beatdown:usage] computeUsage failed, serving empty usage', err);
+    return emptyUsage(args.aoDisplayName);
+  }
 }

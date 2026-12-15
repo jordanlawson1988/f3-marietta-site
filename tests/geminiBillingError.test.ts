@@ -40,8 +40,10 @@ test("a 429 RESOURCE_EXHAUSTED rate limit is transient, not billing", () => {
   assert.equal(isTransientGeminiError(err), true);
 });
 
-test("a 429 is never billing even if the message mentions credits", () => {
-  assert.equal(isBillingGeminiError(apiError(429, "prepayment credits are depleted")), false);
+test("a 429 that carries the depleted-credits message is billing, and not transient", () => {
+  const err = apiError(429, DEPLETED_MESSAGE);
+  assert.equal(isBillingGeminiError(err), true);
+  assert.equal(isTransientGeminiError(err), false);
 });
 
 test("503 overload and unrelated errors are not billing", () => {

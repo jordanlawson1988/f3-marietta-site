@@ -185,10 +185,9 @@ export interface WorthTryEntry {
 }
 
 export interface UsageSummary {
-  window_days: number;
   /** What the counts were measured over: the AO, or the whole region. */
   scope: 'ao' | 'region';
-  /** Human label for the scope, honest about a region-wide fallback. */
+  /** The AO's display name, or 'Region-wide'. A fallback is flagged by `fell_back_to_region`. */
   scope_label: string;
   /** The AO the Q asked about, if any, even when the data fell back to region. */
   requested_ao: string | null;

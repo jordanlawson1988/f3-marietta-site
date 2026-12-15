@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { normalizeFallbackReason } from '@/types/beatdown';
+import { applySectionResult, hasTemplateSections, initialTemplateSections } from '@/lib/beatdown/fallbackState';
 import type { BeatdownDraft, BeatdownExerciseItem, BeatdownInputs, BeatdownIntel, FallbackReason } from '@/types/beatdown';
 import BeatdownSection from './BeatdownSection';
 import ExerciseSwapModal from './ExerciseSwapModal';
@@ -23,9 +23,9 @@ interface Props {
 }
 
 export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs, model, knowledgeVersion, intel, fallbackReason, onStartOver }: Props) {
-  // A regenerated section can fall back on its own while the rest of the draft
-  // is model output, so the notice tracks both.
-  const [sectionFallback, setSectionFallback] = useState(false);
+  // Tracked per section: a regenerated section can fall back on its own, and a
+  // later AI regenerate of a template section clears it.
+  const [templateSections, setTemplateSections] = useState(() => initialTemplateSections(fallbackReason));
   const [regen, setRegen] = useState<'warmup' | 'thang' | 'cot' | null>(null);
   const [swap, setSwap] = useState<{ section: 'warmup' | 'thang'; index: number } | null>(null);
 
@@ -51,7 +51,7 @@ export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs,
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data?.message || 'Regenerate failed');
-      if (normalizeFallbackReason(data.fallback_reason)) setSectionFallback(true);
+      setTemplateSections((prev) => applySectionResult(prev, section, data.fallback_reason));
       setDraft({
         ...draft,
         sections: { ...draft.sections, [section]: data.data },
@@ -112,7 +112,7 @@ export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs,
         knowledgeVersion={knowledgeVersion}
       />
 
-      {(fallbackReason || sectionFallback) && <FallbackNotice />}
+      {hasTemplateSections(templateSections) && <FallbackNotice />}
 
       <BeatdownSection
         label="Warm-up" sectionKey="warmup" draft={draft} inputs={inputs} showCoaching={showCoaching}

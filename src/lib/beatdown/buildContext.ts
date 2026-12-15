@@ -1,7 +1,8 @@
+import { unstable_cache } from 'next/cache';
 import { getSql } from '@/lib/db';
 import { exiconEntries } from '@/../data/f3Glossary';
 import { filterExiconForFocus } from '@/lib/beatdown/exicon';
-import { computeUsage, lookbackStart, type UsageEvent } from '@/lib/beatdown/usage';
+import { computeUsageSafe, emptyUsage, lookbackStart, type UsageEvent } from '@/lib/beatdown/usage';
 import { loadFamousBeatdowns, findFamousBeatdown } from '@/lib/beatdown/loadFamousBeatdowns';
 import { getAoBeatdownContext } from '@/lib/beatdown/aoContext';
 import type { AoIntel, BeatdownInputs, UsageSummary } from '@/types/beatdown';
@@ -105,29 +106,15 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
           AND is_deleted = false
       ` as unknown as Promise<{ n: number }[]>);
 
-  // One bounded read for the usage view: date, AO and text for the six-week
-  // window plus the dormant-favorites lookback, region-wide. AO scoping and the
-  // region-wide fallback happen in memory (computeUsage), so an AO with a quiet
-  // window costs no extra round trip. Runs in the same Promise.all, so it adds
-  // no extra Neon wake. LIMIT is a backstop, not an expected bound (about 150
-  // backblasts fall in a typical seven-month span).
-  const today = new Date();
-  const usageCutoff = lookbackStart(today);
-  const usageEventsPromise = sql`
-    SELECT event_date, ao_display_name, content_text
-    FROM f3_events
-    WHERE event_kind = 'backblast'
-      AND is_deleted = false
-      AND event_date >= ${usageCutoff}
-    ORDER BY event_date DESC
-    LIMIT 1500
-  ` as unknown as Promise<UsageEvent[]>;
+  // Usage is informational, so it loads on its own promise: a failure there
+  // degrades to an empty summary instead of rejecting the whole context build.
+  const usagePromise = loadUsage(inputs.ao_display_name);
 
-  const [knowledgeRows, primaryRecent, onFileRows, usageEvents] = await Promise.all([
+  const [knowledgeRows, primaryRecent, onFileRows, usage] = await Promise.all([
     knowledgePromise,
     primaryRecentPromise,
     onFilePromise,
-    usageEventsPromise,
+    usagePromise,
   ]);
 
   let knowledgeContent: string | null = null;
@@ -191,13 +178,6 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     }
   }
 
-  const usage = computeUsage({
-    events: usageEvents,
-    exicon: exiconEntries,
-    aoDisplayName: inputs.ao_display_name,
-    today,
-  });
-
   return {
     knowledgeContent,
     knowledgeVersion,
@@ -208,6 +188,51 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     aoIntel,
     usage,
   };
+}
+
+/** How long a computed usage summary is reused. Backblasts land a few times a week. */
+export const USAGE_CACHE_SECONDS = 600;
+
+/**
+ * One bounded read for the usage view: date, AO and text for the six-week window
+ * plus the dormant-favorites lookback, region-wide. AO scoping and the region
+ * fallback happen in memory, so a quiet AO costs no extra round trip.
+ * LIMIT is a backstop (about 150 backblasts fall in a typical seven-month span).
+ *
+ * Only the small computed summary is cached (the raw rows could exceed the
+ * cache item size limit). A thrown error is not cached by unstable_cache. The
+ * date is part of the key so the window rolls over at midnight UTC.
+ */
+const computeUsageCached = unstable_cache(
+  async (aoDisplayName: string, day: string) => {
+    const sql = getSql();
+    const events = (await sql`
+      SELECT event_date, ao_display_name, content_text
+      FROM f3_events
+      WHERE event_kind = 'backblast'
+        AND is_deleted = false
+        AND event_date >= ${lookbackStart(day)}
+      ORDER BY event_date DESC
+      LIMIT 1500
+    `) as unknown as UsageEvent[];
+    return computeUsageSafe({
+      events,
+      exicon: exiconEntries,
+      aoDisplayName: aoDisplayName || null,
+      today: day,
+    });
+  },
+  ['beatdown-usage-v1'],
+  { revalidate: USAGE_CACHE_SECONDS, tags: ['beatdown-usage'] },
+);
+
+async function loadUsage(aoDisplayName: string | null): Promise<UsageSummary> {
+  try {
+    return await computeUsageCached(aoDisplayName ?? '', new Date().toISOString().slice(0, 10));
+  } catch (err) {
+    console.error('[beatdown:usage] load failed, serving empty usage', err);
+    return emptyUsage(aoDisplayName);
+  }
 }
 
 /** Defensive parse of the jsonb per_ao_summary column for one AO. */

@@ -2,6 +2,8 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import {
   computeUsage,
+  computeUsageSafe,
+  emptyUsage,
   isoWeekIndex,
   lookbackStart,
   windowStart,
@@ -285,4 +287,71 @@ test("worth-a-try respects AO scope: a term used only at another AO is unseen he
   const usage = computeUsage({ events, exicon: EXICON, aoDisplayName: "The Battlefield", today: TODAY });
   assert.ok(usage.worth_a_try.map((w) => w.term).includes("Burpee"));
   assert.ok(!usage.worth_a_try.map((w) => w.term).includes("Merkin"));
+});
+
+// ---- real-exercise rule, stability, degradation ----------------------------
+
+const MIXED: GlossaryEntry[] = [
+  entry("Merkin", { category: "Arms" }),
+  entry("Plain Untagged", { category: undefined }),
+  entry("Amrap Format", { category: "Workouts" }),
+  entry("Dora Format", { category: "Routine" }),
+  entry("Tape Music", { category: "Music" }),
+  entry("21s Format", { category: undefined }),
+  entry("No Desc", { shortDescription: "" }),
+];
+
+test("the usage list applies the same real-exercise rule as worth-a-try", () => {
+  const text = "Merkins, Plain Untagged, Amrap Format, Dora Format, Tape Music, 21s Format, No Desc";
+  const usage = computeUsage({ events: [ev("2026-12-14", text)], exicon: MIXED, aoDisplayName: null, today: TODAY });
+  assert.deepEqual(usage.entries.map((e) => e.term).sort(), ["Merkin", "Plain Untagged"]);
+});
+
+test("untagged real exercises are kept in the usage list", () => {
+  const usage = computeUsage({ events: [ev("2026-12-14", "Plain Untagged")], exicon: MIXED, aoDisplayName: null, today: TODAY });
+  assert.deepEqual(usage.entries.map((e) => e.term), ["Plain Untagged"]);
+});
+
+test("dormant favorites exclude formats and routines", () => {
+  const events = [
+    ev("2026-12-14", "chatter"),
+    ev("2026-09-01", "Amrap Format, Dora Format, Tape Music, Merkins"),
+  ];
+  const usage = computeUsage({ events, exicon: MIXED, aoDisplayName: null, today: TODAY });
+  assert.deepEqual(usage.worth_a_try.filter((w) => w.basis === "dormant").map((w) => w.term), ["Merkin"]);
+});
+
+test("the unseen list does not shift when an unrelated term is used mid-week", () => {
+  const before = computeUsage({ events: [ev("2026-12-14", "chatter")], exicon: BIG, aoDisplayName: null, today: TODAY });
+  const picked = new Set(before.worth_a_try.map((w) => w.term));
+  const other = BIG.find((e) => !picked.has(e.term))!;
+  const after = computeUsage({
+    events: [ev("2026-12-14", "chatter"), ev("2026-12-15", other.term)],
+    exicon: BIG,
+    aoDisplayName: null,
+    today: "2026-12-16",
+  });
+  assert.deepEqual(after.worth_a_try.map((w) => w.term), before.worth_a_try.map((w) => w.term));
+});
+
+test("a pool of exactly the list size still reorders week to week", () => {
+  const eight = BIG.slice(0, WORTH_TRY_COUNT);
+  const run = (today: string) =>
+    computeUsage({ events: [ev("2026-12-14", "chatter")], exicon: eight, aoDisplayName: null, today }).worth_a_try.map((w) => w.term);
+  assert.equal(run("2026-12-15").length, 8);
+  assert.notDeepEqual(run("2026-12-15"), run("2026-12-22"));
+});
+
+test("emptyUsage is a valid, empty summary", () => {
+  const u = emptyUsage("The Battlefield");
+  assert.deepEqual([u.entries, u.worth_a_try, u.backblasts], [[], [], 0]);
+  assert.equal(u.requested_ao, "The Battlefield");
+});
+
+test("computeUsageSafe degrades to empty usage instead of throwing", () => {
+  const bad = { events: null, exicon: EXICON, aoDisplayName: "The Battlefield", today: TODAY } as unknown as Parameters<typeof computeUsage>[0];
+  assert.throws(() => computeUsage(bad));
+  const u = computeUsageSafe(bad);
+  assert.deepEqual(u.entries, []);
+  assert.equal(u.requested_ao, "The Battlefield");
 });

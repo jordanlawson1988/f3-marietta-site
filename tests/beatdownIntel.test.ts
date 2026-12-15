@@ -13,7 +13,6 @@ const AO_INTEL: AoIntel = {
 
 function usageSummary(overrides: Partial<UsageSummary> = {}): UsageSummary {
   return {
-    window_days: 42,
     scope: "region",
     scope_label: "Region-wide",
     requested_ao: null,

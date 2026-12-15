@@ -17,7 +17,6 @@ const INPUTS: BeatdownInputs = {
 
 function usage(overrides: Partial<UsageSummary> = {}): UsageSummary {
   return {
-    window_days: 42,
     scope: "ao",
     scope_label: "The Battlefield",
     requested_ao: "The Battlefield",
@@ -101,7 +100,7 @@ test("usage block says so when the AO had nothing in the window and region-wide 
     baseArgs({
       usage: usage({
         scope: "region",
-        scope_label: "Region-wide (no backblasts at The Battlefield in the window)",
+        scope_label: "Region-wide",
         fell_back_to_region: true,
         entries: [{ term: "Burpee", used: 3, last_used: "2026-12-10" }],
       }),

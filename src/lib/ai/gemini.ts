@@ -131,15 +131,15 @@ export const GEMINI_BILLING_LOG_TAG = 'GEMINI_BILLING_BLOCKED';
  * the model fallback chain cannot help because every model shares the key.
  *
  * Google reports it as code 402 with status RESOURCE_EXHAUSTED, which is the
- * same status string a 429 rate limit carries, so classify on the numeric
- * code and the depleted-credits message, never on RESOURCE_EXHAUSTED.
+ * same status string a 429 rate limit carries, so classify on the depleted-
+ * credits message and the numeric 402, never on RESOURCE_EXHAUSTED.
  */
 export function isBillingGeminiError(err: unknown): boolean {
-  const status = geminiErrorStatus(err);
-  if (status === 429) return false;
-  if (status === 402) return true;
+  // The message is checked first: it is unambiguous, so a 429 that carries it
+  // is billing. A 429 without it is a plain rate limit and stays transient.
   const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
-  return /prepayment credits are depleted|credits are depleted/i.test(message);
+  if (/credits are depleted/i.test(message)) return true;
+  return geminiErrorStatus(err) === 402;
 }
 
 export function isTransientGeminiError(err: unknown): boolean {

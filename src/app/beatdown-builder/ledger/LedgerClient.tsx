@@ -160,7 +160,7 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
 
           {intel && (
             <p className="mt-2 font-mono text-[10px] uppercase tracking-[.14em] text-muted">
-              {intel.usage.scope === 'ao' ? intel.usage.scope_label : 'Region-wide'}
+              {intel.usage.scope_label}
             </p>
           )}
           {intel?.usage.fell_back_to_region && intel.usage.requested_ao && (

@@ -105,7 +105,8 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
         </h1>
         <p className="mt-5 max-w-[640px] text-[17px] leading-relaxed text-muted">
           Every draft is written against what this region has actually done — recent backblasts at
-          your AO, the Exicon, and the famous BD library. You can see what it read, and overrule it.
+          your AO, the Exicon, and the famous BD library. You can see what it read and what has been
+          running, and edit every line of the draft.
         </p>
       </header>
 

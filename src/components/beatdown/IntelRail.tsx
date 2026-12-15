@@ -30,6 +30,14 @@ const CONFIDENCE: Record<IntelConfidence, { label: string; className: string }> 
 export default function IntelRail({ intel, loading, error }: Props) {
   const [showSources, setShowSources] = useState(false);
   const [showAllUsage, setShowAllUsage] = useState(false);
+  // Reset the expanded list when the Q switches AO, adjusting state during
+  // render rather than in an effect.
+  const [usageScope, setUsageScope] = useState(intel?.usage.scope_label ?? null);
+  const scopeKey = intel?.usage.scope_label ?? null;
+  if (scopeKey !== usageScope) {
+    setUsageScope(scopeKey);
+    setShowAllUsage(false);
+  }
   // Collapsed on phones, always open from lg up. Driven by a class rather than
   // a viewport check so there is nothing to mismatch on hydration.
   const [expanded, setExpanded] = useState(false);
@@ -228,7 +236,7 @@ function UsageList({
         {`// Exercise usage · ${USAGE_WINDOW_LABEL}`}
       </p>
       <p className="mt-2 font-mono text-[10px] uppercase tracking-[.14em] text-bone/70">
-        {usage.scope === 'ao' ? usage.scope_label : 'Region-wide'} · {usage.backblasts} backblast
+        {usage.scope_label} · {usage.backblasts} backblast
         {usage.backblasts === 1 ? '' : 's'}
       </p>
       {usage.fell_back_to_region && usage.requested_ao && (
@@ -246,7 +254,7 @@ function UsageList({
           <p className="mt-2 mb-3 text-[13px] leading-snug text-bone/70">
             Most used to least used. Nothing here is off limits; it just shows what has been running.
           </p>
-          <ul>
+          <ul id="usage-list">
             {rows.map((row) => (
               <li
                 key={row.term}
@@ -264,6 +272,7 @@ function UsageList({
               type="button"
               onClick={onToggleShowAll}
               aria-expanded={showAll}
+              aria-controls="usage-list"
               className="min-h-[44px] w-full text-left font-mono text-[10px] uppercase tracking-[.18em] text-bone/70 hover:text-steel-light"
             >
               {showAll ? '− Show fewer' : `+ Show all ${usage.entries.length} exercises`}

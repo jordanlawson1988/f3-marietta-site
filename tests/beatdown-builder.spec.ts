@@ -17,7 +17,6 @@ const INTEL = {
     recent_trends: ['Coupon work up since June'],
   },
   usage: {
-    window_days: 42,
     scope: 'ao',
     scope_label: 'The Battlefield',
     requested_ao: 'The Battlefield',
@@ -129,7 +128,7 @@ test.describe('AI Beatdown Builder', () => {
           usage: {
             ...INTEL.usage,
             scope: 'region',
-            scope_label: 'Region-wide (no backblasts at The Battlefield in the window)',
+            scope_label: 'Region-wide',
             fell_back_to_region: true,
           },
         }),
