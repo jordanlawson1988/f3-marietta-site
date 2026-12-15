@@ -1,18 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { randomUUID } from "crypto";
 import { lexiconEntries, exiconEntries, GlossaryEntry } from "@/../data/f3Glossary";
 import { searchKnowledgeDocs, getAssistantPersona } from "@/../data/f3Knowledge";
 import { searchGlossaryEntries } from "@/lib/searchGlossary";
 import { checkRateLimit } from "@/lib/security/rateLimiter";
+import {
+    AI_ACCOUNT_BLOCKED_LOG_TAG,
+    ClaudeStopError,
+    callClaude,
+    classifyClaudeError,
+    describeClaudeError,
+    isClaudeConfigured,
+} from "@/lib/claude";
+import {
+    ASSISTANT_DEADLINE_MS,
+    ASSISTANT_MAX_RETRIES,
+    assistantAnswer,
+    buildAssistantRequest,
+} from "@/lib/assistant/claudeRequest";
 
-// Force Node.js runtime (not Edge) for fs and Gemini SDK compatibility.
+// Force Node.js runtime (not Edge) for fs (persona and knowledge files).
 export const runtime = "nodejs";
-
-// Gemini model. Flash is fast, cheap, and right-sized for short F3 answers.
-// 3.x uses thinkingLevel (thinkingBudget is rejected) and Google recommends
-// leaving temperature/topP at defaults for 3.x models.
-const GEMINI_MODEL = "gemini-3.5-flash";
 
 // Helper to normalize mobile keyboard quirks (smart quotes, special whitespace).
 function normalizeQuery(input: string): string {
@@ -92,46 +100,28 @@ async function getKnowledgeBaseContext(query: string): Promise<string | null> {
     }
 }
 
-// Lazy singleton — only construct the Gemini client on first request so unit
-// tests / cold starts that never hit the endpoint don't fail on missing key.
-let _gemini: GoogleGenAI | null = null;
-function getGemini(): GoogleGenAI {
-    if (!_gemini) {
-        const apiKey = process.env.GOOGLE_AI_API_KEY;
-        if (!apiKey) throw new Error("GOOGLE_AI_API_KEY is not set");
-        _gemini = new GoogleGenAI({ apiKey });
+/**
+ * Ask Claude (CLAUDE_TASKS.assistant) with the persona-loaded system prompt.
+ * A refusal or an empty reply becomes the canned answer; any other failure
+ * throws to the route's existing 500.
+ */
+async function askClaude(query: string, queryContext: string | null, requestId: string): Promise<string> {
+    try {
+        const result = await callClaude(buildAssistantRequest(getAssistantPersona(), queryContext, query), {
+            deadlineMs: ASSISTANT_DEADLINE_MS,
+            maxRetries: ASSISTANT_MAX_RETRIES,
+        });
+        return assistantAnswer(result);
+    } catch (err) {
+        if (err instanceof ClaudeStopError) {
+            console.warn(`[${requestId}] assistant: ${err.message}`);
+            return assistantAnswer(err);
+        }
+        if (classifyClaudeError(err) === "ai_model_unavailable") {
+            console.error(`[${requestId}] ${AI_ACCOUNT_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+        }
+        throw err;
     }
-    return _gemini;
-}
-
-function buildSystemInstruction(queryContext: string | null): string {
-    const persona = getAssistantPersona();
-    const contextBlock = queryContext
-        ? `\n\n--- QUERY-SPECIFIC F3 CONTEXT ---\nWhen relevant, ground your answer in this retrieved content:\n${queryContext}`
-        : `\n\n--- QUERY-SPECIFIC F3 CONTEXT ---\nNo specific Lexicon/Exicon/Knowledge matches were retrieved for this query. Answer from your loaded F3 persona above. If the question isn't about F3, redirect per the Topic Boundary rules.`;
-
-    return `${persona}${contextBlock}`;
-}
-
-async function callGemini(query: string, queryContext: string | null): Promise<string> {
-    const gemini = getGemini();
-    const systemInstruction = buildSystemInstruction(queryContext);
-
-    const response = await gemini.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: query,
-        config: {
-            systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            maxOutputTokens: 600,
-        },
-    });
-
-    const text = response.text;
-    if (!text || text.trim().length === 0) {
-        return "Couldn't generate an answer. Check the Glossary page or ask in Slack.";
-    }
-    return text.trim();
 }
 
 export async function POST(request: NextRequest) {
@@ -179,8 +169,8 @@ export async function POST(request: NextRequest) {
         }
 
         // 2. Check API Key
-        if (!process.env.GOOGLE_AI_API_KEY) {
-            console.error(`[${requestId}] GOOGLE_AI_API_KEY is not set`);
+        if (!isClaudeConfigured()) {
+            console.error(`[${requestId}] ANTHROPIC_API_KEY is not set`);
             return NextResponse.json(
                 { error: "service_unavailable", message: "The AI assistant is temporarily unavailable. Please try again later." },
                 { status: 503 }
@@ -190,8 +180,8 @@ export async function POST(request: NextRequest) {
         // 3. Retrieve query-specific context (may be null)
         const queryContext = await getKnowledgeBaseContext(query);
 
-        // 4. Call Gemini with persona-loaded system instruction
-        const answerText = await callGemini(query, queryContext);
+        // 4. Call Claude with persona-loaded system instruction
+        const answerText = await askClaude(query, queryContext, requestId);
 
         // 5. Build Related Entries/Pages from the same local search
         const relevantLexicon = getRelevantEntries(query, lexiconEntries, 3);
