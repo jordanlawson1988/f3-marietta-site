@@ -1,10 +1,10 @@
 import { getSql } from '@/lib/db';
 import { exiconEntries } from '@/../data/f3Glossary';
 import { filterExiconForFocus } from '@/lib/beatdown/exicon';
-import { extractRecentExercises, type RecentExerciseStat } from '@/lib/beatdown/recentExercises';
+import { computeUsage, lookbackStart, type UsageEvent } from '@/lib/beatdown/usage';
 import { loadFamousBeatdowns, findFamousBeatdown } from '@/lib/beatdown/loadFamousBeatdowns';
 import { getAoBeatdownContext } from '@/lib/beatdown/aoContext';
-import type { AoIntel, BeatdownInputs } from '@/types/beatdown';
+import type { AoIntel, BeatdownInputs, UsageSummary } from '@/types/beatdown';
 
 export interface KnowledgeRow {
   id: number;
@@ -35,8 +35,11 @@ export interface BeatdownContext {
   onFile: number;
   /** Per-AO analysis from the latest knowledge row, when an AO is selected. */
   aoIntel: AoIntel | null;
-  /** Exicon-term frequency across recentAtAo — the avoid-repeat signal. */
-  recentExercises: RecentExerciseStat[];
+  /**
+   * Exercise usage over the last USAGE_WINDOW_DAYS days (the AO's backblasts, or
+   * region-wide) plus the worth-a-try list. Informational: nothing is withheld.
+   */
+  usage: UsageSummary;
 }
 
 // Knowledge is rebuilt by the daily reconcile cron whenever new backblasts
@@ -59,10 +62,8 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     { id: number; content: string; per_ao_summary: unknown; generated_at: string; source_event_count: number }[]
   >;
 
-  // With no AO the region IS the scope, so read the region-wide window
-  // directly. Previously this only happened as a fallback when the knowledge
-  // row was missing, which meant the prompt's "Recently used across F3
-  // Marietta" avoid-list never populated in normal operation.
+  // With no AO the region IS the scope, so read the region-wide excerpt window
+  // directly rather than only as a fallback when the knowledge row is missing.
   const primaryRecentPromise = inputs.ao_display_name
     ? (sql`
         SELECT id, event_date, q_name, title, content_text
@@ -104,10 +105,29 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
           AND is_deleted = false
       ` as unknown as Promise<{ n: number }[]>);
 
-  const [knowledgeRows, primaryRecent, onFileRows] = await Promise.all([
+  // One bounded read for the usage view: date, AO and text for the six-week
+  // window plus the dormant-favorites lookback, region-wide. AO scoping and the
+  // region-wide fallback happen in memory (computeUsage), so an AO with a quiet
+  // window costs no extra round trip. Runs in the same Promise.all, so it adds
+  // no extra Neon wake. LIMIT is a backstop, not an expected bound (about 150
+  // backblasts fall in a typical seven-month span).
+  const today = new Date();
+  const usageCutoff = lookbackStart(today);
+  const usageEventsPromise = sql`
+    SELECT event_date, ao_display_name, content_text
+    FROM f3_events
+    WHERE event_kind = 'backblast'
+      AND is_deleted = false
+      AND event_date >= ${usageCutoff}
+    ORDER BY event_date DESC
+    LIMIT 1500
+  ` as unknown as Promise<UsageEvent[]>;
+
+  const [knowledgeRows, primaryRecent, onFileRows, usageEvents] = await Promise.all([
     knowledgePromise,
     primaryRecentPromise,
     onFilePromise,
+    usageEventsPromise,
   ]);
 
   let knowledgeContent: string | null = null;
@@ -171,7 +191,12 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     }
   }
 
-  const recentExercises = extractRecentExercises(recentAtAo, exiconEntries, { max: 20 });
+  const usage = computeUsage({
+    events: usageEvents,
+    exicon: exiconEntries,
+    aoDisplayName: inputs.ao_display_name,
+    today,
+  });
 
   return {
     knowledgeContent,
@@ -181,7 +206,7 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     recentAtAo,
     onFile: onFileRows[0]?.n ?? 0,
     aoIntel,
-    recentExercises,
+    usage,
   };
 }
 

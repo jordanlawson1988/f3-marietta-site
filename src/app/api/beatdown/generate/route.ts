@@ -83,11 +83,9 @@ export async function POST(request: NextRequest) {
     knowledge: ctx.knowledge,
     knowledgeStale: ctx.knowledgeStale,
     aoIntel: ctx.aoIntel,
-    recentExercises: ctx.recentExercises,
+    usage: ctx.usage,
     recent: ctx.recentAtAo.map((r) => ({ event_date: r.event_date, q_name: r.q_name, title: r.title })),
   });
-  const releasedSet = new Set((inputs.released_terms ?? []).map((t) => t.trim().toLowerCase()));
-  const locksHonored = ctx.recentExercises.filter((s) => !releasedSet.has(s.term.toLowerCase())).length;
 
   const userPrompt = buildUserPrompt({
     inputs,
@@ -98,7 +96,7 @@ export async function POST(request: NextRequest) {
     famousBdLibrary: staticCtx.famousBdLibrary,
     selectedFamousBd: staticCtx.selectedFamousBd,
     aoIntel: ctx.aoIntel,
-    recentExercises: ctx.recentExercises,
+    usage: ctx.usage,
   });
 
   try {
@@ -126,7 +124,6 @@ export async function POST(request: NextRequest) {
       model,
       knowledge_version: ctx.knowledgeVersion,
       intel,
-      locks_honored: locksHonored,
     };
     return NextResponse.json(payload);
   } catch (err) {
@@ -160,7 +157,6 @@ export async function POST(request: NextRequest) {
       model: LOCAL_BEATDOWN_MODEL,
       knowledge_version: ctx.knowledgeVersion,
       intel,
-      locks_honored: locksHonored,
       fallback_reason: fallbackReason,
     };
     return NextResponse.json(payload);
@@ -218,20 +214,10 @@ async function validateInputs(raw: unknown, requestId: string): Promise<Beatdown
   let q_notes = typeof r.q_notes === 'string' ? r.q_notes : '';
   if (q_notes.length > 1000) q_notes = q_notes.slice(0, 1000);
 
-  // Terms the Q unlocked in the intel rail. Bounded so a hostile client
-  // cannot inflate the prompt through this field.
-  const released_terms = Array.isArray(r.released_terms)
-    ? r.released_terms
-        .filter((t): t is string => typeof t === 'string')
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0 && t.length <= 60)
-        .slice(0, 40)
-    : [];
-
   let length_min = DEFAULT_LENGTH_MIN;
   if (typeof r.length_min === 'number' && Number.isFinite(r.length_min)) {
     length_min = Math.min(MAX_LENGTH_MIN, Math.max(MIN_LENGTH_MIN, Math.round(r.length_min)));
   }
 
-  return { ao_id, ao_display_name, focus, theme, equipment, famous_bd, q_notes, length_min, released_terms };
+  return { ao_id, ao_display_name, focus, theme, equipment, famous_bd, q_notes, length_min };
 }

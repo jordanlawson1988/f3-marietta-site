@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import BeatdownForm from '@/components/beatdown/BeatdownForm';
 import BeatdownDisplay from '@/components/beatdown/BeatdownDisplay';
 import MusterLog from '@/components/beatdown/MusterLog';
@@ -29,7 +29,6 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   const [intel, setIntel] = useState<BeatdownIntel | null>(null);
   const [intelLoading, setIntelLoading] = useState(true);
   const [intelError, setIntelError] = useState<string | null>(null);
-  const [releasedTerms, setReleasedTerms] = useState<string[]>([]);
 
   const [inputs, setInputs] = useState<BeatdownInputs | null>(null);
   const [draft, setDraft] = useState<BeatdownDraft | null>(null);
@@ -38,7 +37,6 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   const [knowledgeVersion, setKnowledgeVersion] = useState<number | null>(null);
   const [draftIntel, setDraftIntel] = useState<BeatdownIntel | null>(null);
   const [fallbackReason, setFallbackReason] = useState<FallbackReason | null>(null);
-  const [locksHonored, setLocksHonored] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,36 +66,16 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
     return () => controller.abort();
   }, [aoId]);
 
-  const handleAoChange = useCallback((next: string) => {
-    setAoId(next);
-    // Locks are per-AO — carrying them across would release a term the new
-    // AO never had a problem with.
-    setReleasedTerms([]);
-  }, []);
-
-  const toggleTerm = useCallback((term: string) => {
-    setReleasedTerms((prev) =>
-      prev.some((t) => t.toLowerCase() === term.toLowerCase())
-        ? prev.filter((t) => t.toLowerCase() !== term.toLowerCase())
-        : [...prev, term],
-    );
-  }, []);
-
-  const lockedCount = intel
-    ? intel.ledger.filter((r) => !releasedTerms.some((t) => t.toLowerCase() === r.term.toLowerCase())).length
-    : 0;
-
-  async function handleGenerate(formInputs: Omit<BeatdownInputs, 'released_terms'>) {
-    const withLocks: BeatdownInputs = { ...formInputs, released_terms: releasedTerms };
+  async function handleGenerate(formInputs: BeatdownInputs) {
     setError(null);
     setFallbackReason(null);
     setLoading(true);
-    setInputs(withLocks);
+    setInputs(formInputs);
     try {
       const resp = await fetch('/api/beatdown/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(withLocks),
+        body: JSON.stringify(formInputs),
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data?.message || data?.error || 'Generation failed');
@@ -107,7 +85,6 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
       setKnowledgeVersion(data.knowledge_version);
       setDraftIntel((data.intel as BeatdownIntel) ?? null);
       setFallbackReason(normalizeFallbackReason(data.fallback_reason));
-      setLocksHonored(typeof data.locks_honored === 'number' ? data.locks_honored : null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -140,8 +117,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
               famousBeatdowns={famousBeatdowns}
               disabled={loading}
               aoId={aoId}
-              onAoChange={handleAoChange}
-              lockedCount={lockedCount}
+              onAoChange={setAoId}
               onSubmit={handleGenerate}
             />
           )}
@@ -149,8 +125,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
           {loading && inputs && (
             <MusterLog
               aoName={inputs.ao_display_name}
-              window={intel?.window ?? 0}
-              lockedCount={lockedCount}
+              readCount={intel?.sources.length ?? 0}
               focusLabel={FOCUS_OPTIONS.find((o) => o.value === inputs.focus)?.label ?? inputs.focus}
             />
           )}
@@ -170,7 +145,6 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
               model={model}
               knowledgeVersion={knowledgeVersion}
               intel={draftIntel}
-              locksHonored={locksHonored}
               fallbackReason={fallbackReason}
               onStartOver={() => {
                 setDraft(null);
@@ -186,8 +160,6 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
             intel={intel}
             loading={intelLoading}
             error={intelError}
-            releasedTerms={releasedTerms}
-            onToggleTerm={toggleTerm}
           />
         </div>
       </div>

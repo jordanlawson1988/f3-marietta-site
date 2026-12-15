@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
         famousBdLibrary: staticCtx.famousBdLibrary,
         selectedFamousBd: staticCtx.selectedFamousBd,
         aoIntel: ctx.aoIntel,
-        recentExercises: ctx.recentExercises,
+        usage: ctx.usage,
       },
       body.current,
       body.section

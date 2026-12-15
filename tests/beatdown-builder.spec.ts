@@ -4,7 +4,6 @@ import { fixtureDraft } from './fixtures/beatdown';
 const INTEL = {
   ao_display_name: 'The Battlefield',
   confidence: 'strong',
-  window: 10,
   on_file: 41,
   knowledge_version: 37,
   knowledge_generated_at: '2026-08-20T07:02:00.000Z',
@@ -17,10 +16,22 @@ const INTEL = {
     crowd_pleasers: ['Route 66'],
     recent_trends: ['Coupon work up since June'],
   },
-  ledger: [
-    { term: 'Merkin', used: 8, window: 10, last_used: '2026-08-15' },
-    { term: 'Squat', used: 7, window: 10, last_used: '2026-08-15' },
-  ],
+  usage: {
+    window_days: 42,
+    scope: 'ao',
+    scope_label: 'The Battlefield',
+    requested_ao: 'The Battlefield',
+    fell_back_to_region: false,
+    backblasts: 26,
+    entries: [
+      { term: 'Merkin', used: 9, last_used: '2026-08-15' },
+      { term: 'Squat', used: 7, last_used: '2026-08-15' },
+    ],
+    worth_a_try: [
+      { term: 'Bear Crawl', description: 'Crawl forward on hands and feet.', basis: 'dormant' },
+      { term: 'Dolly', description: 'Core work on your back.', basis: 'unseen' },
+    ],
+  },
   sources: [{ event_date: '2026-08-15', q_name: 'Hammer', title: '11s on the back hill' }],
 };
 
@@ -31,7 +42,6 @@ const GENERATED = {
   model: 'gemini-3.1-pro-preview',
   knowledge_version: 37,
   intel: INTEL,
-  locks_honored: 2,
 };
 
 async function mockIntel(page: Page) {
@@ -90,24 +100,52 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByLabel(/Q's Notes/)).toHaveValue('Keep the six together.');
   });
 
-  test('the repeat ledger shows what ran recently and how often', async ({ page }) => {
+  test('the usage list shows what ran in the last 6 weeks, most used first, with worth-a-try below', async ({ page }) => {
     await mockIntel(page);
     await page.goto('/beatdown-builder');
 
     await openRail(page);
     const rail = page.getByRole('complementary', { name: 'Archive intel' });
     await expect(rail.getByText('Strong history')).toBeVisible();
-    await expect(rail.getByText('8/10')).toBeVisible();
-    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(rail.getByText('2 locked', { exact: true })).toBeVisible();
+    await expect(rail.getByText(/Exercise usage · last 6 weeks/)).toBeVisible();
+    await expect(rail.getByText('The Battlefield · 26 backblasts')).toBeVisible();
+    await expect(rail.getByText('9 of 26')).toBeVisible();
+    await expect(rail.getByText('7 of 26')).toBeVisible();
+    await expect(rail.getByText('Worth a try')).toBeVisible();
+    await expect(rail.getByText('Bear Crawl')).toBeVisible();
+    await expect(rail.getByText('Crawl forward on hands and feet.')).toBeVisible();
+    // Informational only: no lock chips, no tap-to-release buttons.
+    await expect(rail.getByText(/lock/i)).toHaveCount(0);
+    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveCount(0);
   });
 
-  test('releasing a locked term reaches the generate request', async ({ page }) => {
+  test('an AO with a quiet window says the usage view fell back to region-wide', async ({ page }) => {
+    await page.route('**/api/beatdown/intel*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...INTEL,
+          usage: {
+            ...INTEL.usage,
+            scope: 'region',
+            scope_label: 'Region-wide (no backblasts at The Battlefield in the window)',
+            fell_back_to_region: true,
+          },
+        }),
+      }),
+    );
+    await page.goto('/beatdown-builder');
+    await openRail(page);
+    await expect(page.getByText(/No backblasts at The Battlefield in the last 6 weeks, so this is region-wide/)).toBeVisible();
+  });
+
+  test('the generate request carries no repeat-lock fields', async ({ page }) => {
     await mockIntel(page);
 
-    let sentReleased: string[] | undefined;
+    let sent: Record<string, unknown> | undefined;
     await page.route('**/api/beatdown/generate', async (route) => {
-      sentReleased = route.request().postDataJSON()?.released_terms;
+      sent = route.request().postDataJSON();
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -116,17 +154,11 @@ test.describe('AI Beatdown Builder', () => {
     });
 
     await page.goto('/beatdown-builder');
-    await openRail(page);
-    const rail = page.getByRole('complementary', { name: 'Archive intel' });
-
-    await rail.getByRole('button', { name: /Merkin/ }).click();
-    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveAttribute('aria-pressed', 'false');
-    await expect(rail.getByText('1 locked', { exact: true })).toBeVisible();
-
     await page.getByRole('button', { name: /generate beatdown/i }).click();
     await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
 
-    expect(sentReleased).toEqual(['Merkin']);
+    expect(sent).toBeDefined();
+    expect(sent).not.toHaveProperty('released_terms');
   });
 
   test('renders the generated beatdown with its provenance', async ({ page }) => {
@@ -246,7 +278,7 @@ test.describe('AI Beatdown Builder', () => {
     await mockIntel(page);
     await page.goto('/beatdown-builder');
 
-    const toggle = page.getByRole('button', { name: /10 read · 2 locked · show/i });
+    const toggle = page.getByRole('button', { name: /26 backblasts · 2 exercises · show/i });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
     await expect(page.getByRole('button', { name: /hide the intel/i })).toHaveAttribute('aria-expanded', 'true');
@@ -254,7 +286,7 @@ test.describe('AI Beatdown Builder', () => {
 });
 
 test.describe('The Ledger', () => {
-  test('renders knowledge status, the repeat table, and archive coverage', async ({ page }) => {
+  test('renders knowledge status, the usage table, and archive coverage', async ({ page }) => {
     await page.route('**/api/beatdown/intel*', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(INTEL) }),
     );
@@ -266,7 +298,10 @@ test.describe('The Ledger', () => {
     await expect(page.getByText('Fresh', { exact: true })).toBeVisible();
     await expect(page.getByRole('table')).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Merkin', exact: true })).toBeVisible();
-    await expect(page.getByRole('cell', { name: '8 of 10' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '9 of 26' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Exercise Usage · last 6 weeks/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Worth a try' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Bear Crawl', exact: true })).toBeVisible();
     await expect(page.getByText('Archive coverage')).toBeVisible();
   });
 

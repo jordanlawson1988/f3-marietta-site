@@ -18,12 +18,11 @@ interface Props {
   model: string;
   knowledgeVersion: number | null;
   intel: BeatdownIntel | null;
-  locksHonored: number | null;
   fallbackReason: FallbackReason | null;
   onStartOver: () => void;
 }
 
-export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs, model, knowledgeVersion, intel, locksHonored, fallbackReason, onStartOver }: Props) {
+export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs, model, knowledgeVersion, intel, fallbackReason, onStartOver }: Props) {
   // A regenerated section can fall back on its own while the rest of the draft
   // is model output, so the notice tracks both.
   const [sectionFallback, setSectionFallback] = useState(false);
@@ -111,7 +110,6 @@ export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs,
         generationMs={generationMs}
         intel={intel}
         knowledgeVersion={knowledgeVersion}
-        locksHonored={locksHonored}
       />
 
       {(fallbackReason || sectionFallback) && <FallbackNotice />}

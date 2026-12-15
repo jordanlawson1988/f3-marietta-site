@@ -2,14 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import type { BeatdownIntel, IntelConfidence } from '@/types/beatdown';
+import { USAGE_WINDOW_LABEL } from '@/types/beatdown';
+import type { BeatdownIntel, IntelConfidence, UsageSummary } from '@/types/beatdown';
+
+/** Rows shown before the Q expands the list. The audit page shows all of them. */
+const RAIL_USAGE_ROWS = 10;
 
 interface Props {
   intel: BeatdownIntel | null;
   loading: boolean;
   error: string | null;
-  releasedTerms: string[];
-  onToggleTerm: (term: string) => void;
 }
 
 const CONFIDENCE: Record<IntelConfidence, { label: string; className: string }> = {
@@ -22,15 +24,15 @@ const CONFIDENCE: Record<IntelConfidence, { label: string; className: string }> 
 
 /**
  * What the region already knows, shown before the Q commits to anything. The
- * repeat ledger is the steerable part: a locked term is withheld from the
- * draft, and tapping it hands the term back.
+ * usage list is informational: it shows what ran over the last six weeks and
+ * what has not, and nothing on it is withheld from the draft.
  */
-export default function IntelRail({ intel, loading, error, releasedTerms, onToggleTerm }: Props) {
+export default function IntelRail({ intel, loading, error }: Props) {
   const [showSources, setShowSources] = useState(false);
+  const [showAllUsage, setShowAllUsage] = useState(false);
   // Collapsed on phones, always open from lg up. Driven by a class rather than
   // a viewport check so there is nothing to mismatch on hydration.
   const [expanded, setExpanded] = useState(false);
-  const released = new Set(releasedTerms.map((t) => t.toLowerCase()));
 
   return (
     <aside className="border-[1.5px] border-ink bg-ink text-bone" aria-label="Archive intel">
@@ -62,7 +64,7 @@ export default function IntelRail({ intel, loading, error, releasedTerms, onTogg
           aria-expanded={expanded}
           className="mt-3 min-h-[44px] w-full border border-bone/25 font-mono text-[10px] uppercase tracking-[.18em] text-bone/70 hover:border-steel hover:text-steel-light lg:hidden"
         >
-          {expanded ? 'Hide the intel' : summaryLine(intel, releasedTerms)}
+          {expanded ? 'Hide the intel' : summaryLine(intel)}
         </button>
       </header>
 
@@ -106,56 +108,11 @@ export default function IntelRail({ intel, loading, error, releasedTerms, onTogg
           )}
 
           <section className="px-6 py-5">
-            <div className="flex items-baseline justify-between">
-              <p className="font-mono text-[10px] uppercase tracking-[.2em] text-steel-light">
-                {'// Repeat ledger'}
-              </p>
-              <span className="font-mono text-[10px] uppercase tracking-[.14em] text-bone/70">
-                {intel.ledger.length - countReleased(intel, released)} locked
-              </span>
-            </div>
-
-            {intel.ledger.length === 0 ? (
-              <p className="mt-3 text-[14px] leading-relaxed text-bone/75">
-                Nothing to hold back — no Exicon terms matched the backblasts read.
-              </p>
-            ) : (
-              <>
-                <p className="mt-2 mb-3 text-[13px] leading-snug text-bone/70">
-                  Matched against the last {intel.window} backblast{intel.window === 1 ? '' : 's'}.
-                  Locked terms are withheld from the draft — tap one to release it.
-                </p>
-                <ul>
-                  {intel.ledger.map((row) => {
-                    const isReleased = released.has(row.term.toLowerCase());
-                    return (
-                      <li key={row.term}>
-                        <button
-                          type="button"
-                          onClick={() => onToggleTerm(row.term)}
-                          aria-pressed={!isReleased}
-                          className="grid w-full min-h-[44px] grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-bone/10 text-left transition-colors hover:bg-bone/[.05]"
-                        >
-                          <span className={`text-[14px] ${isReleased ? 'text-bone/70 line-through' : 'text-bone'}`}>
-                            {row.term}
-                          </span>
-                          <span className="font-mono text-[11px] tracking-[.1em] text-bone/70">
-                            {row.used}/{row.window}
-                          </span>
-                          <span
-                            className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[.16em] ${
-                              isReleased ? 'text-bone/70 border-bone/30' : 'text-rust-light border-rust-light/50'
-                            }`}
-                          >
-                            {isReleased ? 'Allowed' : 'Locked'}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
+            <UsageList
+              usage={intel.usage}
+              showAll={showAllUsage}
+              onToggleShowAll={() => setShowAllUsage((v) => !v)}
+            />
 
             {intel.sources.length > 0 && (
               <div className="mt-5 border-t border-bone/20 pt-4">
@@ -198,7 +155,7 @@ export default function IntelRail({ intel, loading, error, releasedTerms, onTogg
             href="/beatdown-builder/ledger"
             className="inline-flex min-h-[44px] items-center font-mono text-[10px] uppercase tracking-[.18em] text-bone/70 no-underline hover:text-steel-light"
           >
-            Open the full ledger →
+            Open the full usage view →
           </Link>
         </div>
       )}
@@ -215,21 +172,15 @@ export default function IntelRail({ intel, loading, error, releasedTerms, onTogg
   );
 }
 
-function countReleased(intel: BeatdownIntel, released: Set<string>): number {
-  return intel.ledger.filter((r) => released.has(r.term.toLowerCase())).length;
-}
-
-function summaryLine(intel: BeatdownIntel | null, releasedTerms: string[]): string {
+function summaryLine(intel: BeatdownIntel | null): string {
   if (!intel) return 'Show the intel';
-  const released = new Set(releasedTerms.map((t) => t.toLowerCase()));
-  const locked = intel.ledger.filter((r) => !released.has(r.term.toLowerCase())).length;
-  return `${intel.window} read · ${locked} locked · show`;
+  return `${intel.usage.backblasts} backblasts · ${intel.usage.entries.length} exercises · show`;
 }
 
 function scopeLine(intel: BeatdownIntel | null): string {
   if (!intel) return 'Pick an AO to see what the region knows';
   const where = intel.ao_display_name ?? 'Region-wide';
-  return `${where} · ${intel.window} read · ${intel.on_file} on file`;
+  return `${where} · ${intel.sources.length} read · ${intel.on_file} on file`;
 }
 
 function formatDate(iso: string | null): string {
@@ -252,5 +203,100 @@ function TagBlock({ label, items }: { label: string; items: string[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * Exercise usage over the last six weeks, most used to least used, then the
+ * exercises worth a try that have not run. Informational only.
+ */
+function UsageList({
+  usage,
+  showAll,
+  onToggleShowAll,
+}: {
+  usage: UsageSummary;
+  showAll: boolean;
+  onToggleShowAll: () => void;
+}) {
+  const rows = showAll ? usage.entries : usage.entries.slice(0, RAIL_USAGE_ROWS);
+  const hidden = usage.entries.length - rows.length;
+
+  return (
+    <>
+      <p className="font-mono text-[10px] uppercase tracking-[.2em] text-steel-light">
+        {`// Exercise usage · ${USAGE_WINDOW_LABEL}`}
+      </p>
+      <p className="mt-2 font-mono text-[10px] uppercase tracking-[.14em] text-bone/70">
+        {usage.scope === 'ao' ? usage.scope_label : 'Region-wide'} · {usage.backblasts} backblast
+        {usage.backblasts === 1 ? '' : 's'}
+      </p>
+      {usage.fell_back_to_region && usage.requested_ao && (
+        <p className="mt-3 border border-brass/40 px-3 py-2 text-[13px] leading-snug text-brass">
+          No backblasts at {usage.requested_ao} in the {USAGE_WINDOW_LABEL}, so this is region-wide.
+        </p>
+      )}
+
+      {usage.entries.length === 0 ? (
+        <p className="mt-3 text-[14px] leading-relaxed text-bone/75">
+          No Exicon exercises matched the backblasts in the {USAGE_WINDOW_LABEL}.
+        </p>
+      ) : (
+        <>
+          <p className="mt-2 mb-3 text-[13px] leading-snug text-bone/70">
+            Most used to least used. Nothing here is off limits; it just shows what has been running.
+          </p>
+          <ul>
+            {rows.map((row) => (
+              <li
+                key={row.term}
+                className="grid min-h-[40px] grid-cols-[1fr_auto] items-center gap-3 border-b border-bone/10"
+              >
+                <span className="text-[14px] text-bone">{row.term}</span>
+                <span className="font-mono text-[11px] tracking-[.1em] text-bone/70">
+                  {row.used} of {usage.backblasts}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {(hidden > 0 || showAll) && usage.entries.length > RAIL_USAGE_ROWS && (
+            <button
+              type="button"
+              onClick={onToggleShowAll}
+              aria-expanded={showAll}
+              className="min-h-[44px] w-full text-left font-mono text-[10px] uppercase tracking-[.18em] text-bone/70 hover:text-steel-light"
+            >
+              {showAll ? '− Show fewer' : `+ Show all ${usage.entries.length} exercises`}
+            </button>
+          )}
+        </>
+      )}
+
+      {usage.worth_a_try.length > 0 && (
+        <div className="mt-5 border-t border-bone/20 pt-4">
+          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-steel-light">
+            {'// Worth a try'}
+          </p>
+          <p className="mt-2 mb-2 text-[13px] leading-snug text-bone/70">
+            Not run in the {USAGE_WINDOW_LABEL}. The builder is nudged to work a few of these in.
+          </p>
+          <ul>
+            {usage.worth_a_try.map((w) => (
+              <li key={w.term} className="border-b border-bone/10 py-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[14px] text-bone">{w.term}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[.16em] text-bone/70">
+                    {w.basis === 'dormant' ? 'Earlier favorite' : 'Not logged'}
+                  </span>
+                </div>
+                {w.description && (
+                  <p className="mt-1 text-[12px] leading-snug text-bone/70">{w.description}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }

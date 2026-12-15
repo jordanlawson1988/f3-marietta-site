@@ -21,12 +21,6 @@ export interface BeatdownInputs {
   famous_bd: string | null;
   q_notes: string;
   length_min: number;
-  /**
-   * Exicon terms the Q has deliberately unlocked from the avoid-repeat
-   * ledger. Optional because the regenerate route forwards client JSON
-   * verbatim — treat absence as "nothing released".
-   */
-  released_terms?: string[];
 }
 
 export const LENGTH_PRESETS: number[] = [30, 45, 60];
@@ -146,7 +140,7 @@ export const AI_UNAVAILABLE_MESSAGE =
 // ---------------------------------------------------------------------------
 // Intel — what the builder learned from the backblast archive, shaped for the
 // client. v2 read all of this and showed the Q none of it; v3 puts it on the
-// page and lets him overrule it.
+// page. Nothing here is withheld from generation: it informs, it does not gate.
 // ---------------------------------------------------------------------------
 
 /**
@@ -157,18 +151,58 @@ export const AI_UNAVAILABLE_MESSAGE =
  */
 export type IntelConfidence = 'strong' | 'thin' | 'region';
 
-/** One row of the repeat ledger: an Exicon term and how recently it ran. */
-export interface LedgerEntry {
+/**
+ * The window the exercise-usage view is measured over. Declared once: the
+ * query bound, the pure usage math, the prompt and every UI label read these.
+ */
+export const USAGE_WINDOW_WEEKS = 6;
+export const USAGE_WINDOW_DAYS = USAGE_WINDOW_WEEKS * 7;
+export const USAGE_WINDOW_LABEL = `last ${USAGE_WINDOW_WEEKS} weeks`;
+/** How far before the window to look for "dormant favorites" (about 6 months). */
+export const USAGE_LOOKBACK_DAYS = 183;
+/** Length of the "worth a try" list. */
+export const WORTH_TRY_COUNT = 8;
+
+/** One row of the usage list: an Exicon exercise and how many beatdowns used it. */
+export interface UsageEntry {
   term: string;
   /** Backblasts in the window that used the term (not raw mentions). */
   used: number;
-  /** Backblasts actually read — the denominator for `used`. */
-  window: number;
   /** ISO date (YYYY-MM-DD) of the most recent backblast using it. */
   last_used: string | null;
 }
 
-/** A backblast the ledger was built from, for the Q to audit. */
+/**
+ * An exercise NOT run in the window that is worth working in.
+ * - `dormant` — used in the six months before the window, not in it
+ * - `unseen`  — not seen in the window or the lookback at all
+ */
+export interface WorthTryEntry {
+  term: string;
+  /** Short Exicon description, trimmed for display. */
+  description: string;
+  basis: 'dormant' | 'unseen';
+}
+
+export interface UsageSummary {
+  window_days: number;
+  /** What the counts were measured over: the AO, or the whole region. */
+  scope: 'ao' | 'region';
+  /** Human label for the scope, honest about a region-wide fallback. */
+  scope_label: string;
+  /** The AO the Q asked about, if any, even when the data fell back to region. */
+  requested_ao: string | null;
+  /** True when the AO had no backblasts in the window so region-wide was used. */
+  fell_back_to_region: boolean;
+  /** Backblasts in the window for this scope: the denominator for `used`. */
+  backblasts: number;
+  /** Every exercise used at least once, most used to least used. */
+  entries: UsageEntry[];
+  /** Exercises not run in the window, in display order. */
+  worth_a_try: WorthTryEntry[];
+}
+
+/** A backblast read into the prompt as an excerpt, for the Q to audit. */
 export interface IntelSource {
   event_date: string | null;
   q_name: string | null;
@@ -178,8 +212,6 @@ export interface IntelSource {
 export interface BeatdownIntel {
   ao_display_name: string | null;
   confidence: IntelConfidence;
-  /** Backblasts read for this request. */
-  window: number;
   /** Backblasts on file for this AO across the whole archive. */
   on_file: number;
   knowledge_version: number | null;
@@ -192,7 +224,7 @@ export interface BeatdownIntel {
    */
   knowledge_stale: boolean;
   ao_intel: AoIntel | null;
-  ledger: LedgerEntry[];
+  usage: UsageSummary;
   sources: IntelSource[];
 }
 
@@ -202,7 +234,6 @@ export interface GenerateBeatdownResponse extends BeatdownDraft {
   model: string;
   knowledge_version: number | null;
   intel: BeatdownIntel;
-  locks_honored: number;
   /** Present only when `sections` is a template draft, not model output. */
   fallback_reason?: FallbackReason;
 }
