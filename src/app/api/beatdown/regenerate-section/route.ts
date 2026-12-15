@@ -5,9 +5,16 @@ import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildCon
 import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import { buildRegeneratePrompt } from '@/lib/beatdown/prompts/regenerate';
 import { stripCodeFences } from '@/lib/beatdown/parseResponse';
-import { generateGeminiContent, isTransientGeminiError } from '@/lib/ai/gemini';
+import {
+  GEMINI_BILLING_LOG_TAG,
+  generateGeminiContent,
+  isBillingGeminiError,
+  isTransientGeminiError,
+  summarizeGeminiError,
+} from '@/lib/ai/gemini';
 import { LOCAL_BEATDOWN_MODEL, buildLocalSectionFallback } from '@/lib/beatdown/localFallback';
-import type { BeatdownDraft, BeatdownInputs, BeatdownSections } from '@/types/beatdown';
+import { AI_UNAVAILABLE_MESSAGE } from '@/types/beatdown';
+import type { BeatdownDraft, BeatdownInputs, BeatdownSections, RegenerateSectionResponse } from '@/types/beatdown';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,18 +81,27 @@ export async function POST(request: NextRequest) {
     console.log(`[beatdown:regen:${requestId}] ok ${generation_ms}ms model=${model}`);
     return NextResponse.json({ section: body.section, data: sectionData, generation_ms, model });
   } catch (err) {
+    if (isBillingGeminiError(err)) {
+      // A single section cannot be rebuilt honestly from a template, so say so.
+      console.error(`[beatdown:regen:${requestId}] ${GEMINI_BILLING_LOG_TAG}`, summarizeGeminiError(err));
+      return NextResponse.json(
+        { error: 'ai_unavailable', message: AI_UNAVAILABLE_MESSAGE },
+        { status: 503 }
+      );
+    }
     console.error(`[beatdown:regen:${requestId}] error`, err);
     if (isTransientGeminiError(err)) {
       const generation_ms = Date.now() - t0;
       const data = buildLocalSectionFallback(body.inputs, body.section);
       console.warn(`[beatdown:regen:${requestId}] using local fallback ${generation_ms}ms`);
-      return NextResponse.json({
+      const payload: RegenerateSectionResponse = {
         section: body.section,
         data,
         generation_ms,
         model: LOCAL_BEATDOWN_MODEL,
         fallback_reason: 'ai_model_busy',
-      });
+      };
+      return NextResponse.json(payload);
     }
     return NextResponse.json({ error: 'generation_error' }, { status: 500 });
   }

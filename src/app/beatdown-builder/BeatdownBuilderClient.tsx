@@ -5,8 +5,8 @@ import BeatdownForm from '@/components/beatdown/BeatdownForm';
 import BeatdownDisplay from '@/components/beatdown/BeatdownDisplay';
 import MusterLog from '@/components/beatdown/MusterLog';
 import IntelRail from '@/components/beatdown/IntelRail';
-import { FOCUS_OPTIONS } from '@/types/beatdown';
-import type { BeatdownDraft, BeatdownInputs, BeatdownIntel } from '@/types/beatdown';
+import { FOCUS_OPTIONS, normalizeFallbackReason } from '@/types/beatdown';
+import type { BeatdownDraft, BeatdownInputs, BeatdownIntel, FallbackReason } from '@/types/beatdown';
 
 interface AoOption {
   id: string;
@@ -37,6 +37,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   const [model, setModel] = useState<string>('');
   const [knowledgeVersion, setKnowledgeVersion] = useState<number | null>(null);
   const [draftIntel, setDraftIntel] = useState<BeatdownIntel | null>(null);
+  const [fallbackReason, setFallbackReason] = useState<FallbackReason | null>(null);
   const [locksHonored, setLocksHonored] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   async function handleGenerate(formInputs: Omit<BeatdownInputs, 'released_terms'>) {
     const withLocks: BeatdownInputs = { ...formInputs, released_terms: releasedTerms };
     setError(null);
+    setFallbackReason(null);
     setLoading(true);
     setInputs(withLocks);
     try {
@@ -104,6 +106,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
       setModel(data.model);
       setKnowledgeVersion(data.knowledge_version);
       setDraftIntel((data.intel as BeatdownIntel) ?? null);
+      setFallbackReason(normalizeFallbackReason(data.fallback_reason));
       setLocksHonored(typeof data.locks_honored === 'number' ? data.locks_honored : null);
     } catch (err) {
       setError((err as Error).message);
@@ -168,6 +171,7 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
               knowledgeVersion={knowledgeVersion}
               intel={draftIntel}
               locksHonored={locksHonored}
+              fallbackReason={fallbackReason}
               onStartOver={() => {
                 setDraft(null);
                 setInputs(null);

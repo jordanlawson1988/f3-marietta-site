@@ -112,6 +112,38 @@ export const EQUIPMENT_OPTIONS: { value: BeatdownEquipment; label: string }[] = 
 ];
 
 // ---------------------------------------------------------------------------
+// Fallback drafts
+// ---------------------------------------------------------------------------
+
+/**
+ * Why a response carries a template draft instead of an AI-written one.
+ * Declared once and consumed by the generate and regenerate routes, the
+ * response types and the builder UI. The public never sees the billing
+ * cause: `ai_model_unavailable` covers it (and anything else that takes the
+ * model offline for more than a blip) without naming credits.
+ * - `ai_model_busy`        — transient overload or rate limit
+ * - `ai_model_unavailable` — the model cannot be called (account out of credit)
+ */
+export const FALLBACK_REASONS = ['ai_model_busy', 'ai_model_unavailable'] as const;
+
+export type FallbackReason = (typeof FALLBACK_REASONS)[number];
+
+/** Shown near any draft that came back with a fallback reason. */
+export const FALLBACK_NOTICE =
+  'The AI model is unavailable right now. This is a template draft built from the Exicon, not an AI-written beatdown. Try again later for a full draft.';
+
+/** Tolerant parse for client code reading a response it does not control. */
+export function normalizeFallbackReason(raw: unknown): FallbackReason | null {
+  return typeof raw === 'string' && (FALLBACK_REASONS as readonly string[]).includes(raw)
+    ? (raw as FallbackReason)
+    : null;
+}
+
+/** Honest 503 for routes that cannot serve a template fallback. */
+export const AI_UNAVAILABLE_MESSAGE =
+  'The AI model is unavailable right now. Please try again later.';
+
+// ---------------------------------------------------------------------------
 // Intel — what the builder learned from the backblast archive, shaped for the
 // client. v2 read all of this and showed the Q none of it; v3 puts it on the
 // page and lets him overrule it.
@@ -162,4 +194,24 @@ export interface BeatdownIntel {
   ao_intel: AoIntel | null;
   ledger: LedgerEntry[];
   sources: IntelSource[];
+}
+
+/** Body of a successful POST /api/beatdown/generate. */
+export interface GenerateBeatdownResponse extends BeatdownDraft {
+  generation_ms: number;
+  model: string;
+  knowledge_version: number | null;
+  intel: BeatdownIntel;
+  locks_honored: number;
+  /** Present only when `sections` is a template draft, not model output. */
+  fallback_reason?: FallbackReason;
+}
+
+/** Body of a successful POST /api/beatdown/regenerate-section. */
+export interface RegenerateSectionResponse {
+  section: 'warmup' | 'thang' | 'cot';
+  data: BeatdownSections['warmup'] | BeatdownSections['thang'] | BeatdownSections['cot'];
+  generation_ms: number;
+  model: string;
+  fallback_reason?: FallbackReason;
 }

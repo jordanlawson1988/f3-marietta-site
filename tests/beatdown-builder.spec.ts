@@ -144,6 +144,40 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
   });
 
+  test('a template fallback draft carries a visible notice', async ({ page }) => {
+    await mockIntel(page);
+    await page.route('**/api/beatdown/generate', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...GENERATED,
+          model: 'local-beatdown-template',
+          fallback_reason: 'ai_model_unavailable',
+        }),
+      }),
+    );
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+
+    const notice = page.getByTestId('fallback-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('The AI model is unavailable right now');
+    await expect(notice).toContainText('template draft built from the Exicon');
+    await expect(notice).not.toContainText(/billing|credit/i);
+  });
+
+  test('an AI-written draft shows no fallback notice', async ({ page }) => {
+    await mockIntel(page);
+    await mockGenerate(page);
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+    await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
+    await expect(page.getByTestId('fallback-notice')).toHaveCount(0);
+  });
+
   test('a dead intel endpoint still lets the Q generate', async ({ page }) => {
     await page.route('**/api/beatdown/intel*', (route) =>
       route.fulfill({

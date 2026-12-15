@@ -7,7 +7,13 @@ import { shapeIntel } from '@/lib/beatdown/intel';
 import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import { buildUserPrompt } from '@/lib/beatdown/prompts/user';
 import { parseResponse } from '@/lib/beatdown/parseResponse';
-import { generateGeminiContent, isTransientGeminiError } from '@/lib/ai/gemini';
+import {
+  GEMINI_BILLING_LOG_TAG,
+  generateGeminiContent,
+  isBillingGeminiError,
+  isTransientGeminiError,
+  summarizeGeminiError,
+} from '@/lib/ai/gemini';
 import { LOCAL_BEATDOWN_MODEL, buildLocalBeatdownFallback } from '@/lib/beatdown/localFallback';
 import {
   DEFAULT_LENGTH_MIN,
@@ -17,6 +23,8 @@ import {
   type BeatdownEquipment,
   type BeatdownFocus,
   type BeatdownTheme,
+  type FallbackReason,
+  type GenerateBeatdownResponse,
 } from '@/types/beatdown';
 
 export const runtime = 'nodejs';
@@ -111,7 +119,7 @@ export async function POST(request: NextRequest) {
     const generation_ms = Date.now() - t0;
 
     console.log(`[beatdown:${requestId}] ok ${generation_ms}ms`);
-    return NextResponse.json({
+    const payload: GenerateBeatdownResponse = {
       title: draft.title,
       sections: draft.sections,
       generation_ms,
@@ -119,29 +127,55 @@ export async function POST(request: NextRequest) {
       knowledge_version: ctx.knowledgeVersion,
       intel,
       locks_honored: locksHonored,
-    });
+    };
+    return NextResponse.json(payload);
   } catch (err) {
-    console.error(`[beatdown:${requestId}] generate error`, err);
-    if (isTransientGeminiError(err)) {
-      const draft = buildLocalBeatdownFallback(inputs);
-      const generation_ms = Date.now() - t0;
-      console.warn(`[beatdown:${requestId}] using local fallback ${generation_ms}ms`);
-      return NextResponse.json({
-        title: draft.title,
-        sections: draft.sections,
-        generation_ms,
-        model: LOCAL_BEATDOWN_MODEL,
-        knowledge_version: ctx.knowledgeVersion,
-        intel,
-        locks_honored: locksHonored,
-        fallback_reason: 'ai_model_busy',
-      });
+    const fallbackReason = classifyFallback(err);
+    if (!fallbackReason) {
+      console.error(`[beatdown:${requestId}] generate error`, err);
+      return NextResponse.json(
+        { error: 'generation_error', message: 'Generation failed. Please try again.' },
+        { status: 500 }
+      );
     }
-    return NextResponse.json(
-      { error: 'generation_error', message: 'Generation failed. Please try again.' },
-      { status: 500 }
-    );
+
+    if (fallbackReason === 'ai_model_unavailable') {
+      // Owner action required (top up the AI Studio credits). Error level and a
+      // fixed tag so one Vercel log search finds every occurrence.
+      console.error(
+        `[beatdown:${requestId}] ${GEMINI_BILLING_LOG_TAG} serving local fallback`,
+        summarizeGeminiError(err)
+      );
+    } else {
+      console.error(`[beatdown:${requestId}] generate error`, err);
+    }
+
+    const draft = buildLocalBeatdownFallback(inputs);
+    const generation_ms = Date.now() - t0;
+    console.warn(`[beatdown:${requestId}] using local fallback reason=${fallbackReason} ${generation_ms}ms`);
+    const payload: GenerateBeatdownResponse = {
+      title: draft.title,
+      sections: draft.sections,
+      generation_ms,
+      model: LOCAL_BEATDOWN_MODEL,
+      knowledge_version: ctx.knowledgeVersion,
+      intel,
+      locks_honored: locksHonored,
+      fallback_reason: fallbackReason,
+    };
+    return NextResponse.json(payload);
   }
+}
+
+/**
+ * Which kind of template fallback an upstream failure earns, or null when the
+ * failure is a genuine error. Billing is checked first: Google reports it with
+ * the same RESOURCE_EXHAUSTED status string a rate limit uses.
+ */
+function classifyFallback(err: unknown): FallbackReason | null {
+  if (isBillingGeminiError(err)) return 'ai_model_unavailable';
+  if (isTransientGeminiError(err)) return 'ai_model_busy';
+  return null;
 }
 
 async function validateInputs(raw: unknown, requestId: string): Promise<BeatdownInputs | { error: string; field?: string }> {

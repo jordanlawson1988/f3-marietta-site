@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import type { BeatdownDraft, BeatdownExerciseItem, BeatdownInputs, BeatdownIntel } from '@/types/beatdown';
+import { normalizeFallbackReason } from '@/types/beatdown';
+import type { BeatdownDraft, BeatdownExerciseItem, BeatdownInputs, BeatdownIntel, FallbackReason } from '@/types/beatdown';
 import BeatdownSection from './BeatdownSection';
 import ExerciseSwapModal from './ExerciseSwapModal';
 import ShareActionsBar from './ShareActionsBar';
 import EditableText from './EditableText';
 import ProvenanceStrip from './ProvenanceStrip';
+import FallbackNotice from './FallbackNotice';
 
 interface Props {
   inputs: BeatdownInputs;
@@ -17,10 +19,14 @@ interface Props {
   knowledgeVersion: number | null;
   intel: BeatdownIntel | null;
   locksHonored: number | null;
+  fallbackReason: FallbackReason | null;
   onStartOver: () => void;
 }
 
-export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs, model, knowledgeVersion, intel, locksHonored, onStartOver }: Props) {
+export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs, model, knowledgeVersion, intel, locksHonored, fallbackReason, onStartOver }: Props) {
+  // A regenerated section can fall back on its own while the rest of the draft
+  // is model output, so the notice tracks both.
+  const [sectionFallback, setSectionFallback] = useState(false);
   const [regen, setRegen] = useState<'warmup' | 'thang' | 'cot' | null>(null);
   const [swap, setSwap] = useState<{ section: 'warmup' | 'thang'; index: number } | null>(null);
 
@@ -46,6 +52,7 @@ export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs,
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data?.message || 'Regenerate failed');
+      if (normalizeFallbackReason(data.fallback_reason)) setSectionFallback(true);
       setDraft({
         ...draft,
         sections: { ...draft.sections, [section]: data.data },
@@ -106,6 +113,8 @@ export default function BeatdownDisplay({ inputs, draft, setDraft, generationMs,
         knowledgeVersion={knowledgeVersion}
         locksHonored={locksHonored}
       />
+
+      {(fallbackReason || sectionFallback) && <FallbackNotice />}
 
       <BeatdownSection
         label="Warm-up" sectionKey="warmup" draft={draft} inputs={inputs} showCoaching={showCoaching}
