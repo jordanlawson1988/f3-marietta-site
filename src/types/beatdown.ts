@@ -61,8 +61,9 @@ export interface BeatdownRecord extends BeatdownDraft {
 
 /**
  * Per-AO analysis produced by the knowledge pipeline. The first three
- * fields are the original contract; the optional fields were added with
- * the Gemini 3.1 knowledge prompt and may be absent on older rows.
+ * fields are the original contract; the optional fields were added to the
+ * knowledge prompt later and may be absent on older rows (the knowledge
+ * schema now requires them on every new row).
  */
 export interface AoIntel {
   top_exercises: string[];
@@ -115,8 +116,10 @@ export const EQUIPMENT_OPTIONS: { value: BeatdownEquipment; label: string }[] = 
  * response types and the builder UI. The public never sees the billing
  * cause: `ai_model_unavailable` covers it (and anything else that takes the
  * model offline for more than a blip) without naming credits.
- * - `ai_model_busy`        — transient overload or rate limit
- * - `ai_model_unavailable` — the model cannot be called (account out of credit)
+ * - `ai_model_busy`        — transient: rate limit, overload, 5xx, timeout, or
+ *                            no usable draft this time (refusal, max_tokens)
+ * - `ai_model_unavailable` — the account cannot call the model (credit, key, permission)
+ * Classified in src/lib/claude.ts (classifyClaudeError).
  */
 export const FALLBACK_REASONS = ['ai_model_busy', 'ai_model_unavailable'] as const;
 

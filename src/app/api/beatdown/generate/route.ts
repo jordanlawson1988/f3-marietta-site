@@ -4,7 +4,6 @@ import { getSql } from '@/lib/db';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
 import { shapeIntel } from '@/lib/beatdown/intel';
-import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import { buildUserPrompt } from '@/lib/beatdown/prompts/user';
 import { parseResponse } from '@/lib/beatdown/parseResponse';
 import {

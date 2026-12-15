@@ -15,6 +15,7 @@ import {
   type BeatdownFocus,
   type BeatdownTheme,
 } from '@/types/beatdown';
+import { BEATDOWN_MODEL_LABEL } from '@/lib/constants/aiModels';
 
 interface AoOption {
   id: string;
@@ -253,7 +254,7 @@ export default function BeatdownForm({
         {!disabled && <span aria-hidden="true">→</span>}
       </button>
       <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[.16em] text-muted">
-        Informed by the {USAGE_WINDOW_LABEL} · gemini-3.1-pro-preview
+        Informed by the {USAGE_WINDOW_LABEL} · {BEATDOWN_MODEL_LABEL}
       </p>
     </form>
   );

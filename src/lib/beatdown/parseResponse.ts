@@ -3,9 +3,10 @@ import type { BeatdownDraft, BeatdownSections } from '@/types/beatdown';
 const REQUIRED_KEYS: (keyof BeatdownSections)[] = ['header', 'warmup', 'thang', 'cot'];
 
 /**
- * Parse a Gemini response into a BeatdownDraft. Repairs minor JSON
- * formatting drift (code fences, trailing commas). Throws on irreparable
- * structural issues.
+ * Parse a model response into a BeatdownDraft. The request already
+ * constrains the reply to BEATDOWN_DRAFT_SCHEMA (structured outputs); this
+ * is the second line of defense. Repairs minor JSON formatting drift (code
+ * fences, trailing commas). Throws on irreparable structural issues.
  */
 export function parseResponse(raw: string): BeatdownDraft {
   const cleaned = stripCodeFences(raw).trim();
