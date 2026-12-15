@@ -4,6 +4,7 @@
  */
 
 import { sanitizeHtmlContent, escapeHtml } from '@/lib/security/sanitize';
+import { replaceEmojiShortcodes, lookupEmojiShortcode } from '@/lib/slack/emojiShortcodes';
 // User lookup function type (injected for flexibility)
 type UserLookupFn = (userId: string) => Promise<string>;
 
@@ -40,14 +41,14 @@ export async function renderSlackBlocksToHtml(
                 break;
 
             case 'header':
-                const headerText = extractText(b.text);
+                const headerText = replaceEmojiShortcodes(extractText(b.text));
                 htmlParts.push(`<h2>${escapeHtml(headerText)}</h2>`);
                 textParts.push(headerText);
                 break;
 
             case 'context':
                 const contextElements = b.elements as unknown[] || [];
-                const contextTexts = contextElements.map(el => extractText(el)).filter(Boolean);
+                const contextTexts = contextElements.map(el => replaceEmojiShortcodes(extractText(el))).filter(Boolean);
                 if (contextTexts.length > 0) {
                     htmlParts.push(`<p class="context">${contextTexts.map(escapeHtml).join(' • ')}</p>`);
                     textParts.push(contextTexts.join(' • '));
@@ -65,7 +66,7 @@ export async function renderSlackBlocksToHtml(
 
             default:
                 // Fallback: try to extract any text content
-                const fallbackText = extractText(b.text) || extractText(b);
+                const fallbackText = replaceEmojiShortcodes(extractText(b.text) || extractText(b));
                 if (fallbackText) {
                     htmlParts.push(`<p>${escapeHtml(fallbackText)}</p>`);
                     textParts.push(fallbackText);
@@ -95,7 +96,7 @@ async function renderSectionBlock(
     }
 
     const textType = textObj.type as string;
-    const rawText = textObj.text as string || '';
+    const rawText = replaceEmojiShortcodes(textObj.text as string || '');
 
     if (textType === 'mrkdwn') {
         const { html, text } = await convertMrkdwnToHtml(rawText, userLookup);
@@ -235,11 +236,15 @@ async function renderRichTextSection(
                 const emojiName = el.name as string;
                 // Use Unicode emoji if available, otherwise use shortcode
                 const unicode = el.unicode as string;
+                const fromName = unicode ? undefined : lookupEmojiShortcode(emojiName);
                 if (unicode) {
                     const codePoints = unicode.split('-').map(cp => parseInt(cp, 16));
                     const emoji = String.fromCodePoint(...codePoints);
                     htmlParts.push(emoji);
                     textParts.push(emoji);
+                } else if (fromName) {
+                    htmlParts.push(fromName);
+                    textParts.push(fromName);
                 } else {
                     htmlParts.push(`:${emojiName}:`);
                     textParts.push(`:${emojiName}:`);
@@ -269,6 +274,9 @@ async function convertMrkdwnToHtml(
     mrkdwn: string,
     userLookup?: UserLookupFn
 ): Promise<{ html: string; text: string }> {
+    // Emoji first: the italic pass below would otherwise mangle shortcodes
+    // containing underscores (:skull_and_crossbones:).
+    mrkdwn = replaceEmojiShortcodes(mrkdwn);
     let html = escapeHtml(mrkdwn);
     let text = mrkdwn;
 

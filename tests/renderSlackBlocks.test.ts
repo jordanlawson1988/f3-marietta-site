@@ -27,3 +27,45 @@ test("rich_text user mention keeps the Slack id in text, resolves the name in ht
   assert.match(text, /@U0A9RDSRUGG/, "content_text must preserve the raw Slack id");
   assert.match(html, /Ray gun/, "content_html must show the resolved display name");
 });
+
+test("mrkdwn section converts emoji shortcodes before the italic pass, in html and text", async () => {
+  const blocks = [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: "*Backblast!* :santa: GINGER :skull_and_crossbones: WEATHER: :partly_sunny: 46°F 10:16:7",
+      },
+    },
+  ];
+  const { html, text } = await renderSlackBlocksToHtml(blocks);
+  assert.ok(html.includes("\u{1F385}") && html.includes("☠️") && html.includes("⛅"));
+  assert.ok(!html.includes("<em>"), "underscores in shortcodes must not become italics");
+  assert.ok(html.includes("10:16:7"));
+  assert.ok(text.includes("☠️") && !text.includes(":santa:"));
+});
+
+test("plain-text section, header and context convert shortcodes", async () => {
+  const { html, text } = await renderSlackBlocksToHtml([
+    { type: "section", text: { type: "plain_text", text: ":muscle: plain" } },
+    { type: "header", text: { type: "plain_text", text: ":santa: Header" } },
+    { type: "context", elements: [{ type: "mrkdwn", text: ":ladder: ctx" }] },
+  ]);
+  for (const e of ["\u{1F4AA}", "\u{1F385}", "\u{1FA9C}"]) {
+    assert.ok(html.includes(e), `html has ${e}`);
+    assert.ok(text.includes(e), `text has ${e}`);
+  }
+});
+
+test("rich_text emoji without unicode resolves from its name", async () => {
+  const { html, text } = await renderSlackBlocksToHtml([
+    {
+      type: "rich_text",
+      elements: [
+        { type: "rich_text_section", elements: [{ type: "emoji", name: "santa" }, { type: "emoji", name: "nope_zzz" }] },
+      ],
+    },
+  ]);
+  assert.ok(html.includes("\u{1F385}") && text.includes("\u{1F385}"));
+  assert.ok(html.includes(":nope_zzz:"));
+});
