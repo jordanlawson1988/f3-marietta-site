@@ -1,6 +1,6 @@
 import { getSql } from '@/lib/db';
 import {
-  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  AI_CALL_BLOCKED_LOG_TAG,
   callClaude,
   classifyClaudeError,
   describeClaudeError,
@@ -96,11 +96,13 @@ export async function buildBeatdownKnowledge(
     parsed = parseKnowledgeResponse(result.text);
   } catch (err) {
     if (classifyClaudeError(err) === 'ai_model_unavailable') {
-      console.error(`[buildKnowledge] ${AI_ACCOUNT_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+      console.error(`[buildKnowledge] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
     } else {
       console.error('[buildKnowledge] Claude call failed', describeClaudeError(err));
     }
-    return { status: 'failed', reason: (err as Error)?.message ?? String(err) };
+    // Class, status, type, code and request id only: never the provider's raw
+    // error body, which would reach the reconcile log and the admin response.
+    return { status: 'failed', reason: describeClaudeError(err) };
   }
 
   const generation_ms = Date.now() - t0;

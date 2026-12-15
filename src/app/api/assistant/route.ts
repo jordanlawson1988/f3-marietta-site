@@ -5,7 +5,7 @@ import { searchKnowledgeDocs, getAssistantPersona } from "@/../data/f3Knowledge"
 import { searchGlossaryEntries } from "@/lib/searchGlossary";
 import { checkRateLimit } from "@/lib/security/rateLimiter";
 import {
-    AI_ACCOUNT_BLOCKED_LOG_TAG,
+    AI_CALL_BLOCKED_LOG_TAG,
     ClaudeStopError,
     callClaude,
     classifyClaudeError,
@@ -21,6 +21,9 @@ import {
 
 // Force Node.js runtime (not Edge) for fs (persona and knowledge files).
 export const runtime = "nodejs";
+// The model call has a 25s deadline (ASSISTANT_DEADLINE_MS); don't depend on
+// the platform default to cover it.
+export const maxDuration = 30;
 
 // Helper to normalize mobile keyboard quirks (smart quotes, special whitespace).
 function normalizeQuery(input: string): string {
@@ -118,7 +121,7 @@ async function askClaude(query: string, queryContext: string | null, requestId: 
             return assistantAnswer(err);
         }
         if (classifyClaudeError(err) === "ai_model_unavailable") {
-            console.error(`[${requestId}] ${AI_ACCOUNT_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+            console.error(`[${requestId}] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
         }
         throw err;
     }

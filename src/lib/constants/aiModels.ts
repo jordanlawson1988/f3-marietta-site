@@ -27,12 +27,15 @@ export interface ClaudeTask {
 /**
  * Model and effort per call site. Changing a model or an effort level is a
  * one-line edit here.
- * - Builder routes start at `low`: the spec is fully given in the prompt and a Q is waiting.
- * - The knowledge rebuild is a daily background analysis, so it gets `medium`.
+ * - Builder routes use `medium`. In live tests, `low` filled the tail of the
+ *   draft with junk (COT of [] twice and ["x"] once, a format note of "x")
+ *   while `medium` gave full COTs and real format notes, at 15-16s a draft.
+ * - The knowledge rebuild is a daily background analysis, also `medium`.
+ * - The assistant answers short questions, so it stays at `low`.
  */
 export const CLAUDE_TASKS = {
-  beatdownGenerate: { model: CLAUDE_OPUS_MODEL, effort: 'low', refusalFallback: true },
-  beatdownRegenerate: { model: CLAUDE_OPUS_MODEL, effort: 'low', refusalFallback: true },
+  beatdownGenerate: { model: CLAUDE_OPUS_MODEL, effort: 'medium', refusalFallback: true },
+  beatdownRegenerate: { model: CLAUDE_OPUS_MODEL, effort: 'medium', refusalFallback: true },
   beatdownKnowledge: { model: CLAUDE_OPUS_MODEL, effort: 'medium', refusalFallback: true },
   assistant: { model: CLAUDE_HAIKU_MODEL, effort: 'low', refusalFallback: false },
 } as const satisfies Record<string, ClaudeTask>;

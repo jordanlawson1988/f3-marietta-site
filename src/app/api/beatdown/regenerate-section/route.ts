@@ -3,24 +3,25 @@ import { randomUUID } from 'crypto';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
 import { buildRegeneratePrompt } from '@/lib/beatdown/prompts/regenerate';
-import { stripCodeFences } from '@/lib/beatdown/parseResponse';
+import { DraftParseError, UnusableDraftError, readSection } from '@/lib/beatdown/draftGuard';
 import {
-  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  AI_CALL_BLOCKED_LOG_TAG,
+  ClaudeDeadlineError,
   ClaudeStopError,
   callClaude,
   describeClaudeError,
   isClaudeConfigured,
-  remainingBudgetMs,
 } from '@/lib/claude';
 import {
   BEATDOWN_MAX_RETRIES,
   BEATDOWN_ROUTE_BUDGET_MS,
+  beatdownDeadlineMs,
   buildRegenerateRequest,
   regenerateFailure,
 } from '@/lib/beatdown/claudeRequests';
 import { LOCAL_BEATDOWN_MODEL, buildLocalSectionFallback } from '@/lib/beatdown/localFallback';
 import { AI_UNAVAILABLE_MESSAGE } from '@/types/beatdown';
-import type { BeatdownDraft, BeatdownInputs, BeatdownSections, RegenerateSectionResponse } from '@/types/beatdown';
+import type { BeatdownDraft, BeatdownInputs, RegenerateSectionResponse } from '@/types/beatdown';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,12 +73,22 @@ export async function POST(request: NextRequest) {
       body.section
     );
 
+    const deadlineMs = beatdownDeadlineMs(t0);
+    if (deadlineMs === null) {
+      // Too little of the route budget left for a model call: take the busy path.
+      const left = BEATDOWN_ROUTE_BUDGET_MS - (Date.now() - t0);
+      console.warn(`[beatdown:regen:${requestId}] skipping model call: ${left}ms of the route budget left`);
+      throw new ClaudeDeadlineError(Math.max(0, left));
+    }
+
     const result = await callClaude(buildRegenerateRequest(prompt, body.section), {
-      deadlineMs: remainingBudgetMs(t0, BEATDOWN_ROUTE_BUDGET_MS),
+      deadlineMs,
       maxRetries: BEATDOWN_MAX_RETRIES,
     });
 
-    const sectionData = JSON.parse(stripCodeFences(result.text)) as BeatdownSections[typeof body.section];
+    // Unparseable reply: DraftParseError (503). Placeholder content:
+    // UnusableDraftError (template section, like a busy model).
+    const sectionData = readSection(result.text, body.section);
     const generation_ms = Date.now() - t0;
     console.log(
       `[beatdown:regen:${requestId}] ok ${generation_ms}ms model=${result.model}` +
@@ -90,10 +101,10 @@ export async function POST(request: NextRequest) {
 
     if (failure === 'unavailable') {
       // A single section cannot be rebuilt honestly from a template, so say so.
-      if (err instanceof ClaudeStopError) {
+      if (err instanceof ClaudeStopError || err instanceof DraftParseError) {
         console.warn(`[beatdown:regen:${requestId}] no usable section: ${err.message}`);
       } else {
-        console.error(`[beatdown:regen:${requestId}] ${AI_ACCOUNT_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+        console.error(`[beatdown:regen:${requestId}] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
       }
       return NextResponse.json(
         { error: 'ai_unavailable', message: AI_UNAVAILABLE_MESSAGE },
@@ -102,7 +113,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (failure === 'busy') {
-      console.error(`[beatdown:regen:${requestId}] error`, describeClaudeError(err));
+      if (err instanceof UnusableDraftError) {
+        console.warn(`[beatdown:regen:${requestId}] no usable section: ${err.message}`);
+      } else {
+        console.error(`[beatdown:regen:${requestId}] error`, describeClaudeError(err));
+      }
       const generation_ms = Date.now() - t0;
       const data = buildLocalSectionFallback(body.inputs, body.section);
       console.warn(`[beatdown:regen:${requestId}] using local fallback ${generation_ms}ms`);

@@ -9,10 +9,18 @@ import { CLAUDE_AUTOMATION_MODEL, type ClaudeTask } from '@/lib/constants/aiMode
 
 let anthropicInstance: Anthropic | null = null;
 
+/** ANTHROPIC_API_KEY is not set. Classified as unavailable: the owner has to fix it. */
+export class ClaudeNotConfiguredError extends Error {
+  constructor() {
+    super('ANTHROPIC_API_KEY not configured');
+    this.name = 'ClaudeNotConfiguredError';
+  }
+}
+
 function getAnthropic(): Anthropic {
   if (!anthropicInstance) {
     if (!process.env.ANTHROPIC_API_KEY) {
-      throw new Error('ANTHROPIC_API_KEY not configured');
+      throw new ClaudeNotConfiguredError();
     }
     anthropicInstance = new Anthropic();
   }
@@ -186,11 +194,15 @@ export async function callClaude(params: ClaudeRequest, opts: ClaudeCallOptions)
 }
 
 /**
- * Check `stop_reason` before reading content. Text blocks are joined in order;
- * thinking blocks and fallback switch-point blocks carry no answer text.
+ * Check `stop_reason` before reading content. The answer is the text blocks
+ * after the last `fallback` block: when a refusal fallback takes over
+ * mid-stream, the declined model's partial text comes before that block and
+ * the fallback model's full answer after it. Thinking blocks carry no answer.
  */
 export function readClaudeText(message: ClaudeMessage): ClaudeResult {
+  const lastFallback = message.content.map((block) => block.type).lastIndexOf('fallback');
   const text = message.content
+    .slice(lastFallback + 1)
     .map((block) => (block.type === 'text' ? block.text : ''))
     .join('');
 
@@ -207,23 +219,28 @@ export function readClaudeText(message: ClaudeMessage): ClaudeResult {
 // ---------------------------------------------------------------------------
 
 /**
- * Stable, greppable tag for failures the owner has to fix on the account
- * (credit, key, permission). Logged at error level: filter Vercel logs on it.
+ * Stable, greppable tag for failures the owner has to fix: the account
+ * (credit, key, permission) or a request the API rejects (bad parameter,
+ * model not available). Logged at error level: filter Vercel logs on it.
  */
-export const AI_ACCOUNT_BLOCKED_LOG_TAG = 'AI_ACCOUNT_BLOCKED';
+export const AI_CALL_BLOCKED_LOG_TAG = 'AI_CALL_BLOCKED';
 
 const UNAVAILABLE_TYPES = new Set(['billing_error', 'authentication_error', 'permission_error']);
 const BUSY_TYPES = new Set(['rate_limit_error', 'overloaded_error', 'api_error', 'timeout_error']);
 
 /**
- * Which kind of fallback an upstream failure earns, or null for a real error.
- * Classified by SDK error class and the API's error type, never by message.
- * - `ai_model_unavailable`: the account cannot call the model (401, 403, 402
- *   billing_error, the monthly spend cap). Retrying will not help.
+ * Which kind of fallback an upstream failure earns, or null for an error that
+ * never reached the API (a bug). Classified by SDK error class and the API's
+ * error type, never by message.
  * - `ai_model_busy`: rate limit, 5xx/overloaded, connection failure, timeout.
+ * - `ai_model_unavailable`: every other API error. The account cannot call the
+ *   model (401, 403, 402 billing_error, the monthly spend cap, a missing key)
+ *   or the API rejected the request (400, 404, any unknown status). Retrying
+ *   will not help; the owner has to act.
  */
 export function classifyClaudeError(err: unknown): FallbackReason | null {
   if (err instanceof ClaudeDeadlineError) return 'ai_model_busy';
+  if (err instanceof ClaudeNotConfiguredError) return 'ai_model_unavailable';
   if (!(err instanceof Anthropic.APIError)) return null;
 
   // Account problems first: a spend cap is a 429 subclass, and a billing_error
@@ -254,7 +271,7 @@ export function classifyClaudeError(err: unknown): FallbackReason | null {
   // An error event inside a stream has no HTTP status: branch on its type.
   if (err.type !== null && BUSY_TYPES.has(err.type)) return 'ai_model_busy';
 
-  return null;
+  return 'ai_model_unavailable';
 }
 
 /** One log line with what identifies the failure, without the response body. */

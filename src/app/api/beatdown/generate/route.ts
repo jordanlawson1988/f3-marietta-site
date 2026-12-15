@@ -5,18 +5,18 @@ import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
 import { shapeIntel } from '@/lib/beatdown/intel';
 import { buildUserPrompt } from '@/lib/beatdown/prompts/user';
-import { parseResponse } from '@/lib/beatdown/parseResponse';
+import { DraftParseError, UnusableDraftError, readDraft } from '@/lib/beatdown/draftGuard';
 import {
-  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  AI_CALL_BLOCKED_LOG_TAG,
+  ClaudeDeadlineError,
   ClaudeStopError,
   callClaude,
   describeClaudeError,
-  isClaudeConfigured,
-  remainingBudgetMs,
 } from '@/lib/claude';
 import {
   BEATDOWN_MAX_RETRIES,
   BEATDOWN_ROUTE_BUDGET_MS,
+  beatdownDeadlineMs,
   buildGenerateRequest,
   generateFallbackReason,
 } from '@/lib/beatdown/claudeRequests';
@@ -70,14 +70,6 @@ export async function POST(request: NextRequest) {
 
   console.log(`[beatdown:${requestId}] start ao=${inputs.ao_id ?? 'none'} focus=${inputs.focus} length=${inputs.length_min}`);
 
-  if (!isClaudeConfigured()) {
-    console.error(`[beatdown:${requestId}] ANTHROPIC_API_KEY missing`);
-    return NextResponse.json(
-      { error: 'service_unavailable', message: 'Beatdown Builder is temporarily unavailable.' },
-      { status: 503 }
-    );
-  }
-
   const ctx = await buildBeatdownContext(inputs);
   const staticCtx = loadStaticContext(inputs);
 
@@ -105,13 +97,25 @@ export async function POST(request: NextRequest) {
     usage: ctx.usage,
   });
 
+  // Every failure below ends in the template draft except a bug. A missing
+  // ANTHROPIC_API_KEY surfaces from callClaude as ClaudeNotConfiguredError
+  // (unavailable, tagged log); too little budget left skips the call (busy).
   try {
+    const deadlineMs = beatdownDeadlineMs(t0);
+    if (deadlineMs === null) {
+      const left = BEATDOWN_ROUTE_BUDGET_MS - (Date.now() - t0);
+      console.warn(`[beatdown:${requestId}] skipping model call: ${left}ms of the route budget left`);
+      throw new ClaudeDeadlineError(Math.max(0, left));
+    }
+
     const result = await callClaude(buildGenerateRequest(userPrompt, inputs.length_min), {
-      deadlineMs: remainingBudgetMs(t0, BEATDOWN_ROUTE_BUDGET_MS),
+      deadlineMs,
       maxRetries: BEATDOWN_MAX_RETRIES,
     });
 
-    const draft = parseResponse(result.text);
+    // Parse, then reject empty or placeholder content (DraftParseError /
+    // UnusableDraftError, both served as the template).
+    const draft = readDraft(result.text);
     const generation_ms = Date.now() - t0;
 
     console.log(
@@ -139,13 +143,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (fallbackReason === 'ai_model_unavailable') {
-      // Owner action required (credit, key or permission). Error level and a
-      // fixed tag so one Vercel log search finds every occurrence.
+      // Owner action required (credit, key, permission, or a request the API
+      // rejects). Error level and a fixed tag so one Vercel log search finds
+      // every occurrence.
       console.error(
-        `[beatdown:${requestId}] ${AI_ACCOUNT_BLOCKED_LOG_TAG} serving local fallback`,
+        `[beatdown:${requestId}] ${AI_CALL_BLOCKED_LOG_TAG} serving local fallback`,
         describeClaudeError(err)
       );
-    } else if (err instanceof ClaudeStopError) {
+    } else if (err instanceof ClaudeStopError || err instanceof DraftParseError || err instanceof UnusableDraftError) {
       console.warn(`[beatdown:${requestId}] no usable draft: ${err.message}`);
     } else {
       console.error(`[beatdown:${requestId}] generate error`, describeClaudeError(err));

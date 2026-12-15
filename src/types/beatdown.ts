@@ -118,7 +118,8 @@ export const EQUIPMENT_OPTIONS: { value: BeatdownEquipment; label: string }[] = 
  * model offline for more than a blip) without naming credits.
  * - `ai_model_busy`        — transient: rate limit, overload, 5xx, timeout, or
  *                            no usable draft this time (refusal, max_tokens)
- * - `ai_model_unavailable` — the account cannot call the model (credit, key, permission)
+ * - `ai_model_unavailable` — the owner must act: credit, key, permission, or a
+ *                            request the API rejects (bad parameter, model not available)
  * Classified in src/lib/claude.ts (classifyClaudeError).
  */
 export const FALLBACK_REASONS = ['ai_model_busy', 'ai_model_unavailable'] as const;

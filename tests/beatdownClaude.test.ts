@@ -8,7 +8,9 @@ import {
   BEATDOWN_SECTION_SCHEMAS,
 } from "../src/lib/beatdown/schema";
 import {
+  BEATDOWN_MIN_CALL_MS,
   BEATDOWN_ROUTE_BUDGET_MS,
+  beatdownDeadlineMs,
   buildGenerateRequest,
   buildRegenerateRequest,
   generateFallbackReason,
@@ -18,7 +20,13 @@ import { parseResponse } from "../src/lib/beatdown/parseResponse";
 import { BEATDOWN_SYSTEM_INSTRUCTION } from "../src/lib/beatdown/prompts/system";
 import { SOURCE_KINDS } from "../src/lib/beatdown/source";
 import { CLAUDE_OPUS_MODEL } from "../src/lib/constants/aiModels";
-import { REFUSAL_FALLBACK_BETA, ClaudeDeadlineError, ClaudeStopError } from "../src/lib/claude";
+import {
+  REFUSAL_FALLBACK_BETA,
+  ClaudeDeadlineError,
+  ClaudeNotConfiguredError,
+  ClaudeStopError,
+} from "../src/lib/claude";
+import { DraftParseError, UnusableDraftError } from "../src/lib/beatdown/draftGuard";
 import type { BeatdownDraft } from "../src/types/beatdown";
 
 /** What a model reply looks like: the fixture with every exercise attributed. */
@@ -100,10 +108,11 @@ test("parseResponse stays a second line of defense", () => {
 // Request builders
 // ---------------------------------------------------------------------------
 
-test("generate asks claude-opus-5-5 at low effort for the draft schema, with no sampling params", () => {
+test("generate asks claude-opus-5-5 at medium effort for the draft schema, with no sampling params", () => {
   const req = buildGenerateRequest("PROMPT", 45);
   assert.equal(req.model, CLAUDE_OPUS_MODEL);
-  assert.equal(req.output_config?.effort, "low");
+  // Live low-effort drafts came back with an empty or "x" COT and format note.
+  assert.equal(req.output_config?.effort, "medium");
   assert.deepEqual(req.output_config?.format, { type: "json_schema", schema: BEATDOWN_DRAFT_SCHEMA });
   assert.deepEqual(forbiddenRequestKeys(req as unknown as Record<string, unknown>), []);
   assert.deepEqual(req.messages, [{ role: "user", content: "PROMPT" }]);
@@ -133,7 +142,7 @@ test("regenerate asks for only the chosen section's schema", () => {
   for (const section of ["warmup", "thang", "cot"] as const) {
     const req = buildRegenerateRequest({ base: "BASE", tail: "TAIL" }, section);
     assert.equal(req.model, CLAUDE_OPUS_MODEL);
-    assert.equal(req.output_config?.effort, "low");
+    assert.equal(req.output_config?.effort, "medium");
     assert.deepEqual(req.output_config?.format, { type: "json_schema", schema: BEATDOWN_SECTION_SCHEMAS[section] });
     assert.deepEqual(forbiddenRequestKeys(req as unknown as Record<string, unknown>), []);
     assert.equal(req.fallbacks, "default");
@@ -157,6 +166,19 @@ test("the route budget leaves time inside maxDuration (60s) to serve the templat
   assert.ok(BEATDOWN_ROUTE_BUDGET_MS <= 50_000);
 });
 
+test("the model call is skipped when too little of the route budget is left", () => {
+  const start = 1_000_000;
+  assert.equal(beatdownDeadlineMs(start, start), BEATDOWN_ROUTE_BUDGET_MS);
+  assert.equal(beatdownDeadlineMs(start, start + 30_000), BEATDOWN_ROUTE_BUDGET_MS - 30_000);
+  assert.equal(
+    beatdownDeadlineMs(start, start + BEATDOWN_ROUTE_BUDGET_MS - BEATDOWN_MIN_CALL_MS),
+    BEATDOWN_MIN_CALL_MS,
+  );
+  assert.equal(beatdownDeadlineMs(start, start + BEATDOWN_ROUTE_BUDGET_MS - BEATDOWN_MIN_CALL_MS + 1), null);
+  assert.equal(beatdownDeadlineMs(start, start + 60_000), null);
+  assert.equal(BEATDOWN_MIN_CALL_MS, 8_000);
+});
+
 // ---------------------------------------------------------------------------
 // Failure handling
 // ---------------------------------------------------------------------------
@@ -169,13 +191,24 @@ test("generate: refusal and max_tokens serve the template, never a parsed draft"
   assert.equal(generateFallbackReason(new ClaudeStopError("max_tokens", null, '{"title":')), "ai_model_busy");
 });
 
-test("generate: account failures are unavailable, transient ones busy, the rest real errors", () => {
-  assert.equal(
-    generateFallbackReason(new Anthropic.PaymentRequiredError(402, errBody("billing_error"), undefined, h())),
-    "ai_model_unavailable",
-  );
+test("generate: every API error that is not busy serves the template as unavailable", () => {
+  const unavailable = [
+    new Anthropic.PaymentRequiredError(402, errBody("billing_error"), undefined, h()),
+    new Anthropic.BadRequestError(400, errBody("invalid_request_error"), undefined, h()),
+    new Anthropic.NotFoundError(404, errBody("not_found_error"), undefined, h()),
+    Anthropic.APIError.generate(418, errBody("teapot_error"), undefined, h()),
+    new ClaudeNotConfiguredError(),
+  ];
+  for (const err of unavailable) {
+    assert.equal(generateFallbackReason(err), "ai_model_unavailable", String(err));
+  }
   assert.equal(generateFallbackReason(new ClaudeDeadlineError(1)), "ai_model_busy");
-  assert.equal(generateFallbackReason(new SyntaxError("Unexpected end of JSON input")), null);
+});
+
+test("generate: a bad or junk draft after a 200 serves the template; only bugs are real errors", () => {
+  assert.equal(generateFallbackReason(new DraftParseError(new SyntaxError("Unexpected end"))), "ai_model_busy");
+  assert.equal(generateFallbackReason(new UnusableDraftError("cot has no talking points")), "ai_model_busy");
+  assert.equal(generateFallbackReason(new TypeError("x is undefined")), null);
 });
 
 test("regenerate: refusal, max_tokens and account failures are the honest 503; busy is a template", () => {
@@ -189,5 +222,22 @@ test("regenerate: refusal, max_tokens and account failures are the honest 503; b
     regenerateFailure(new Anthropic.OverloadedError(529, errBody("overloaded_error"), undefined, h())),
     "busy",
   );
-  assert.equal(regenerateFailure(new SyntaxError("bad json")), "error");
+  assert.equal(regenerateFailure(new TypeError("x is undefined")), "error");
+});
+
+test("regenerate: 400, 404, unknown statuses and unparseable JSON are the honest 503", () => {
+  assert.equal(regenerateFailure(new Anthropic.BadRequestError(400, errBody("invalid_request_error"), undefined, h())), "unavailable");
+  assert.equal(regenerateFailure(new Anthropic.NotFoundError(404, errBody("not_found_error"), undefined, h())), "unavailable");
+  assert.equal(regenerateFailure(Anthropic.APIError.generate(418, errBody("teapot_error"), undefined, h())), "unavailable");
+  assert.equal(regenerateFailure(new DraftParseError(new SyntaxError("bad json"))), "unavailable");
+});
+
+test("regenerate: a junk section falls back like a busy model", () => {
+  assert.equal(regenerateFailure(new UnusableDraftError("cot has no talking points")), "busy");
+});
+
+test("the system prompt asks for real content in every field", () => {
+  assert.match(BEATDOWN_SYSTEM_INSTRUCTION, /every field must carry real content/i);
+  assert.match(BEATDOWN_SYSTEM_INSTRUCTION, /format_note explains the Thang's structure and timing/);
+  assert.match(BEATDOWN_SYSTEM_INSTRUCTION, /three to six talking points/);
 });

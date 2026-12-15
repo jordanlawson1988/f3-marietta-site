@@ -2,8 +2,9 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import Anthropic from "@anthropic-ai/sdk";
 import {
-  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  AI_CALL_BLOCKED_LOG_TAG,
   ClaudeDeadlineError,
+  ClaudeNotConfiguredError,
   ClaudeStopError,
   callClaude,
   classifyClaudeError,
@@ -127,11 +128,27 @@ test("the monthly spend cap is unavailable, not a rate limit to wait out", () =>
   assert.equal(classifyClaudeError(spendCap), "ai_model_unavailable");
 });
 
-test("everything else stays a real error", () => {
-  const real = [
+test("any other API error is unavailable: a rejected request or model needs the owner, not a retry", () => {
+  const unavailable = [
     new Anthropic.BadRequestError(400, body("invalid_request_error"), undefined, headers()),
     new Anthropic.NotFoundError(404, body("not_found_error"), undefined, headers()),
+    new Anthropic.ContentTooLargeError(413, body("request_too_large"), undefined, headers()),
+    Anthropic.APIError.generate(418, body("teapot_error"), undefined, headers()),
+    Anthropic.APIError.generate(418, undefined, undefined, headers()),
+  ];
+  for (const err of unavailable) {
+    assert.equal(classifyClaudeError(err), "ai_model_unavailable", `${err.constructor.name} ${err.status}`);
+  }
+});
+
+test("a missing API key is unavailable", () => {
+  assert.equal(classifyClaudeError(new ClaudeNotConfiguredError()), "ai_model_unavailable");
+});
+
+test("errors that never reached the API stay real errors", () => {
+  const real = [
     new Error("boom"),
+    new TypeError("x is undefined"),
     new SyntaxError("Unexpected token"),
     new ClaudeStopError("refusal", "bio", ""),
     null,
@@ -143,9 +160,9 @@ test("everything else stays a real error", () => {
   }
 });
 
-test("the account-blocked log tag is provider-neutral and stable", () => {
-  assert.equal(AI_ACCOUNT_BLOCKED_LOG_TAG, "AI_ACCOUNT_BLOCKED");
-  assert.doesNotMatch(AI_ACCOUNT_BLOCKED_LOG_TAG, /gemini|google|claude|anthropic/i);
+test("the blocked-call log tag is provider-neutral and stable", () => {
+  assert.equal(AI_CALL_BLOCKED_LOG_TAG, "AI_CALL_BLOCKED");
+  assert.doesNotMatch(AI_CALL_BLOCKED_LOG_TAG, /gemini|google|claude|anthropic/i);
 });
 
 test("error descriptions carry status, type, code and request id, never the message body", () => {
@@ -181,6 +198,21 @@ test("a finished turn returns its text blocks joined, skipping thinking and fall
   assert.equal(result.text, '{"a":1}');
   assert.equal(result.model, "claude-opus-5");
   assert.equal(result.fallbackServed, true);
+});
+
+test("after a mid-stream refusal fallback, only the text after the last fallback block is the answer", () => {
+  const result = readClaudeText(
+    message({
+      model: "claude-opus-5",
+      content: [
+        { type: "text", text: '{"title":"Hill Rep' },
+        { type: "fallback", from: { model: "claude-opus-5-5" }, to: { model: "claude-opus-5" } },
+        { type: "text", text: '{"title":"Hill Repeats"}' },
+      ] as unknown as ClaudeMessage["content"],
+    }),
+  );
+  assert.equal(result.text, '{"title":"Hill Repeats"}');
+  assert.deepEqual(JSON.parse(result.text), { title: "Hill Repeats" });
 });
 
 test("a refusal never becomes text, even when partial output came back", () => {

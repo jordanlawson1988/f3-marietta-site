@@ -9,6 +9,7 @@ import { CLAUDE_TASKS } from '@/lib/constants/aiModels';
 import { BEATDOWN_DRAFT_SCHEMA, BEATDOWN_SECTION_SCHEMAS } from '@/lib/beatdown/schema';
 import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import type { RegeneratePromptParts } from '@/lib/beatdown/prompts/regenerate';
+import { DraftParseError, UnusableDraftError } from '@/lib/beatdown/draftGuard';
 import type { FallbackReason } from '@/types/beatdown';
 
 /**
@@ -18,6 +19,13 @@ import type { FallbackReason } from '@/types/beatdown';
  * missed deadline, so a slow model can never take the function down with it.
  */
 export const BEATDOWN_ROUTE_BUDGET_MS = 50_000;
+/**
+ * Database work (input validation, buildBeatdownContext) runs before the model
+ * call and is outside its deadline. With less than this left of the route
+ * budget, the call is skipped and the route takes its busy path. Live drafts
+ * took 6 to 16s, so a shorter window would only pay for a cut-off request.
+ */
+export const BEATDOWN_MIN_CALL_MS = 8_000;
 /** One retry for a fast failure (429/529/connection). The deadline still bounds it. */
 export const BEATDOWN_MAX_RETRIES = 1;
 
@@ -29,6 +37,16 @@ const LONG_BEATDOWN_MIN = 75;
 const GENERATE_MAX_TOKENS = 12_000;
 const GENERATE_LONG_MAX_TOKENS = 16_000;
 const REGENERATE_MAX_TOKENS = 6_000;
+
+/**
+ * Deadline for the model call: what is left of BEATDOWN_ROUTE_BUDGET_MS since
+ * the request started, or null when that is under BEATDOWN_MIN_CALL_MS and the
+ * call should be skipped.
+ */
+export function beatdownDeadlineMs(startedAt: number, now: number = Date.now()): number | null {
+  const left = BEATDOWN_ROUTE_BUDGET_MS - (now - startedAt);
+  return left >= BEATDOWN_MIN_CALL_MS ? left : null;
+}
 
 /** The system prompt is identical on every builder call: cache it. */
 const SYSTEM = [{ type: 'text' as const, text: BEATDOWN_SYSTEM_INSTRUCTION, cache_control: EPHEMERAL_CACHE }];
@@ -63,25 +81,30 @@ export function buildRegenerateRequest(
 }
 
 /**
- * Which template fallback a failed generate earns, or null for a real error.
- * A refusal or a max_tokens cut-off produced no usable draft this time; the
- * public notice is the same either way and a retry may succeed, so it is
- * reported as busy.
+ * Which template fallback a failed generate earns, or null for a bug (an
+ * error that never reached the API and is not about the reply).
+ * - busy: no usable draft this time (refusal, max_tokens, unparseable or
+ *   placeholder reply) or a transient API failure; a retry may succeed.
+ * - unavailable: every other API error and a missing key; the owner must act.
  */
 export function generateFallbackReason(err: unknown): FallbackReason | null {
-  if (err instanceof ClaudeStopError) return 'ai_model_busy';
+  if (err instanceof ClaudeStopError || err instanceof DraftParseError || err instanceof UnusableDraftError) {
+    return 'ai_model_busy';
+  }
   return classifyClaudeError(err);
 }
 
 /**
  * How a failed section regenerate is answered.
- * - `unavailable`: the honest 503 (a single section cannot be rebuilt honestly
- *   from a template when the model refused, ran out of room, or the account is blocked)
- * - `busy`: serve the template section, as before
- * - `error`: a real error, 500
+ * - `unavailable`: the honest 503 (refusal, max_tokens, an unparseable reply,
+ *   or any non-busy API error, the missing key included)
+ * - `busy`: serve the template section (transient API failure, or a reply
+ *   whose content is placeholder)
+ * - `error`: a bug, 500
  */
 export function regenerateFailure(err: unknown): 'unavailable' | 'busy' | 'error' {
-  if (err instanceof ClaudeStopError) return 'unavailable';
+  if (err instanceof ClaudeStopError || err instanceof DraftParseError) return 'unavailable';
+  if (err instanceof UnusableDraftError) return 'busy';
   const reason = classifyClaudeError(err);
   if (reason === 'ai_model_unavailable') return 'unavailable';
   if (reason === 'ai_model_busy') return 'busy';
