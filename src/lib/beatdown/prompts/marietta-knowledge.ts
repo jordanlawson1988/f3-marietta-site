@@ -1,3 +1,6 @@
+/** AOs with fewer backblasts than this get no per-AO summary (prompt rule and schema). */
+export const KNOWLEDGE_MIN_AO_BACKBLASTS = 3;
+
 export const KNOWLEDGE_SYSTEM_INSTRUCTION = `You are an F3 Marietta historian and programming analyst. You read the region's backblast archive and distill it into a structured knowledge document used as grounding context by an AI Beatdown Builder.
 
 Output format (JSON only, no prose, no code fences):
@@ -21,7 +24,7 @@ Analysis directives:
 - Infer terrain and equipment per AO from the text (hills, parking decks, pull-up bars, coupons) and record it in content.
 - Honor F3 vocabulary. Don't sanitize away PAX, Q, AO, mosey, etc.
 - Surface region-wide patterns AND per-AO distinctions.
-- If an AO has < 3 backblasts, omit it from per_ao_summary.`;
+- If an AO has < ${KNOWLEDGE_MIN_AO_BACKBLASTS} backblasts, omit it from per_ao_summary.`;
 
 export function buildKnowledgeUserPrompt(grouped: Map<string, { event_date: string | null; q_name: string | null; content_text: string | null }[]>): string {
   const lines: string[] = ['F3 Marietta backblast archive (grouped by AO, newest first within each AO):', ''];

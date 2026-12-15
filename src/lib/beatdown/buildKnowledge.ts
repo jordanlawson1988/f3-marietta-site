@@ -1,10 +1,22 @@
 import { getSql } from '@/lib/db';
-import { generateGeminiContent } from '@/lib/ai/gemini';
-import { KNOWLEDGE_SYSTEM_INSTRUCTION, buildKnowledgeUserPrompt } from '@/lib/beatdown/prompts/marietta-knowledge';
+import {
+  AI_ACCOUNT_BLOCKED_LOG_TAG,
+  callClaude,
+  classifyClaudeError,
+  describeClaudeError,
+  remainingBudgetMs,
+} from '@/lib/claude';
+import { buildKnowledgeUserPrompt } from '@/lib/beatdown/prompts/marietta-knowledge';
+import {
+  KNOWLEDGE_JOB_BUDGET_MS,
+  KNOWLEDGE_MAX_RETRIES,
+  KNOWLEDGE_MIN_BUDGET_MS,
+  buildKnowledgeRequest,
+  parseKnowledgeResponse,
+  qualifyingAos,
+  type KnowledgeDoc,
+} from '@/lib/beatdown/knowledgeRequest';
 
-// Thinking output is small relative to the doc; generous budget prevents
-// truncated JSON, which is unrecoverable for this pipeline.
-const MAX_TOKENS = 8192;
 // Bound prompt growth as the archive scales; newest events carry the signal.
 const MAX_SOURCE_EVENTS = 500;
 
@@ -17,9 +29,19 @@ export interface BuildKnowledgeResult {
   model?: string;
 }
 
-export async function buildBeatdownKnowledge(opts: { force?: boolean } = {}): Promise<BuildKnowledgeResult> {
+/**
+ * Rebuild the region knowledge document. Never throws for a model failure:
+ * it logs and returns `failed`, so the reconcile job carries on.
+ *
+ * @param opts.startedAt when the calling request started (Date.now()); the
+ *   model call gets whatever is left of KNOWLEDGE_JOB_BUDGET_MS from then.
+ */
+export async function buildBeatdownKnowledge(
+  opts: { force?: boolean; startedAt?: number } = {}
+): Promise<BuildKnowledgeResult> {
   const sql = getSql();
   const t0 = Date.now();
+  const startedAt = opts.startedAt ?? t0;
 
   const events = await sql`
     SELECT event_date, q_name, content_text, ao_display_name
@@ -55,32 +77,37 @@ export async function buildBeatdownKnowledge(opts: { force?: boolean } = {}): Pr
 
   const userPrompt = buildKnowledgeUserPrompt(grouped);
 
-  let parsed: { content: string; per_ao_summary: Record<string, unknown> };
+  const deadlineMs = remainingBudgetMs(startedAt, KNOWLEDGE_JOB_BUDGET_MS, 0);
+  if (deadlineMs < KNOWLEDGE_MIN_BUDGET_MS) {
+    console.warn(`[buildKnowledge] skipped: only ${deadlineMs}ms left of the job budget`);
+    return { status: 'skipped', reason: 'insufficient_time' };
+  }
+
+  let parsed: KnowledgeDoc;
   let model: string;
   try {
-    const result = await generateGeminiContent({
-      contents: userPrompt,
-      systemInstruction: KNOWLEDGE_SYSTEM_INSTRUCTION,
-      reasoning: 'high',
-      maxOutputTokens: MAX_TOKENS,
-      legacy: { temperature: 0.3, thinkingBudget: 0 },
-    }, {
-      logPrefix: '[buildKnowledge]',
+    const result = await callClaude(buildKnowledgeRequest(userPrompt, qualifyingAos(grouped)), {
+      deadlineMs,
+      maxRetries: KNOWLEDGE_MAX_RETRIES,
+      // Long input, long output: stream and read the final message.
+      stream: true,
     });
     model = result.model;
-    const text = (result.response.text || '').trim();
-    if (!text) throw new Error('Empty response from Gemini');
-    parsed = JSON.parse(text);
+    parsed = parseKnowledgeResponse(result.text);
   } catch (err) {
-    console.error('[buildKnowledge] Gemini call failed', err);
-    return { status: 'failed', reason: (err as Error).message };
+    if (classifyClaudeError(err) === 'ai_model_unavailable') {
+      console.error(`[buildKnowledge] ${AI_ACCOUNT_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+    } else {
+      console.error('[buildKnowledge] Claude call failed', describeClaudeError(err));
+    }
+    return { status: 'failed', reason: (err as Error)?.message ?? String(err) };
   }
 
   const generation_ms = Date.now() - t0;
 
   const inserted = await sql`
     INSERT INTO marietta_bd_knowledge (source_event_count, content, per_ao_summary, generation_model, generation_ms)
-    VALUES (${events.length}, ${parsed.content}, ${JSON.stringify(parsed.per_ao_summary || {})}, ${model}, ${generation_ms})
+    VALUES (${events.length}, ${parsed.content}, ${JSON.stringify(parsed.per_ao_summary)}, ${model}, ${generation_ms})
     RETURNING id
   ` as { id: number }[];
 
