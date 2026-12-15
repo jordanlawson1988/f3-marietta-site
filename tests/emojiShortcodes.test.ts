@@ -81,3 +81,11 @@ test("underscore-stripped fallback only applies to names with two or more unders
   assert.equal(replaceEmojiShortcodes(":flyingdisc:"), ":flyingdisc:");
   assert.equal(replaceEmojiShortcodes(":skullandcrossbones:"), "☠️");
 });
+
+test("html display collapses double-escaped entities in text nodes only", () => {
+  assert.equal(
+    replaceEmojiShortcodesInHtml('<p>Tom &amp;amp; Jerry &amp;lt;b&amp;gt; <a href="/x?a=1&amp;amp;b=2">x &amp;amp; y</a></p>'),
+    '<p>Tom &amp; Jerry &lt;b&gt; <a href="/x?a=1&amp;amp;b=2">x &amp; y</a></p>',
+  );
+  assert.equal(replaceEmojiShortcodesInHtml("<p>fine &amp; fine</p>"), "<p>fine &amp; fine</p>");
+});

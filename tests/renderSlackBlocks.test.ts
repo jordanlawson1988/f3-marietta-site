@@ -82,3 +82,17 @@ test("link tokens and code spans are not touched by emoji conversion", async () 
   assert.ok(html.endsWith("\u{1F604}</p>"), html);
   assert.equal(text, "https://x.com/a:smile:b and :smile: and \u{1F604}");
 });
+
+test("Slack-escaped entities are decoded once, tokens still work", async () => {
+  const { html, text } = await renderSlackBlocksToHtml([
+    { type: "section", text: { type: "mrkdwn", text: "Tom &amp; Jerry <https://x.com|link> &lt;b&gt; <@U1ABCDEFGH>" } },
+    { type: "section", text: { type: "plain_text", text: "A &amp; B" } },
+  ], async () => "Sam");
+  assert.ok(html.includes("Tom &amp; Jerry"), html);
+  assert.ok(!html.includes("&amp;amp;"), html);
+  assert.ok(html.includes('<a href="https://x.com"'), html);
+  assert.ok(html.includes("&lt;b&gt;"), html);
+  assert.ok(html.includes('<span class="mention">@Sam</span>'), html);
+  assert.ok(text.includes("Tom & Jerry link <b> @U1ABCDEFGH"), text);
+  assert.ok(text.includes("A & B") && html.includes("A &amp; B"));
+});

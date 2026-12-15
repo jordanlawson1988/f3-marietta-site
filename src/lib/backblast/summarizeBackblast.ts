@@ -43,19 +43,22 @@ function tidy(s: string): string {
 
 /** Flatten stored html: mentions become \u0001name\u0002 markers, breaks become newlines. */
 function flattenHtml(html: string): string {
+  // Decode twice: older rows hold the double escape (&amp;amp;).
   return tidy(
     decode(
-      html
-        .replace(/<span[^>]*class="mention"[^>]*>\s*@?([^<]*?)\s*<\/span>/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`)
-        .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, "\n")
-        .replace(/<[^>]*>/g, " "),
+      decode(
+        html
+          .replace(/<span[^>]*class="mention"[^>]*>\s*@?([^<]*?)\s*<\/span>/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`)
+          .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, "\n")
+          .replace(/<[^>]*>/g, " "),
+      ),
     ),
   );
 }
 
 function flattenText(text: string): string {
   // Unresolved ids (@U123...) are marked as mentions so they can be counted but never shown.
-  return tidy(text.replace(/@([A-Za-z0-9_.'-]+)/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`));
+  return tidy(decode(text).replace(/@([A-Za-z0-9_.'-]+)/g, `${MENTION_OPEN}$1${MENTION_CLOSE}`));
 }
 
 const MENTION_RE = new RegExp(`${MENTION_OPEN}([^${MENTION_CLOSE}]*)${MENTION_CLOSE}`, "g");
@@ -67,6 +70,7 @@ const END_LABELS = new RegExp(
   "i",
 );
 const MAX_TITLE = 100;
+const LEADING_PUNCT = /^[\s\-:/\u2013\u2014]+/;
 const MAX_PLAIN_Q = 30;
 
 function parseTitle(flat: string): string | null {
@@ -77,9 +81,10 @@ function parseTitle(flat: string): string | null {
   if (nl >= 0) rest = rest.slice(0, nl);
   const label = rest.search(FIELD_LABEL);
   if (label >= 0) rest = rest.slice(0, label);
-  const raw = rest.replace(MARKERS_RE, "").trim();
+  // Emoji first: a leading `:santa:` must not lose its colon to the punctuation strip.
+  const raw = replaceEmojiShortcodes(rest.replace(MARKERS_RE, "")).replace(LEADING_PUNCT, "").trim();
   if (!raw || raw.length > MAX_TITLE) return null;
-  return replaceEmojiShortcodes(raw);
+  return raw;
 }
 
 function segmentAfter(flat: string, label: RegExp): string | null {
@@ -115,24 +120,55 @@ function parsePaxCount(flat: string): number | null {
   return n > 0 && leftover === "" ? n : null;
 }
 
+/** True when the stored content opens with `Backblast <title>` and no separator: a sentence, not a title. */
+function isSentenceFragment(title: string, flats: string[]): boolean {
+  const needle = title.trim();
+  return flats.some((f) => {
+    const m = /^\s*Backblast\s+([^]*)$/i.exec(f);
+    return !!m && m[1].startsWith(needle);
+  });
+}
+
+function validColumnTitle(raw: string | null, flats: string[]): string | null {
+  if (!raw) return null;
+  const decoded = decode(decode(raw));
+  const cleaned = replaceEmojiShortcodes(decoded).replace(LEADING_PUNCT, "").trim();
+  if (!/[\p{L}\p{N}]/u.test(cleaned)) return null;
+  if (isSentenceFragment(decoded, flats)) return null;
+  return cleaned;
+}
+
 /**
- * Title, Q and PAX count for a backblast. Structured columns win; otherwise
- * the stored Slackblast content is parsed. Never throws.
+ * Title, Q and PAX count for a backblast. Structured columns win (a column
+ * title must first pass a validity check); otherwise the stored Slackblast
+ * content is parsed. Never throws. Returns plain text (React escapes).
  */
 export function summarizeBackblast(event: SummarizeInput): BackblastSummary {
+  let flats: string[] = [];
+  let htmlFlat: string | null = null;
+  let textFlat: string | null = null;
+  try {
+    htmlFlat = event.content_html ? flattenHtml(event.content_html) : null;
+    textFlat = event.content_text ? flattenText(event.content_text) : null;
+    flats = [htmlFlat, textFlat].filter((f): f is string => !!f);
+  } catch {
+    // parsing is best effort
+  }
+
+  let colTitle: string | null = null;
+  try {
+    colTitle = validColumnTitle(event.title, flats);
+  } catch {
+    colTitle = null;
+  }
   const out: BackblastSummary = {
-    title: event.title?.trim() ? replaceEmojiShortcodes(event.title.trim()) : null,
-    qName: event.q_name?.trim() || null,
+    title: colTitle,
+    qName: event.q_name?.trim() ? decode(decode(event.q_name.trim())) : null,
     paxCount: event.pax_count ?? null,
   };
   if (out.title && out.qName && out.paxCount != null) return out;
 
   try {
-    // Html has resolved handles (Q name); text has the cleaner header. Use each where it is stronger.
-    const htmlFlat = event.content_html ? flattenHtml(event.content_html) : null;
-    const textFlat = event.content_text ? flattenText(event.content_text) : null;
-    const flats = [htmlFlat, textFlat].filter((f): f is string => !!f);
-
     if (!out.title) for (const f of [textFlat, htmlFlat]) if (f && !out.title) out.title = parseTitle(f);
     if (!out.qName) for (const f of flats) if (!out.qName) out.qName = parseQ(f);
     if (out.paxCount == null) for (const f of flats) if (out.paxCount == null) out.paxCount = parsePaxCount(f);

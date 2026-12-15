@@ -4,6 +4,7 @@
  */
 
 import { sanitizeHtmlContent, escapeHtml } from '@/lib/security/sanitize';
+import { decodeSlackEntities } from '@/lib/slack/slackEntities';
 import { replaceEmojiShortcodes, lookupEmojiShortcode } from '@/lib/slack/emojiShortcodes';
 // User lookup function type (injected for flexibility)
 type UserLookupFn = (userId: string) => Promise<string>;
@@ -103,7 +104,7 @@ async function renderSectionBlock(
         return { html: `<p>${html}</p>`, text };
     }
 
-    const plain = replaceEmojiShortcodes(rawText);
+    const plain = decodeSlackEntities(replaceEmojiShortcodes(rawText));
     return {
         html: `<p>${escapeHtml(plain)}</p>`,
         text: plain,
@@ -309,8 +310,8 @@ async function convertMrkdwnToHtml(
     text = text.replace(/`([^`]+)`/g, '$1');
 
     // Links: <url|text> → <a href="url">text</a>
-    html = html.replace(/&lt;(https?:\/\/[^|>]+)\|([^>]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$2</a>');
-    html = html.replace(/&lt;(https?:\/\/[^>]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    html = html.replace(/&lt;(https?:\/\/(?:(?!&gt;|\|).)+)\|((?:(?!&gt;).)+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$2</a>');
+    html = html.replace(/&lt;(https?:\/\/(?:(?!&gt;).)+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     text = text.replace(/<(https?:\/\/[^|>]+)\|([^>]+)>/g, '$2');
     text = text.replace(/<(https?:\/\/[^>]+)>/g, '$1');
 
@@ -333,10 +334,17 @@ async function convertMrkdwnToHtml(
     text = text.replace(/<@([A-Z0-9]+)>/g, (_, userId) => `@${userId}`);
 
     // Channel mentions: <#CXXXX|name> → #name
-    html = html.replace(/&lt;#[A-Z0-9]+\|([^>]+)&gt;/g, '<span class="channel">#$1</span>');
+    html = html.replace(/&lt;#[A-Z0-9]+\|((?:(?!&gt;).)+)&gt;/g, '<span class="channel">#$1</span>');
     html = html.replace(/&lt;#([A-Z0-9]+)&gt;/g, '<span class="channel">#$1</span>');
     text = text.replace(/<#[A-Z0-9]+\|([^>]+)>/g, '#$1');
     text = text.replace(/<#([A-Z0-9]+)>/g, '#$1');
+
+    // Slack already escaped & < > in user text, and escapeHtml above escaped
+    // the ampersands again. Slack's own tokens (<url|text>, <@U>, <#C>) were
+    // matched on the escaped form first; now collapse the double escape and
+    // store the decoded characters in the text channel.
+    html = html.replace(/&amp;(amp|lt|gt);/g, '&$1;');
+    text = decodeSlackEntities(text);
 
     // Line breaks
     html = html.replace(/\n/g, '<br>');

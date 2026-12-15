@@ -4,6 +4,7 @@
  * The name map is generated from emoji-datasource (the iamcal data Slack's
  * short names come from); see scripts/generateEmojiMap.ts.
  */
+import { collapseDoubleEscapedEntities } from "./slackEntities";
 import { EMOJI_SHORTCODE_MAP } from "./emojiShortcodeMap.generated";
 
 // Maps (not plain objects) so names like `constructor` or `__proto__` never hit the prototype.
@@ -71,7 +72,7 @@ const MANGLED_EM_RE = /:[a-z0-9_+-]*(?:<em>[a-z0-9_+-]+<\/em>[a-z0-9_+-]*)+:/g;
 
 /** Replace shortcodes in HTML text nodes only (never inside tags or attributes). */
 export function replaceEmojiShortcodesInHtml(html: string): string {
-  if (!html || !html.includes(":")) return html ?? "";
+  if (!html || (!html.includes(":") && !html.includes("&amp;"))) return html ?? "";
   // The ingest italic pass turned `:a_b_c:` into `:a<em>b</em>c:`; undo when the result is a known name.
   const repaired = html.replace(MANGLED_EM_RE, (match) => {
     const name = match.slice(1, -1).replace(/<\/?em>/g, "_");
@@ -80,6 +81,6 @@ export function replaceEmojiShortcodesInHtml(html: string): string {
   });
   return repaired
     .split(/(<[^>]*>)/)
-    .map((part) => (part.startsWith("<") ? part : replaceEmojiShortcodes(part)))
+    .map((part) => (part.startsWith("<") ? part : replaceEmojiShortcodes(collapseDoubleEscapedEntities(part))))
     .join("");
 }
