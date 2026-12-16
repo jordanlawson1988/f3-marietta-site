@@ -35,7 +35,7 @@ test("a complete draft passes unchanged", () => {
   assert.deepEqual(result.ok && result.draft, fixtureDraft);
 });
 
-test("the empty COT seen at low effort is unusable", () => {
+test("the empty COT seen in live junk-tail drafts is unusable", () => {
   const d = clone(fixtureDraft);
   d.sections.cot = { talking_points: [], notes: "" };
   assert.match(unusable(d), /cot/i);

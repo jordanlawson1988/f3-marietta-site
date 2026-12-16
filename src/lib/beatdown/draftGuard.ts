@@ -3,8 +3,10 @@ import type { BeatdownDraft, BeatdownExerciseItem, BeatdownSections } from '@/ty
 
 /**
  * Content guard for model drafts. The schema guarantees shape, not substance:
- * live drafts at low effort came back with an empty COT, a COT of ["x"], and a
- * format note of "x". A draft that fails here is never shown as AI output.
+ * live drafts came back with an empty COT, a COT of ["x"], and a format note
+ * of "x" (caused by the schema's property order, fixed in schema.ts; this
+ * guard stays as a second check). A draft that fails here is never shown as
+ * AI output.
  */
 
 export type DraftSection = 'warmup' | 'thang' | 'cot';

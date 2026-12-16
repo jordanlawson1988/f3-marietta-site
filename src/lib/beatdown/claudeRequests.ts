@@ -13,19 +13,25 @@ import { DraftParseError, UnusableDraftError } from '@/lib/beatdown/draftGuard';
 import type { FallbackReason } from '@/types/beatdown';
 
 /**
- * Time the generate and regenerate routes give the model call, measured from
- * the start of the request. Both routes run with maxDuration = 60; the last
- * 10s are kept for serving the template draft (or the honest 503) after a
- * missed deadline, so a slow model can never take the function down with it.
+ * Time budgets per builder route, all measured from the start of the request.
+ * - `maxDurationS`: the route's `export const maxDuration` (a literal in the
+ *   route file; a unit test checks the two agree).
+ * - `routeBudgetMs`: when the model call's deadline falls. What is left of
+ *   maxDuration after it is kept for serving the template draft (generate) or
+ *   the honest 503 (regenerate), so a slow model never takes the function down.
+ * - `minCallMs`: database work (input validation, buildBeatdownContext) runs
+ *   before the call and outside its deadline; with less than this left of
+ *   routeBudgetMs the call is skipped and the route takes its busy path.
+ *
+ * Measured at medium effort: generate 13-18s for 30-45 minute beatdowns and
+ * 36-38s for 90 minutes (the form allows longer); regenerate about 6-7s.
  */
-export const BEATDOWN_ROUTE_BUDGET_MS = 50_000;
-/**
- * Database work (input validation, buildBeatdownContext) runs before the model
- * call and is outside its deadline. With less than this left of the route
- * budget, the call is skipped and the route takes its busy path. Live drafts
- * took 6 to 16s, so a shorter window would only pay for a cut-off request.
- */
-export const BEATDOWN_MIN_CALL_MS = 8_000;
+export const BEATDOWN_BUDGETS = {
+  generate: { maxDurationS: 120, routeBudgetMs: 100_000, minCallMs: 20_000 },
+  regenerate: { maxDurationS: 60, routeBudgetMs: 50_000, minCallMs: 8_000 },
+} as const;
+
+export type BeatdownRoute = keyof typeof BEATDOWN_BUDGETS;
 /** One retry for a fast failure (429/529/connection). The deadline still bounds it. */
 export const BEATDOWN_MAX_RETRIES = 1;
 
@@ -39,13 +45,18 @@ const GENERATE_LONG_MAX_TOKENS = 16_000;
 const REGENERATE_MAX_TOKENS = 6_000;
 
 /**
- * Deadline for the model call: what is left of BEATDOWN_ROUTE_BUDGET_MS since
- * the request started, or null when that is under BEATDOWN_MIN_CALL_MS and the
- * call should be skipped.
+ * Deadline for the route's model call: what is left of its routeBudgetMs since
+ * the request started, or null when that is under its minCallMs and the call
+ * should be skipped.
  */
-export function beatdownDeadlineMs(startedAt: number, now: number = Date.now()): number | null {
-  const left = BEATDOWN_ROUTE_BUDGET_MS - (now - startedAt);
-  return left >= BEATDOWN_MIN_CALL_MS ? left : null;
+export function beatdownDeadlineMs(
+  route: BeatdownRoute,
+  startedAt: number,
+  now: number = Date.now()
+): number | null {
+  const { routeBudgetMs, minCallMs } = BEATDOWN_BUDGETS[route];
+  const left = routeBudgetMs - (now - startedAt);
+  return left >= minCallMs ? left : null;
 }
 
 /** The system prompt is identical on every builder call: cache it. */

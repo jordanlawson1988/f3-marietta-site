@@ -41,9 +41,9 @@ Be honest. If a choice is arbitrary rather than evidence-backed, use "region". D
   "title": "string — 2-5 word memorable name",
   "sections": {
     "header": { "title": "string", "ao_name": "string", "length_min": number (the requested length), "summary": "≤140 chars" },
+    "cot":   { "talking_points": ["string"], "notes": "string" },
     "warmup": { "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }] },
-    "thang": { "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }], "format_note": "string" },
-    "cot":   { "talking_points": ["string"], "notes": "string" }
+    "thang": { "format_note": "string", "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }] }
   }
 }
 

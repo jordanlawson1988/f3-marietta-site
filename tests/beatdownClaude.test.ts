@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import Anthropic from "@anthropic-ai/sdk";
 import { fixtureDraft } from "./fixtures/beatdown";
@@ -8,8 +9,7 @@ import {
   BEATDOWN_SECTION_SCHEMAS,
 } from "../src/lib/beatdown/schema";
 import {
-  BEATDOWN_MIN_CALL_MS,
-  BEATDOWN_ROUTE_BUDGET_MS,
+  BEATDOWN_BUDGETS,
   beatdownDeadlineMs,
   buildGenerateRequest,
   buildRegenerateRequest,
@@ -162,21 +162,35 @@ test("regenerate caches the shared base prompt and keeps the volatile tail last"
   ]);
 });
 
-test("the route budget leaves time inside maxDuration (60s) to serve the template", () => {
-  assert.ok(BEATDOWN_ROUTE_BUDGET_MS <= 50_000);
+test("each builder route's budget matches its maxDuration and leaves time to answer", () => {
+  assert.deepEqual(BEATDOWN_BUDGETS.generate, { maxDurationS: 120, routeBudgetMs: 100_000, minCallMs: 20_000 });
+  assert.deepEqual(BEATDOWN_BUDGETS.regenerate, { maxDurationS: 60, routeBudgetMs: 50_000, minCallMs: 8_000 });
+  const files = {
+    generate: "src/app/api/beatdown/generate/route.ts",
+    regenerate: "src/app/api/beatdown/regenerate-section/route.ts",
+  } as const;
+  for (const route of ["generate", "regenerate"] as const) {
+    const b = BEATDOWN_BUDGETS[route];
+    // Route segment config must be a literal, so check the file says the same number.
+    const declared = /export const maxDuration = (\d+);/.exec(readFileSync(files[route], "utf8"));
+    assert.equal(Number(declared?.[1]), b.maxDurationS, `${route} maxDuration`);
+    assert.ok(b.maxDurationS * 1000 - b.routeBudgetMs >= 10_000, `${route} keeps a margin to serve the fallback`);
+    assert.ok(b.minCallMs < b.routeBudgetMs);
+  }
 });
 
 test("the model call is skipped when too little of the route budget is left", () => {
   const start = 1_000_000;
-  assert.equal(beatdownDeadlineMs(start, start), BEATDOWN_ROUTE_BUDGET_MS);
-  assert.equal(beatdownDeadlineMs(start, start + 30_000), BEATDOWN_ROUTE_BUDGET_MS - 30_000);
-  assert.equal(
-    beatdownDeadlineMs(start, start + BEATDOWN_ROUTE_BUDGET_MS - BEATDOWN_MIN_CALL_MS),
-    BEATDOWN_MIN_CALL_MS,
-  );
-  assert.equal(beatdownDeadlineMs(start, start + BEATDOWN_ROUTE_BUDGET_MS - BEATDOWN_MIN_CALL_MS + 1), null);
-  assert.equal(beatdownDeadlineMs(start, start + 60_000), null);
-  assert.equal(BEATDOWN_MIN_CALL_MS, 8_000);
+  for (const route of ["generate", "regenerate"] as const) {
+    const { routeBudgetMs, minCallMs } = BEATDOWN_BUDGETS[route];
+    assert.equal(beatdownDeadlineMs(route, start, start), routeBudgetMs);
+    assert.equal(beatdownDeadlineMs(route, start, start + 5_000), routeBudgetMs - 5_000);
+    assert.equal(beatdownDeadlineMs(route, start, start + routeBudgetMs - minCallMs), minCallMs);
+    assert.equal(beatdownDeadlineMs(route, start, start + routeBudgetMs - minCallMs + 1), null);
+  }
+  // 90-minute beatdowns measured 36-38s: generate must still call with 40s left; regenerate must not.
+  assert.equal(beatdownDeadlineMs("generate", start, start + 60_000), 40_000);
+  assert.equal(beatdownDeadlineMs("regenerate", start, start + 60_000), null);
 });
 
 // ---------------------------------------------------------------------------

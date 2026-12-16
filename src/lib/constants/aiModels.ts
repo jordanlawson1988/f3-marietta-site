@@ -27,9 +27,8 @@ export interface ClaudeTask {
 /**
  * Model and effort per call site. Changing a model or an effort level is a
  * one-line edit here.
- * - Builder routes use `medium`. In live tests, `low` filled the tail of the
- *   draft with junk (COT of [] twice and ["x"] once, a format note of "x")
- *   while `medium` gave full COTs and real format notes, at 15-16s a draft.
+ * - Builder routes use `medium`: complete drafts at acceptable latency. (The
+ *   junk draft endings were the schema's property order, not effort; see schema.ts.)
  * - The knowledge rebuild is a daily background analysis, also `medium`.
  * - The assistant answers short questions, so it stays at `low`.
  */

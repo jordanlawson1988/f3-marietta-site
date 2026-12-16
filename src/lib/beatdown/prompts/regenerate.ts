@@ -31,7 +31,7 @@ Regenerate ONLY the "${section}" section. Output JSON in this exact shape:
 ${section === 'cot'
       ? `{ "talking_points": ["string"], "notes": "string" }`
       : section === 'thang'
-        ? `{ "items": [{ "exercise":"string","reps":"string","note":"string","source":"string" }], "format_note": "string" }`
+        ? `{ "format_note": "string", "items": [{ "exercise":"string","reps":"string","note":"string","source":"string" }] }`
         : `{ "items": [{ "exercise":"string","reps":"string","note":"string","source":"string" }] }`}
 
 Output JSON only.`;

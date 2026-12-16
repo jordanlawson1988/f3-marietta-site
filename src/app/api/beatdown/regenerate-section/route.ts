@@ -14,7 +14,7 @@ import {
 } from '@/lib/claude';
 import {
   BEATDOWN_MAX_RETRIES,
-  BEATDOWN_ROUTE_BUDGET_MS,
+  BEATDOWN_BUDGETS,
   beatdownDeadlineMs,
   buildRegenerateRequest,
   regenerateFailure,
@@ -25,8 +25,9 @@ import type { BeatdownDraft, BeatdownInputs, RegenerateSectionResponse } from '@
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-// The model call is bounded by BEATDOWN_ROUTE_BUDGET_MS (50s) so a slow or
-// stuck call still leaves time to answer.
+// Must equal BEATDOWN_BUDGETS.regenerate.maxDurationS. The model call is
+// bounded by BEATDOWN_BUDGETS.regenerate.routeBudgetMs (50s; a section takes
+// about 6-7s) so a slow or stuck call still leaves time to answer.
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
@@ -73,10 +74,10 @@ export async function POST(request: NextRequest) {
       body.section
     );
 
-    const deadlineMs = beatdownDeadlineMs(t0);
+    const deadlineMs = beatdownDeadlineMs('regenerate', t0);
     if (deadlineMs === null) {
       // Too little of the route budget left for a model call: take the busy path.
-      const left = BEATDOWN_ROUTE_BUDGET_MS - (Date.now() - t0);
+      const left = BEATDOWN_BUDGETS.regenerate.routeBudgetMs - (Date.now() - t0);
       console.warn(`[beatdown:regen:${requestId}] skipping model call: ${left}ms of the route budget left`);
       throw new ClaudeDeadlineError(Math.max(0, left));
     }

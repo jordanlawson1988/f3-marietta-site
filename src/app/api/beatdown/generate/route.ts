@@ -15,7 +15,7 @@ import {
 } from '@/lib/claude';
 import {
   BEATDOWN_MAX_RETRIES,
-  BEATDOWN_ROUTE_BUDGET_MS,
+  BEATDOWN_BUDGETS,
   beatdownDeadlineMs,
   buildGenerateRequest,
   generateFallbackReason,
@@ -34,9 +34,10 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-// The model call is bounded by BEATDOWN_ROUTE_BUDGET_MS (50s) so a slow or
-// stuck call still leaves time to serve the template draft.
-export const maxDuration = 60;
+// Must equal BEATDOWN_BUDGETS.generate.maxDurationS. The model call is bounded
+// by BEATDOWN_BUDGETS.generate.routeBudgetMs (100s; a 90-minute beatdown took
+// 36-38s) so a slow or stuck call still leaves time to serve the template draft.
+export const maxDuration = 120;
 
 const VALID_FOCUS: BeatdownFocus[] = ['full', 'legs', 'core', 'upper', 'cardio'];
 const VALID_EQUIPMENT: BeatdownEquipment[] = ['bodyweight', 'coupon', 'sandbag', 'kettlebell', 'sled'];
@@ -101,9 +102,9 @@ export async function POST(request: NextRequest) {
   // ANTHROPIC_API_KEY surfaces from callClaude as ClaudeNotConfiguredError
   // (unavailable, tagged log); too little budget left skips the call (busy).
   try {
-    const deadlineMs = beatdownDeadlineMs(t0);
+    const deadlineMs = beatdownDeadlineMs('generate', t0);
     if (deadlineMs === null) {
-      const left = BEATDOWN_ROUTE_BUDGET_MS - (Date.now() - t0);
+      const left = BEATDOWN_BUDGETS.generate.routeBudgetMs - (Date.now() - t0);
       console.warn(`[beatdown:${requestId}] skipping model call: ${left}ms of the route budget left`);
       throw new ClaudeDeadlineError(Math.max(0, left));
     }
