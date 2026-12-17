@@ -79,7 +79,9 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
               </h2>
               <span
                 className={`inline-flex items-center border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[.18em] ${
-                  stale ? 'border-rust-light/50 text-rust-light' : 'border-steel-light/50 text-steel-light'
+                  // The stale panel is a light surface (bone-2), so it takes
+                  // --rust, not the on-ink --rust-light (2.89:1 there).
+                  stale ? 'border-rust/50 text-rust' : 'border-steel-light/50 text-steel-light'
                 }`}
               >
                 {intel?.knowledge_version === null || intel === null
