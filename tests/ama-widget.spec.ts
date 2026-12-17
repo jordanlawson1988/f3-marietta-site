@@ -148,12 +148,24 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
     });
 
     test('should fill input when clicking example question', async ({ page }) => {
+        // The four example questions are a random draw on mount, and only some
+        // of them are glossary terms. The others go to Gemini, and the route
+        // answers 503 wherever GOOGLE_AI_API_KEY is unset (CI, most local
+        // runs), so this spec passed or failed on the shuffle. Stub the
+        // endpoint: what is under test is the click, not the answer.
+        await page.route('**/api/assistant', (route) =>
+            route.fulfill({ json: { answerText: 'Stubbed answer.', relatedEntries: [] } }),
+        );
+
         // Wait for example questions to appear
         await page.waitForTimeout(500);
 
         // Click an example question button
         const exampleButton = page.locator('button').filter({ hasText: /What is/ }).first();
+        const question = ((await exampleButton.textContent()) ?? '').trim();
         await exampleButton.click();
+
+        await expect(page.getByPlaceholder('Ask a question...')).toHaveValue(question);
 
         // Wait for the request to be submitted and response to appear
         const responseText = page.locator('.whitespace-pre-wrap').first();
