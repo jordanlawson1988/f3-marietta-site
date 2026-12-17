@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { THIN_HISTORY_THRESHOLD } from '@/lib/beatdown/intel';
+import { USAGE_WINDOW_LABEL } from '@/types/beatdown';
 import type { BeatdownIntel } from '@/types/beatdown';
 import type { AoCoverage } from './page';
 
@@ -52,8 +53,9 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
           <span className="font-serif normal-case italic tracking-normal text-steel">Ledger</span>
         </h1>
         <p className="mt-5 max-w-[640px] text-[17px] leading-relaxed text-muted">
-          Every term the region has used recently, how often, and how long ago. This is what the
-          builder reads before it writes a line.
+          Every Exicon exercise the region has used in the {USAGE_WINDOW_LABEL}, most used to least
+          used, and a few good ones that have not run. The builder reads this before it writes a
+          line. Nothing on it is off limits.
         </p>
         <Link
           href="/beatdown-builder"
@@ -144,44 +146,57 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
       </div>
 
       <div className="mt-7 grid gap-7 lg:grid-cols-[1fr_340px] lg:items-start">
-        {/* ledger table */}
+        {/* usage table */}
         <section>
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-display text-[20px] font-bold uppercase tracking-[.02em]">
-              Repeat Ledger
+              Exercise Usage · {USAGE_WINDOW_LABEL}
             </h2>
             {intel && (
-              <span className="font-mono text-[10px] uppercase tracking-[.16em] text-muted">
-                {intel.ledger.length} terms · last {intel.window} backblasts
+              <span className="text-right font-mono text-[10px] uppercase tracking-[.16em] text-muted">
+                {intel.usage.entries.length} exercises · {intel.usage.backblasts} backblast
+                {intel.usage.backblasts === 1 ? '' : 's'}
               </span>
             )}
           </div>
 
-          {error && <p className="mt-4 text-[15px] text-rust">{error}</p>}
-          {loading && <p className="mt-4 font-mono text-[11px] uppercase tracking-[.16em] text-muted">Reading…</p>}
-
-          {!loading && intel && intel.ledger.length === 0 && (
-            <p className="mt-4 text-[15px] leading-relaxed text-muted">
-              No Exicon terms matched the backblasts read for this AO.
+          {intel && (
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[.14em] text-muted">
+              {intel.usage.scope_label}
+            </p>
+          )}
+          {intel?.usage.fell_back_to_region && intel.usage.requested_ao && (
+            <p className="mt-3 border border-brass px-3 py-2 text-[14px] leading-snug text-ink">
+              No backblasts at {intel.usage.requested_ao} in the {USAGE_WINDOW_LABEL}, so this is
+              region-wide.
             </p>
           )}
 
-          {!loading && intel && intel.ledger.length > 0 && (
+          {error && <p className="mt-4 text-[15px] text-rust">{error}</p>}
+          {loading && <p className="mt-4 font-mono text-[11px] uppercase tracking-[.16em] text-muted">Reading…</p>}
+
+          {!loading && intel && intel.usage.entries.length === 0 && (
+            <p className="mt-4 text-[15px] leading-relaxed text-muted">
+              No Exicon exercises matched the backblasts in the {USAGE_WINDOW_LABEL}.
+            </p>
+          )}
+
+          {!loading && intel && intel.usage.entries.length > 0 && (
             <table className="mt-4 w-full border-collapse">
               <thead>
                 <tr className="border-b-[1.5px] border-ink text-left">
-                  <Th>Exicon term</Th>
+                  <Th>Exercise</Th>
                   <Th>Used in</Th>
                   <Th>Last seen</Th>
                   <Th>Frequency</Th>
                 </tr>
               </thead>
               <tbody>
-                {intel.ledger.map((row) => (
+                {intel.usage.entries.map((row) => (
                   <tr key={row.term} className="border-b border-line-soft">
                     <td className="py-3 pr-4 text-[15px] font-medium">{row.term}</td>
                     <td className="py-3 pr-4 font-mono text-[11px] tracking-[.1em] text-muted">
-                      {row.used} of {row.window}
+                      {row.used} of {intel.usage.backblasts}
                     </td>
                     <td className="py-3 pr-4 font-mono text-[11px] tracking-[.1em] text-muted">
                       {formatDate(row.last_used)}
@@ -189,8 +204,10 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
                     <td className="w-[30%] py-3">
                       <span className="block h-1.5 bg-ink/10">
                         <span
-                          className="block h-1.5 bg-rust"
-                          style={{ width: `${Math.round((row.used / Math.max(1, row.window)) * 100)}%` }}
+                          className="block h-1.5 bg-steel"
+                          style={{
+                            width: `${Math.round((row.used / Math.max(1, intel.usage.backblasts)) * 100)}%`,
+                          }}
                         />
                       </span>
                     </td>
@@ -200,12 +217,44 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
             </table>
           )}
 
+          {!loading && intel && intel.usage.worth_a_try.length > 0 && (
+            <div className="mt-9">
+              <h2 className="font-display text-[20px] font-bold uppercase tracking-[.02em]">
+                Worth a try
+              </h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                Not run in the {USAGE_WINDOW_LABEL}. Earlier favorites come first, then Exicon
+                exercises that have not turned up in the archive lately. The list rotates weekly.
+              </p>
+              <table className="mt-3 w-full border-collapse">
+                <thead>
+                  <tr className="border-b-[1.5px] border-ink text-left">
+                    <Th>Exercise</Th>
+                    <Th>What it is</Th>
+                    <Th>Why</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {intel.usage.worth_a_try.map((w) => (
+                    <tr key={w.term} className="border-b border-line-soft align-top">
+                      <td className="py-3 pr-4 text-[15px] font-medium">{w.term}</td>
+                      <td className="py-3 pr-4 text-[14px] leading-snug text-muted">{w.description}</td>
+                      <td className="py-3 font-mono text-[10px] uppercase tracking-[.12em] text-muted">
+                        {w.basis === 'dormant' ? 'Earlier favorite' : 'Not logged'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <p className="mt-6 font-mono text-[10px] uppercase leading-loose tracking-[.14em] text-muted">
-            {'// Matching is word-bounded and plural-tolerant — "Merkins" counts as "Merkin"'}
+            {'// Matching is word-bounded and plural-tolerant: "Merkins" counts as "Merkin"'}
             <br />
-            {'// The count is beatdowns that used the term, not raw mentions'}
+            {'// The count is beatdowns that used the exercise, not raw mentions'}
             <br />
-            {'// Top 20 terms only · terms under 3 characters are skipped'}
+            {`// Window is the ${USAGE_WINDOW_LABEL} by backblast date · names under 3 characters are skipped`}
           </p>
         </section>
 
@@ -263,7 +312,7 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
           {intel && intel.sources.length > 0 && (
             <section className="mt-5 border-[1.5px] border-line-soft bg-bone px-6 py-5">
               <p className="font-mono text-[10px] uppercase tracking-[.2em] text-steel-2">
-                {'// Read for this AO'}
+                {'// Excerpts the prompt read'}
               </p>
               <ul className="mt-3">
                 {intel.sources.map((s, i) => (

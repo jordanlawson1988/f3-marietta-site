@@ -7,6 +7,7 @@ import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
 import { BackblastSearch } from "./BackblastSearch";
 import { getBackblastsPaginated, getAOList } from "@/lib/backblast/getBackblastsPaginated";
+import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
 import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
 
 export const metadata: Metadata = {
@@ -22,9 +23,10 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
   const ao = sp.ao ?? undefined;
   const search = sp.search ?? undefined;
 
-  const [{ rows, total, totalPages, pageSize }, aos] = await Promise.all([
+  const [{ rows, total, totalPages, pageSize }, aos, schedule] = await Promise.all([
     getBackblastsPaginated({ page, pageSize: 12, ao, search }),
     getAOList(),
+    getScheduleStartTimes(),
   ]);
 
   return (
@@ -94,7 +96,7 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
             <div className="flex flex-col gap-5">
               {rows.map((item, i) => (
                 <ScrollReveal key={item.id} delayMs={Math.min(i, 6) * 40}>
-                  <BackblastListItem item={item} variant="expanded" />
+                  <BackblastListItem item={item} variant="expanded" schedule={schedule} />
                 </ScrollReveal>
               ))}
             </div>

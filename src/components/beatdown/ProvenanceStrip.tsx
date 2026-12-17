@@ -1,11 +1,10 @@
-import type { BeatdownIntel } from '@/types/beatdown';
+import { USAGE_WINDOW_LABEL, type BeatdownIntel } from '@/types/beatdown';
 
 interface Props {
   model: string;
   generationMs: number;
   intel: BeatdownIntel | null;
   knowledgeVersion: number | null;
-  locksHonored: number | null;
 }
 
 /**
@@ -17,7 +16,6 @@ export default function ProvenanceStrip({
   generationMs,
   intel,
   knowledgeVersion,
-  locksHonored,
 }: Props) {
   const facts: { label: string; value: string }[] = [
     { label: 'Model', value: model },
@@ -25,10 +23,15 @@ export default function ProvenanceStrip({
   ];
 
   if (knowledgeVersion !== null) facts.push({ label: 'Knowledge', value: `v${knowledgeVersion}` });
-  if (intel && intel.window > 0) {
-    facts.push({ label: 'Read', value: `${intel.window} backblast${intel.window === 1 ? '' : 's'}` });
+  const read = intel?.sources?.length ?? 0;
+  if (read > 0) {
+    facts.push({ label: 'Read', value: `${read} backblast${read === 1 ? '' : 's'}` });
   }
-  if (locksHonored !== null) facts.push({ label: 'Locks honored', value: String(locksHonored) });
+  // Optional-chained: the payload is server truth, but this strip should never
+  // be the thing that breaks a draft if a field is ever missing.
+  if (intel?.usage && intel.usage.backblasts > 0) {
+    facts.push({ label: 'Usage', value: `${intel.usage.backblasts} backblasts, ${USAGE_WINDOW_LABEL}` });
+  }
 
   return (
     <div className="border-x-[1.5px] border-b-[1.5px] border-ink bg-bone-2 px-5 py-3 md:px-8">

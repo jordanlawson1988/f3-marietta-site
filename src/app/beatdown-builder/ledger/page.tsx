@@ -5,7 +5,7 @@ import LedgerClient from './LedgerClient';
 export const metadata: Metadata = {
   title: 'The Ledger · Beatdown Builder',
   description:
-    'What the F3 Marietta Beatdown Builder has read from the backblast archive — per-AO coverage, recent repeats, and knowledge freshness.',
+    'What the F3 Marietta Beatdown Builder has read from the backblast archive: per-AO coverage, exercise usage over the last six weeks, and knowledge freshness.',
 };
 
 // Same posture as the builder page: the AO list and archive counts change

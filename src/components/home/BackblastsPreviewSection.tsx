@@ -4,9 +4,13 @@ import { SectionHead } from "@/components/ui/brand/SectionHead";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
 import { BackblastFeatureCard } from "@/components/ui/BackblastFeatureCard";
 import { BackblastListItem } from "@/components/ui/BackblastListItem";
+import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
 
 export async function BackblastsPreviewSection() {
-  const { rows } = await getBackblastsPaginated({ page: 1, pageSize: 6 });
+  const [{ rows }, schedule] = await Promise.all([
+    getBackblastsPaginated({ page: 1, pageSize: 6 }),
+    getScheduleStartTimes(),
+  ]);
   const [feature, ...rest] = rows;
 
   return (
@@ -22,11 +26,11 @@ export async function BackblastsPreviewSection() {
 
         {feature ? (
           <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-8 items-stretch">
-            <ScrollReveal><BackblastFeatureCard item={feature} /></ScrollReveal>
+            <ScrollReveal><BackblastFeatureCard item={feature} schedule={schedule} /></ScrollReveal>
             <ScrollReveal delayMs={80}>
               <div className="border border-line-soft">
                 {rest.map((item) => (
-                  <BackblastListItem key={item.id} item={item} />
+                  <BackblastListItem key={item.id} item={item} schedule={schedule} />
                 ))}
               </div>
             </ScrollReveal>

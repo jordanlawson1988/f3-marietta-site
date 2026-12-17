@@ -183,7 +183,9 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
 
         // Wait for response (AI fallback may take longer)
         // Either a response appears or an error message
-        const responseOrError = page.locator('.whitespace-pre-wrap, .bg-destructive\\/10');
+        // The error box is found by role, not by its colour class: the class is
+        // styling and has already been renamed once.
+        const responseOrError = page.locator('.whitespace-pre-wrap').or(page.getByRole('alert'));
         await expect(responseOrError.first()).toBeVisible({ timeout: 20000 });
     });
 });

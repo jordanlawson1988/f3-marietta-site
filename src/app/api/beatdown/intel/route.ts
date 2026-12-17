@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       knowledge: ctx.knowledge,
       knowledgeStale: ctx.knowledgeStale,
       aoIntel: ctx.aoIntel,
-      recentExercises: ctx.recentExercises,
+      usage: ctx.usage,
       recent: ctx.recentAtAo.map((r) => ({
         event_date: r.event_date,
         q_name: r.q_name,

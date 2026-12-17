@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SCHEDULE_START_TIMES_TAG } from "@/lib/workouts/getScheduleStartTimes";
 import { getSql } from "@/lib/db";
 import { validateAdminToken } from "@/lib/admin/auth";
 
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       RETURNING *
     `;
     revalidatePath("/workouts");
+    revalidateTag(SCHEDULE_START_TIMES_TAG, "max");
     revalidatePath("/");
     return NextResponse.json({ workout: data[0] }, { status: 201 });
   } catch (error: unknown) {

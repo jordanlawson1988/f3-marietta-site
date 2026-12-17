@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fixtureDraft } from './fixtures/beatdown';
+import { BEATDOWN_MODEL_LABEL } from '../src/lib/constants/aiModels';
 
 const INTEL = {
   ao_display_name: 'The Battlefield',
   confidence: 'strong',
-  window: 10,
   on_file: 41,
   knowledge_version: 37,
   knowledge_generated_at: '2026-08-20T07:02:00.000Z',
@@ -17,10 +17,21 @@ const INTEL = {
     crowd_pleasers: ['Route 66'],
     recent_trends: ['Coupon work up since June'],
   },
-  ledger: [
-    { term: 'Merkin', used: 8, window: 10, last_used: '2026-08-15' },
-    { term: 'Squat', used: 7, window: 10, last_used: '2026-08-15' },
-  ],
+  usage: {
+    scope: 'ao',
+    scope_label: 'The Battlefield',
+    requested_ao: 'The Battlefield',
+    fell_back_to_region: false,
+    backblasts: 26,
+    entries: [
+      { term: 'Merkin', used: 9, last_used: '2026-08-15' },
+      { term: 'Squat', used: 7, last_used: '2026-08-15' },
+    ],
+    worth_a_try: [
+      { term: 'Bear Crawl', description: 'Crawl forward on hands and feet.', basis: 'dormant' },
+      { term: 'Dolly', description: 'Core work on your back.', basis: 'unseen' },
+    ],
+  },
   sources: [{ event_date: '2026-08-15', q_name: 'Hammer', title: '11s on the back hill' }],
 };
 
@@ -28,10 +39,9 @@ const GENERATED = {
   title: fixtureDraft.title,
   sections: fixtureDraft.sections,
   generation_ms: 1234,
-  model: 'gemini-3.1-pro-preview',
+  model: BEATDOWN_MODEL_LABEL,
   knowledge_version: 37,
   intel: INTEL,
-  locks_honored: 2,
 };
 
 async function mockIntel(page: Page) {
@@ -90,24 +100,52 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByLabel(/Q's Notes/)).toHaveValue('Keep the six together.');
   });
 
-  test('the repeat ledger shows what ran recently and how often', async ({ page }) => {
+  test('the usage list shows what ran in the last 6 weeks, most used first, with worth-a-try below', async ({ page }) => {
     await mockIntel(page);
     await page.goto('/beatdown-builder');
 
     await openRail(page);
     const rail = page.getByRole('complementary', { name: 'Archive intel' });
     await expect(rail.getByText('Strong history')).toBeVisible();
-    await expect(rail.getByText('8/10')).toBeVisible();
-    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(rail.getByText('2 locked', { exact: true })).toBeVisible();
+    await expect(rail.getByText(/Exercise usage · last 6 weeks/)).toBeVisible();
+    await expect(rail.getByText('The Battlefield · 26 backblasts')).toBeVisible();
+    await expect(rail.getByText('9 of 26')).toBeVisible();
+    await expect(rail.getByText('7 of 26')).toBeVisible();
+    await expect(rail.getByText('Worth a try')).toBeVisible();
+    await expect(rail.getByText('Bear Crawl')).toBeVisible();
+    await expect(rail.getByText('Crawl forward on hands and feet.')).toBeVisible();
+    // Informational only: no lock chips, no tap-to-release buttons.
+    await expect(rail.getByText(/lock/i)).toHaveCount(0);
+    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveCount(0);
   });
 
-  test('releasing a locked term reaches the generate request', async ({ page }) => {
+  test('an AO with a quiet window says the usage view fell back to region-wide', async ({ page }) => {
+    await page.route('**/api/beatdown/intel*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...INTEL,
+          usage: {
+            ...INTEL.usage,
+            scope: 'region',
+            scope_label: 'Region-wide',
+            fell_back_to_region: true,
+          },
+        }),
+      }),
+    );
+    await page.goto('/beatdown-builder');
+    await openRail(page);
+    await expect(page.getByText(/No backblasts at The Battlefield in the last 6 weeks, so this is region-wide/)).toBeVisible();
+  });
+
+  test('the generate request carries no repeat-lock fields', async ({ page }) => {
     await mockIntel(page);
 
-    let sentReleased: string[] | undefined;
+    let sent: Record<string, unknown> | undefined;
     await page.route('**/api/beatdown/generate', async (route) => {
-      sentReleased = route.request().postDataJSON()?.released_terms;
+      sent = route.request().postDataJSON();
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -116,17 +154,11 @@ test.describe('AI Beatdown Builder', () => {
     });
 
     await page.goto('/beatdown-builder');
-    await openRail(page);
-    const rail = page.getByRole('complementary', { name: 'Archive intel' });
-
-    await rail.getByRole('button', { name: /Merkin/ }).click();
-    await expect(rail.getByRole('button', { name: /Merkin/ })).toHaveAttribute('aria-pressed', 'false');
-    await expect(rail.getByText('1 locked', { exact: true })).toBeVisible();
-
     await page.getByRole('button', { name: /generate beatdown/i }).click();
     await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
 
-    expect(sentReleased).toEqual(['Merkin']);
+    expect(sent).toBeDefined();
+    expect(sent).not.toHaveProperty('released_terms');
   });
 
   test('renders the generated beatdown with its provenance', async ({ page }) => {
@@ -139,9 +171,43 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
     await expect(page.getByText('SSH')).toBeVisible();
     await expect(page.getByText('11s on the back hill').first()).toBeVisible();
-    await expect(page.getByText('gemini-3.1-pro-preview')).toBeVisible();
+    await expect(page.getByText(BEATDOWN_MODEL_LABEL)).toBeVisible();
     await expect(page.getByText('v37')).toBeVisible();
     await expect(page.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
+  });
+
+  test('a template fallback draft carries a visible notice', async ({ page }) => {
+    await mockIntel(page);
+    await page.route('**/api/beatdown/generate', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...GENERATED,
+          model: 'local-beatdown-template',
+          fallback_reason: 'ai_model_unavailable',
+        }),
+      }),
+    );
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+
+    const notice = page.getByTestId('fallback-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('The AI model is unavailable right now');
+    await expect(notice).toContainText('template draft built from the Exicon');
+    await expect(notice).not.toContainText(/billing|credit/i);
+  });
+
+  test('an AI-written draft shows no fallback notice', async ({ page }) => {
+    await mockIntel(page);
+    await mockGenerate(page);
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+    await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
+    await expect(page.getByTestId('fallback-notice')).toHaveCount(0);
   });
 
   test('a dead intel endpoint still lets the Q generate', async ({ page }) => {
@@ -165,13 +231,12 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page).toHaveTitle(/not found|404/i);
   });
 
-  // Regression: on iOS Safari, a sticky bar with a backdrop-filter (and no opaque
-  // background) renders a stale, ghosted duplicate of the content behind it when the
-  // soft keyboard opens during inline edits — the "overlapping text" mobile bug.
-  // The action bar must therefore have NO backdrop-filter and a fully opaque background.
-  test('mobile action bar has no backdrop-filter and an opaque background (inline-edit ghosting regression)', async ({
-    page,
-  }) => {
+  // Regression: a sticky action bar floats over the warm-up / thang / COT cards. On
+  // iOS Safari that layer is repainted wrongly when the soft keyboard opens during an
+  // inline edit, leaving content from another scroll position painted over the page
+  // (the "overlapping text" bug, confirmed on a phone 2026-06-17). The bar therefore
+  // stays in normal flow after the last card, and never carries a backdrop-filter.
+  test('mobile action bar stays in normal flow below the cards, never floating over them', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 }); // iPhone 12 logical viewport
     await mockIntel(page);
     await mockGenerate(page);
@@ -179,32 +244,26 @@ test.describe('AI Beatdown Builder', () => {
     await page.goto('/beatdown-builder');
     await page.getByRole('button', { name: /generate beatdown/i }).click();
 
-    const copyBtn = page.getByRole('button', { name: /copy as slackblast/i });
-    await expect(copyBtn).toBeVisible();
+    const bar = page.getByTestId('beatdown-action-bar');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
 
-    const actionBar = copyBtn.locator(
-      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " sticky ")][1]',
-    );
-    await expect(actionBar).toHaveCount(1);
-
-    const { backdropFilter, backgroundColor } = await actionBar.evaluate((el) => {
+    const { position, backdropFilter, barTop, previousBottom } = await bar.evaluate((el) => {
       const s = getComputedStyle(el);
+      const previous = el.previousElementSibling!.getBoundingClientRect();
       return {
+        position: s.position,
         backdropFilter:
           s.backdropFilter || (s as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none',
-        backgroundColor: s.backgroundColor,
+        barTop: el.getBoundingClientRect().top + window.scrollY,
+        previousBottom: previous.bottom + window.scrollY,
       };
     });
 
+    expect(['static', 'relative']).toContain(position);
     expect(backdropFilter).toBe('none');
-
-    const alpha = (() => {
-      const m = backgroundColor.match(/rgba?\(([^)]+)\)/);
-      if (!m) return 0;
-      const parts = m[1].split(',').map((p) => p.trim());
-      return parts.length === 4 ? parseFloat(parts[3]) : 1;
-    })();
-    expect(alpha).toBe(1);
+    // Document space: the bar starts at or after the end of the card above it.
+    expect(barTop).toBeGreaterThanOrEqual(previousBottom - 1);
   });
 
   test('the intel rail collapses on a phone so the brief is reachable', async ({ page }) => {
@@ -212,7 +271,7 @@ test.describe('AI Beatdown Builder', () => {
     await mockIntel(page);
     await page.goto('/beatdown-builder');
 
-    const toggle = page.getByRole('button', { name: /10 read · 2 locked · show/i });
+    const toggle = page.getByRole('button', { name: /26 backblasts · 2 exercises · show/i });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
     await expect(page.getByRole('button', { name: /hide the intel/i })).toHaveAttribute('aria-expanded', 'true');
@@ -220,7 +279,7 @@ test.describe('AI Beatdown Builder', () => {
 });
 
 test.describe('The Ledger', () => {
-  test('renders knowledge status, the repeat table, and archive coverage', async ({ page }) => {
+  test('renders knowledge status, the usage table, and archive coverage', async ({ page }) => {
     await page.route('**/api/beatdown/intel*', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(INTEL) }),
     );
@@ -230,9 +289,14 @@ test.describe('The Ledger', () => {
     await expect(page.getByRole('heading', { name: 'The Ledger', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Knowledge v37/ })).toBeVisible();
     await expect(page.getByText('Fresh', { exact: true })).toBeVisible();
-    await expect(page.getByRole('table')).toBeVisible();
+    // Two tables on this page (usage, then "Worth a try"), so a bare
+    // getByRole('table') is a strict-mode violation. Name the usage one.
+    await expect(page.getByRole('table').filter({ hasText: 'Used in' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Merkin', exact: true })).toBeVisible();
-    await expect(page.getByRole('cell', { name: '8 of 10' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '9 of 26' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Exercise Usage · last 6 weeks/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Worth a try' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Bear Crawl', exact: true })).toBeVisible();
     await expect(page.getByText('Archive coverage')).toBeVisible();
   });
 
