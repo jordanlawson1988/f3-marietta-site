@@ -113,17 +113,45 @@ export async function generateGeminiContent(
   throw lastError;
 }
 
-export function isTransientGeminiError(err: unknown): boolean {
-  const status = typeof err === 'object' && err !== null && 'status' in err
+function geminiErrorStatus(err: unknown): number {
+  return typeof err === 'object' && err !== null && 'status' in err
     ? Number((err as { status?: unknown }).status)
     : NaN;
+}
+
+/**
+ * Stable, greppable tag for the billing/credits failure. Logged at error
+ * level so it is easy to find in Vercel logs: filter on this exact string.
+ */
+export const GEMINI_BILLING_LOG_TAG = 'GEMINI_BILLING_BLOCKED';
+
+/**
+ * The Google AI Studio account has no prepayment credit left. This is a
+ * billing problem the owner has to fix, not a rate limit: retrying or walking
+ * the model fallback chain cannot help because every model shares the key.
+ *
+ * Google reports it as code 402 with status RESOURCE_EXHAUSTED, which is the
+ * same status string a 429 rate limit carries, so classify on the depleted-
+ * credits message and the numeric 402, never on RESOURCE_EXHAUSTED.
+ */
+export function isBillingGeminiError(err: unknown): boolean {
+  // The message is checked first: it is unambiguous, so a 429 that carries it
+  // is billing. A 429 without it is a plain rate limit and stays transient.
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (/credits are depleted/i.test(message)) return true;
+  return geminiErrorStatus(err) === 402;
+}
+
+export function isTransientGeminiError(err: unknown): boolean {
+  if (isBillingGeminiError(err)) return false;
+  const status = geminiErrorStatus(err);
   if ([429, 500, 502, 503, 504].includes(status)) return true;
 
   const message = err instanceof Error ? err.message : String(err);
   return /UNAVAILABLE|high demand|overloaded|rate limit|temporarily/i.test(message);
 }
 
-function summarizeGeminiError(err: unknown): string {
+export function summarizeGeminiError(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
 }

@@ -23,6 +23,18 @@ const FOCUS_KEYWORDS: Record<BeatdownFocus, string[]> = {
 };
 
 const ROUTINE_TAGS = new Set(['routine', 'workouts']);
+
+/** Lowercased category + keywords for an entry. */
+export function entryTags(e: GlossaryEntry): string[] {
+  return [e.category, ...(e.keywords ?? [])]
+    .filter((t): t is string => Boolean(t))
+    .map((t) => t.toLowerCase());
+}
+
+/** Routine / format entries (11s, Dora, ladders) rather than single exercises. */
+export function isRoutineEntry(e: GlossaryEntry): boolean {
+  return entryTags(e).some((t) => ROUTINE_TAGS.has(t));
+}
 const ROUTINE_SEED_COUNT = 12;
 
 /**
@@ -36,13 +48,11 @@ export function rankExiconEntries(entries: GlossaryEntry[], focus: BeatdownFocus
   const kws = FOCUS_KEYWORDS[focus];
 
   const scored = entries.map((e) => {
-    const entryTags = [e.category, ...(e.keywords ?? [])]
-      .filter((t): t is string => Boolean(t))
-      .map((t) => t.toLowerCase());
-    const isRoutine = entryTags.some((t) => ROUTINE_TAGS.has(t));
+    const tags = entryTags(e);
+    const isRoutine = isRoutineEntry(e);
 
     let score = 0;
-    if (entryTags.some((t) => focusTags.has(t))) score += 4;
+    if (tags.some((t) => focusTags.has(t))) score += 4;
     const term = e.term.toLowerCase();
     const desc = (e.shortDescription || '').toLowerCase();
     if (kws.some((k) => term.includes(k))) score += 2;

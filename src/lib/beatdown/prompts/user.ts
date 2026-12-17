@@ -1,8 +1,7 @@
 import type { GlossaryEntry } from '@/../data/f3Glossary';
-import type { AoIntel, BeatdownInputs } from '@/types/beatdown';
+import { USAGE_WINDOW_LABEL, type AoIntel, type BeatdownInputs, type UsageSummary } from '@/types/beatdown';
 import type { AoBeatdownContext } from '@/lib/beatdown/aoContext';
 import type { FamousBeatdown } from '@/lib/beatdown/loadFamousBeatdowns';
-import type { RecentExerciseStat } from '@/lib/beatdown/recentExercises';
 
 export interface UserPromptArgs {
   inputs: BeatdownInputs;
@@ -14,9 +13,12 @@ export interface UserPromptArgs {
   selectedFamousBd: FamousBeatdown | null;
   /** Per-AO analysis from the knowledge pipeline (marietta_bd_knowledge.per_ao_summary). */
   aoIntel: AoIntel | null;
-  /** Deterministic exicon-term frequency over the recent backblasts. */
-  recentExercises: RecentExerciseStat[];
+  /** Exercise usage over the last six weeks plus the worth-a-try list. */
+  usage: UsageSummary;
 }
+
+/** How many of the most-used exercises the prompt lists. The full list is in the UI. */
+export const PROMPT_USAGE_TOP = 20;
 
 export function buildUserPrompt(args: UserPromptArgs): string {
   const lines: string[] = [];
@@ -76,37 +78,7 @@ export function buildUserPrompt(args: UserPromptArgs): string {
     lines.push('');
   }
 
-  // The Q can release terms from the ledger in the builder's intel rail. A
-  // released term must not just vanish from the avoid list — the model has to
-  // be told the omission was deliberate, or it infers the term is simply
-  // unremarkable and skips it anyway.
-  const releasedSet = new Set(
-    (args.inputs.released_terms ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean),
-  );
-  const keptExercises = args.recentExercises.filter((s) => !releasedSet.has(s.term.toLowerCase()));
-  const releasedExercises = args.recentExercises.filter((s) => releasedSet.has(s.term.toLowerCase()));
-
-  if (keptExercises.length > 0) {
-    const scopeLabel = args.inputs.ao_display_name
-      ? `Recently used at ${args.inputs.ao_display_name}`
-      : 'Recently used across F3 Marietta';
-    const n = args.recentAtAo.length || 'several';
-    lines.push(`[DYNAMIC — ${scopeLabel} (last ${n} backblasts) — AVOID over-repeating these]`);
-    for (const s of keptExercises) {
-      lines.push(`- ${s.term} (${s.count} of the last ${n}${s.lastUsed ? `, last on ${s.lastUsed}` : ''})`);
-    }
-    lines.push('Rotate in different movements and formats. Warmup staples (SSH, mosey, stretches) are exempt.');
-    lines.push('');
-  }
-
-  if (releasedExercises.length > 0) {
-    lines.push('[DYNAMIC — Repeat locks released by the Q]');
-    lines.push(
-      `Q has explicitly allowed: ${releasedExercises.map((s) => s.term).join(', ')}. ` +
-        'These ran recently, but the Q wants them today — use them freely and do not treat them as over-repeated.',
-    );
-    lines.push('');
-  }
+  pushUsageBlocks(lines, args.usage);
 
   if (args.selectedFamousBd) {
     lines.push(`[SELECTED FAMOUS BD — ${args.selectedFamousBd.title}]`);
@@ -131,4 +103,48 @@ export function buildUserPrompt(args: UserPromptArgs): string {
 function pushList(lines: string[], label: string, values: string[]) {
   if (values.length === 0) return;
   lines.push(`${label}: ${values.join('; ')}`);
+}
+
+/**
+ * Informational only. The usage list shows what the region has been doing and
+ * the worth-a-try list names movements it has not; neither withholds anything.
+ */
+function pushUsageBlocks(lines: string[], usage: UsageSummary) {
+  const top = usage.entries.slice(0, PROMPT_USAGE_TOP);
+  const hasUsage = top.length > 0;
+  const hasWorth = usage.worth_a_try.length > 0;
+  if (!hasUsage && !hasWorth) return;
+
+  const scopeText =
+    usage.scope === 'ao' ? `at ${usage.scope_label}` : 'across F3 Marietta';
+  const fallbackNote =
+    usage.fell_back_to_region && usage.requested_ao
+      ? ` (no backblasts at ${usage.requested_ao} in the ${USAGE_WINDOW_LABEL}, so this is region-wide)`
+      : '';
+
+  if (hasUsage) {
+    lines.push(
+      `[DYNAMIC — Exercise usage ${scopeText}, ${USAGE_WINDOW_LABEL} (${usage.backblasts} backblasts)${fallbackNote}]`,
+    );
+    for (const s of top) {
+      lines.push(`- ${s.term} (${s.used} of ${usage.backblasts}${s.last_used ? `, last on ${s.last_used}` : ''})`);
+    }
+    lines.push('');
+  }
+
+  if (hasWorth) {
+    lines.push(`[DYNAMIC — Not run in the ${USAGE_WINDOW_LABEL}, worth working in]`);
+    for (const w of usage.worth_a_try) {
+      lines.push(`- ${w.term}: ${w.description}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    'Nothing is off limits: any exercise may be used, including the most-used ones. ' +
+      'Favor variety rather than building the whole beatdown from the most-used movements. ' +
+      'Work in one to three of the worth-a-try exercises where they fit the focus, equipment and AO. ' +
+      'Warmup staples (SSH, mosey, stretches) are expected and do not count against variety.',
+  );
+  lines.push('');
 }

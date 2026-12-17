@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { USAGE_WINDOW_LABEL } from '@/types/beatdown';
 
 interface Props {
   aoName: string | null;
-  /** Backblasts being read for this generation. */
-  window: number;
-  lockedCount: number;
+  /** Backblast excerpts being read for this generation. */
+  readCount: number;
   /** Display label, not the raw enum value — "Full Body", not "full". */
   focusLabel: string;
 }
@@ -20,14 +20,12 @@ interface Props {
  * The final stage has no timer: it holds until the parent unmounts this on the
  * API response, so the log can never claim to have finished ahead of the model.
  */
-export default function MusterLog({ aoName, window: readWindow, lockedCount, focusLabel }: Props) {
+export default function MusterLog({ aoName, readCount, focusLabel }: Props) {
   const stages = [
     'Loading region knowledge…',
-    aoName ? `Reading the last ${readWindow} backblasts at ${aoName}…` : 'Reading recent backblasts region-wide…',
+    aoName ? `Reading the last ${readCount} backblasts at ${aoName}…` : 'Reading recent backblasts region-wide…',
     `Scoring the Exicon for ${focusLabel.toUpperCase()}…`,
-    lockedCount > 0
-      ? `Holding ${lockedCount} repeat ${lockedCount === 1 ? 'lock' : 'locks'}…`
-      : 'No repeat locks held…',
+    `Counting exercise usage over the ${USAGE_WINDOW_LABEL}…`,
     'Drafting on gemini-3.1-pro-preview…',
   ];
 
