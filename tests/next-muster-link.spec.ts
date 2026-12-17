@@ -40,16 +40,21 @@ test.describe("Next Muster link in TopBar", () => {
     await page.goto("/");
     const link = page.getByRole("link", { name: /next muster:/i });
     const href = (await link.getAttribute("href"))!;
-    const slug = href.replace(/^\/workouts#ao-/, "");
+    const anchor = href.replace(/^\/workouts#/, "");
+    const day = ((await link.textContent()) ?? "").match(
+      /(MON|TUE|WED|THU|FRI|SAT|SUN)/,
+    )?.[1];
+    expect(day, "link text should carry a day code").toBeTruthy();
 
     // Navigate (click would require viewport scrolling for mobile; goto is
     // equivalent for verifying the destination renders correctly).
     await page.goto(href);
     await page.waitForLoadState("networkidle");
-    // An AO that meets twice a week has one card per day, and every one of
-    // them carries the same id. The browser scrolls to the first.
-    const targetCard = page.locator(`#ao-${slug}`).first();
-    await expect(targetCard, `#ao-${slug} should exist on /workouts`).toBeAttached();
+    // Exactly one card: an AO that meets twice a week has a card per day,
+    // and the link has to land on the day it names, not on the first one.
+    const targetCard = page.locator(`[id="${anchor}"]`);
+    await expect(targetCard, `#${anchor} should be one card on /workouts`).toHaveCount(1);
+    await expect(targetCard).toContainText(day!);
   });
 });
 

@@ -1,14 +1,5 @@
 import { getSql } from "@/lib/db";
-
-const DAY_LABELS: Record<number, string> = {
-  1: "MON",
-  2: "TUE",
-  3: "WED",
-  4: "THU",
-  5: "FRI",
-  6: "SAT",
-  7: "SUN",
-};
+import { aoAnchorId, dayCode, formatStartTime, slugifyAo } from "@/lib/workouts/scheduleDisplay";
 
 const WEEKDAY_TO_ISO: Record<string, number> = {
   Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7,
@@ -33,9 +24,9 @@ export interface NextMuster {
   combinedLabel: string;
   /** AO display name e.g. "The Battlefield". */
   aoName: string;
-  /** Slugified AO name used as the anchor id on the AOCard. */
+  /** Slugified AO name. */
   aoSlug: string;
-  /** Deep link to the AO card on the /workouts page. */
+  /** Deep link to that day's card for the AO on the /workouts page. */
   href: string;
   /** True when the schedule was empty / unavailable — caller can fall back. */
   isFallback: boolean;
@@ -45,25 +36,6 @@ interface ScheduleRow {
   day_of_week: number;
   start_time: string;
   ao_name: string;
-}
-
-/** Slugify "Marietta Square" → "marietta-square" for stable card anchors. */
-export function slugifyAo(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-/** "06:00:00" → "6:00am" — same logic as AOCard.formatTime so the bar
- *  reads identically to the card the user lands on. */
-function formatTimeLabel(hhmmss: string): string {
-  const [h, m] = hhmmss.split(":").map(Number);
-  const hour12 = ((h + 11) % 12) + 1;
-  const ampm = h < 12 ? "am" : "pm";
-  return `${hour12}:${(m ?? 0).toString().padStart(2, "0")}${ampm}`;
 }
 
 /**
@@ -175,8 +147,8 @@ export async function getNextMarietteMuster(): Promise<NextMuster> {
     const next = findNextMuster(rows, nowInET());
     if (!next) return FALLBACK;
 
-    const dayLabel = DAY_LABELS[next.day_of_week] ?? "MON";
-    const timeLabel = formatTimeLabel(next.start_time);
+    const dayLabel = dayCode(next.day_of_week);
+    const timeLabel = formatStartTime(next.start_time);
     const aoSlug = slugifyAo(next.ao_name);
 
     return {
@@ -185,7 +157,7 @@ export async function getNextMarietteMuster(): Promise<NextMuster> {
       combinedLabel: `${dayLabel} ${timeLabel}`,
       aoName: next.ao_name,
       aoSlug,
-      href: `/workouts#ao-${aoSlug}`,
+      href: `/workouts#${aoAnchorId(next.ao_name, next.day_of_week)}`,
       isFallback: false,
     };
   } catch (err) {
