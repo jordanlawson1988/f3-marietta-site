@@ -45,8 +45,10 @@ test.describe('AMA Widget UI', () => {
         // Wait for panel animation
         await page.waitForTimeout(300);
 
-        // Should show example question buttons (check for any of them)
-        const exampleQuestions = page.locator('button').filter({ hasText: /What is/ });
+        // Should show example question buttons (check for any of them).
+        // Four of the twelve are drawn at random and only six say "What is",
+        // so match on the question mark every one of them ends with.
+        const exampleQuestions = page.locator('button').filter({ hasText: /\?$/ });
         await expect(exampleQuestions.first()).toBeVisible();
     });
 
@@ -161,7 +163,7 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
         await page.waitForTimeout(500);
 
         // Click an example question button
-        const exampleButton = page.locator('button').filter({ hasText: /What is/ }).first();
+        const exampleButton = page.locator('button').filter({ hasText: /\?$/ }).first();
         const question = ((await exampleButton.textContent()) ?? '').trim();
         await exampleButton.click();
 
