@@ -231,13 +231,12 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page).toHaveTitle(/not found|404/i);
   });
 
-  // Regression: on iOS Safari, a sticky bar with a backdrop-filter (and no opaque
-  // background) renders a stale, ghosted duplicate of the content behind it when the
-  // soft keyboard opens during inline edits — the "overlapping text" mobile bug.
-  // The action bar must therefore have NO backdrop-filter and a fully opaque background.
-  test('mobile action bar has no backdrop-filter and an opaque background (inline-edit ghosting regression)', async ({
-    page,
-  }) => {
+  // Regression: a sticky action bar floats over the warm-up / thang / COT cards. On
+  // iOS Safari that layer is repainted wrongly when the soft keyboard opens during an
+  // inline edit, leaving content from another scroll position painted over the page
+  // (the "overlapping text" bug, confirmed on a phone 2026-06-17). The bar therefore
+  // stays in normal flow after the last card, and never carries a backdrop-filter.
+  test('mobile action bar stays in normal flow below the cards, never floating over them', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 }); // iPhone 12 logical viewport
     await mockIntel(page);
     await mockGenerate(page);
@@ -245,32 +244,26 @@ test.describe('AI Beatdown Builder', () => {
     await page.goto('/beatdown-builder');
     await page.getByRole('button', { name: /generate beatdown/i }).click();
 
-    const copyBtn = page.getByRole('button', { name: /copy as slackblast/i });
-    await expect(copyBtn).toBeVisible();
+    const bar = page.getByTestId('beatdown-action-bar');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
 
-    const actionBar = copyBtn.locator(
-      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " sticky ")][1]',
-    );
-    await expect(actionBar).toHaveCount(1);
-
-    const { backdropFilter, backgroundColor } = await actionBar.evaluate((el) => {
+    const { position, backdropFilter, barTop, previousBottom } = await bar.evaluate((el) => {
       const s = getComputedStyle(el);
+      const previous = el.previousElementSibling!.getBoundingClientRect();
       return {
+        position: s.position,
         backdropFilter:
           s.backdropFilter || (s as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none',
-        backgroundColor: s.backgroundColor,
+        barTop: el.getBoundingClientRect().top + window.scrollY,
+        previousBottom: previous.bottom + window.scrollY,
       };
     });
 
+    expect(['static', 'relative']).toContain(position);
     expect(backdropFilter).toBe('none');
-
-    const alpha = (() => {
-      const m = backgroundColor.match(/rgba?\(([^)]+)\)/);
-      if (!m) return 0;
-      const parts = m[1].split(',').map((p) => p.trim());
-      return parts.length === 4 ? parseFloat(parts[3]) : 1;
-    })();
-    expect(alpha).toBe(1);
+    // Document space: the bar starts at or after the end of the card above it.
+    expect(barTop).toBeGreaterThanOrEqual(previousBottom - 1);
   });
 
   test('the intel rail collapses on a phone so the brief is reachable', async ({ page }) => {
