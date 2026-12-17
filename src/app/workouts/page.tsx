@@ -6,6 +6,7 @@ import { CTABand } from "@/components/ui/brand/CTABand";
 import { WorkoutsFilter } from "@/components/home/WorkoutsFilter";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
 import { getWorkoutSchedule } from "@/lib/workouts/getWorkoutSchedule";
+import { scheduleKickerIntro } from "@/lib/workouts/scheduleDisplay";
 import type { WorkoutWithRegion } from "@/types/workout";
 
 export const metadata: Metadata = {
@@ -44,7 +45,7 @@ export default async function WorkoutsPage() {
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         title={<>Find Your<br />Beatdown.</>}
-        kicker={<>Beatdowns kick off at 05:30 weekdays. Saturdays start at 06:00. Pick a day. Pick a post. Fall in.</>}
+        kicker={`${scheduleKickerIntro(flat)}Pick a day. Pick a post. Fall in.`}
         meter={{ left: "Marietta Region · F3 Nation", right: `Active AOs · ${flat.length}` }}
       />
 

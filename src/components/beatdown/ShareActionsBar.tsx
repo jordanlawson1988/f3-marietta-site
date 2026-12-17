@@ -62,8 +62,11 @@ export default function ShareActionsBar({ inputs, draft, generationMs, model, kn
     setTimeout(() => setCopied(false), 2500);
   }
 
+  // In normal flow on every width, never sticky: on iOS Safari a sticky bar
+  // over the cards is repainted wrongly when the keyboard opens for an inline
+  // edit, leaving a ghost of other content over the page.
   return (
-    <div className="no-print sticky bottom-0 z-10 -mx-5 border-t-[1.5px] border-ink bg-bone px-5 py-3 sm:-mx-7 sm:px-7 md:static md:mx-0 md:border-t-0 md:bg-transparent md:px-0 md:py-0">
+    <div data-testid="beatdown-action-bar" className="no-print border-t-[1.5px] border-ink pt-3 md:border-t-0 md:pt-0">
       {error && (
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[.16em] text-rust">{error}</p>
       )}

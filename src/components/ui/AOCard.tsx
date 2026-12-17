@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { StatusChip } from "@/components/ui/brand/StatusChip";
-import { slugifyAo } from "@/lib/stats/getNextMarietteMuster";
+import { aoAnchorId, dayCode, formatStartTime } from "@/lib/workouts/scheduleDisplay";
 import type { WorkoutScheduleRow } from "@/types/workout";
 
 type Props = {
@@ -12,22 +12,13 @@ type Props = {
   className?: string;
 };
 
-const DAY_LABELS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-function formatTime(hhmmss: string): string {
-  const [h, m] = hhmmss.split(":").map(Number);
-  const hour12 = ((h + 11) % 12) + 1;
-  const ampm = h < 12 ? "am" : "pm";
-  return `${hour12}:${m.toString().padStart(2, "0")}${ampm}`;
-}
-
 export function AOCard({ workout, regionLabel, status = "active", qName, className = "" }: Props) {
-  const dayLabel = DAY_LABELS[workout.day_of_week % 7];
-  const timeLabel = formatTime(workout.start_time);
-  // Anchor for deep links from the TopBar "Next Muster" link. scroll-margin
-  // clears the sticky 56-72px navbar so the card lands below the chrome,
-  // not behind it.
-  const anchorId = `ao-${slugifyAo(workout.ao_name)}`;
+  const dayLabel = dayCode(workout.day_of_week);
+  const timeLabel = formatStartTime(workout.start_time);
+  // Anchor for deep links from the TopBar "Next Muster" link. Per AO and
+  // day, because there is a card per schedule row. scroll-margin clears the
+  // sticky 56-72px navbar so the card lands below the chrome, not behind it.
+  const anchorId = aoAnchorId(workout.ao_name, workout.day_of_week);
 
   return (
     <article

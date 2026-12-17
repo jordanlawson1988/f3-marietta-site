@@ -8,7 +8,14 @@ import { test, expect, devices } from "@playwright/test";
  *   - Closing the menu restores the floating button.
  */
 
-test.use({ ...devices["iPhone 14"] });
+// Not `test.use({ ...devices["iPhone 14"] })`: the descriptor also carries
+// defaultBrowserType "webkit", and test.use() honours it, so this file
+// launched WebKit under every project. CI installs Chromium only, and all
+// four specs died on a missing browser. Take the phone emulation and leave
+// the browser to the project.
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
+  devices["iPhone 14"];
+test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
 test.describe("mobile global nav", () => {
   test("hamburger has a 44x44 touch target", async ({ page }) => {

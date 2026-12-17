@@ -5,8 +5,12 @@ import { getSql } from "@/lib/db";
 import { PageHeader } from "@/components/ui/brand/PageHeader";
 import { CTABand } from "@/components/ui/brand/CTABand";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
-import { excerptFromEvent, extractFirstImageUrl } from "@/lib/backblast/getBackblastsPaginated";
+import { extractFirstImageUrl } from "@/lib/backblast/getBackblastsPaginated";
 import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
+import { summarizeBackblast } from "@/lib/backblast/summarizeBackblast";
+import { resolveStartTime, buildBackblastSummaryLine, buildBackblastDescription } from "@/lib/backblast/backblastSummaryLine";
+import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
+import { replaceEmojiShortcodes, replaceEmojiShortcodesInHtml } from "@/lib/slack/emojiShortcodes";
 import type { F3Event } from "@/types/f3Event";
 
 type Params = Promise<{ id: string }>;
@@ -40,9 +44,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   const evt = await getEvent(id);
   if (!evt) return { title: "Backblast" };
+  const summary = summarizeBackblast(evt);
+  const schedule = evt.event_time ? null : await getScheduleStartTimes();
+  const line = buildBackblastSummaryLine({
+    paxCount: summary.paxCount,
+    qName: summary.qName,
+    eventDate: evt.event_date,
+    time: resolveStartTime(evt, schedule),
+  });
   return {
-    title: evt.title ?? "Backblast",
-    description: evt.content_text?.slice(0, 140) ?? undefined,
+    title: summary.title ?? "Backblast",
+    description: buildBackblastDescription(evt.ao_display_name, line),
   };
 }
 
@@ -51,31 +63,35 @@ export default async function BackblastDetail({ params }: { params: Params }) {
   const evt = await getEvent(id);
   if (!evt) notFound();
 
+  const summary = summarizeBackblast(evt);
+  const schedule = evt.event_time ? null : await getScheduleStartTimes();
+  const time = resolveStartTime(evt, schedule);
+  const bodyHtml = replaceEmojiShortcodesInHtml(evt.content_html ?? "");
+
   return (
     <>
       <PageHeader
-        eyebrow={`${formatDate(evt.event_date)} · ${evt.ao_display_name ?? "F3 Marietta"}${evt.q_name ? ` · Q · ${evt.q_name}` : ""}`}
+        eyebrow={`${formatDate(evt.event_date)} · ${evt.ao_display_name ?? "F3 Marietta"}${summary.qName ? ` · Q · ${summary.qName}` : ""}`}
         variant="ink"
-        title={evt.title ?? "Backblast"}
-        kicker={excerptFromEvent(evt, 180) || undefined}
+        title={summary.title ?? "Backblast"}
         backgroundImage={getBackblastImage(evt.id, extractFirstImageUrl(evt.content_json))}
       />
 
       <article className="bg-bone py-16">
         <div className="max-w-[820px] mx-auto px-7">
           <div className="flex flex-wrap gap-x-10 gap-y-3 py-5 border-y border-line-soft mb-10">
-            {evt.q_name && <MonoTag>Q · {evt.q_name}</MonoTag>}
-            {evt.pax_count != null && <MonoTag>PAX · {evt.pax_count}</MonoTag>}
-            {evt.event_time && <MonoTag>TIME · {evt.event_time}</MonoTag>}
+            {summary.qName && <MonoTag>Q · {summary.qName}</MonoTag>}
+            {summary.paxCount != null && <MonoTag>PAX · {summary.paxCount}</MonoTag>}
+            {time && <MonoTag>TIME · {time}</MonoTag>}
             {evt.location_text && <MonoTag>LOC · {evt.location_text}</MonoTag>}
           </div>
           <div
             className="backblast-content prose prose-zinc max-w-none"
-            dangerouslySetInnerHTML={{ __html: evt.content_html ?? "" }}
+            dangerouslySetInnerHTML={{ __html: bodyHtml }}
           />
           {!evt.content_html && evt.content_text && (
             <div className="whitespace-pre-wrap text-[16px] leading-[1.7]">
-              {evt.content_text}
+              {replaceEmojiShortcodes(evt.content_text)}
             </div>
           )}
         </div>

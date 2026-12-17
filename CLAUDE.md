@@ -1,6 +1,6 @@
 # F3 Marietta
 
-Next.js 16, Neon (shared DB with f3-automation), Better Auth, OpenAI `gpt-4o-mini` (public assistant), Anthropic Sonnet 4.6 (automation), Vercel Blob, Buffer, Slack Web API.
+Next.js 16, Neon (shared DB with f3-automation), Better Auth, Anthropic Claude via `@anthropic-ai/sdk` (`claude-opus-5-5`: Beatdown Builder drafts and the daily knowledge rebuild; `claude-haiku-5-5`: public AMA assistant; `claude-sonnet-4-20250514`: Instagram captions and newsletters), Vercel Blob, Buffer, Slack Web API. Model IDs and effort levels are declared once in `src/lib/constants/aiModels.ts`; the client and error handling live in `src/lib/claude.ts`.
 
 ## Key Decisions
 

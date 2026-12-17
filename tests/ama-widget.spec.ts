@@ -45,8 +45,10 @@ test.describe('AMA Widget UI', () => {
         // Wait for panel animation
         await page.waitForTimeout(300);
 
-        // Should show example question buttons (check for any of them)
-        const exampleQuestions = page.locator('button').filter({ hasText: /What is/ });
+        // Should show example question buttons (check for any of them).
+        // Four of the twelve are drawn at random and only six say "What is",
+        // so match on the question mark every one of them ends with.
+        const exampleQuestions = page.locator('button').filter({ hasText: /\?$/ });
         await expect(exampleQuestions.first()).toBeVisible();
     });
 
@@ -148,12 +150,24 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
     });
 
     test('should fill input when clicking example question', async ({ page }) => {
+        // The four example questions are a random draw on mount, and only some
+        // of them are glossary terms. The others go to Gemini, and the route
+        // answers 503 wherever GOOGLE_AI_API_KEY is unset (CI, most local
+        // runs), so this spec passed or failed on the shuffle. Stub the
+        // endpoint: what is under test is the click, not the answer.
+        await page.route('**/api/assistant', (route) =>
+            route.fulfill({ json: { answerText: 'Stubbed answer.', relatedEntries: [] } }),
+        );
+
         // Wait for example questions to appear
         await page.waitForTimeout(500);
 
         // Click an example question button
-        const exampleButton = page.locator('button').filter({ hasText: /What is/ }).first();
+        const exampleButton = page.locator('button').filter({ hasText: /\?$/ }).first();
+        const question = ((await exampleButton.textContent()) ?? '').trim();
         await exampleButton.click();
+
+        await expect(page.getByPlaceholder('Ask a question...')).toHaveValue(question);
 
         // Wait for the request to be submitted and response to appear
         const responseText = page.locator('.whitespace-pre-wrap').first();
@@ -169,7 +183,9 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
 
         // Wait for response (AI fallback may take longer)
         // Either a response appears or an error message
-        const responseOrError = page.locator('.whitespace-pre-wrap, .bg-destructive\\/10');
+        // The error box is found by role, not by its colour class: the class is
+        // styling and has already been renamed once.
+        const responseOrError = page.locator('.whitespace-pre-wrap').or(page.getByRole('alert'));
         await expect(responseOrError.first()).toBeVisible({ timeout: 20000 });
     });
 });

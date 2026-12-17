@@ -7,9 +7,10 @@ test.describe("Home page (redesign)", () => {
 
   test("renders hero H1 and lede", async ({ page }) => {
     const h1 = page.locator("h1").first();
-    await expect(h1).toContainText(/Hold the/i);
-    await expect(h1).toContainText(/Battlefield/i);
-    await expect(h1).toContainText(/Leave no man/i);
+    await expect(h1).toContainText(/Remove your/i);
+    await expect(h1).toContainText(/obstacles/i);
+    await expect(h1).toContainText(/unlock your/i);
+    await expect(h1).toContainText(/potential/i);
     await expect(page.getByText(/Free, peer-led workouts/i).first()).toBeVisible();
   });
 
