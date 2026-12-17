@@ -297,7 +297,16 @@ test("callClaude reports a missed deadline as ClaudeDeadlineError, which is busy
     create: (_params, opts) =>
       new Promise((_resolve, reject) => {
         const { signal } = opts as { signal: AbortSignal };
-        signal.addEventListener("abort", () => reject(new Anthropic.APIUserAbortError()));
+        // Stands in for the open socket of a real request. AbortSignal.timeout
+        // does not keep Node alive on its own, so without this the process can
+        // run out of work before the 20 ms deadline fires and Node 22 cancels
+        // this test and every test after it in the file. It also turns "the
+        // deadline never fired" into a failure, not a hang.
+        const socket = setTimeout(() => reject(new Error("the deadline never aborted the request")), 5_000);
+        signal.addEventListener("abort", () => {
+          clearTimeout(socket);
+          reject(new Anthropic.APIUserAbortError());
+        });
       }),
   });
   await assert.rejects(
