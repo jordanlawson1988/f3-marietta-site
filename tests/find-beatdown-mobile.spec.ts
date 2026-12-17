@@ -11,7 +11,19 @@ import { test, expect, devices } from "@playwright/test";
  *      card (status chip + Directions link) was clipped behind
  *      body { overflow-x: hidden }. Now uses minmax(260px, 1fr) so
  *      cards fit cleanly even on the smallest current iPhone.
+ *
+ * The schedule lives in the database and changes (Saturdays were 6:00am at
+ * Marietta Square when this was written; that AO is now Germantown at
+ * 5:30am). So nothing here names an AO or a time: the specs read the times
+ * back out of the kicker and check them against the cards.
  */
+
+const TIME = String.raw`\d{1,2}:\d{2}[ap]m`;
+// buildKicker() output: "Weekdays kick off at 5:30am, Saturdays at 5:30am."
+// A day group with more than one start time prints a range, "6:00am–6:30am";
+// the capture is the earliest.
+const KICKER_WEEKDAYS = new RegExp(`Weekdays kick off at (${TIME})`);
+const KICKER_SATURDAYS = new RegExp(`Saturdays at (${TIME})`);
 
 const PHONES = ["iPhone SE", "iPhone 14"] as const;
 
@@ -29,13 +41,10 @@ for (const phoneName of PHONES) {
     // full text content of the section header area before the filter row.
     const headBlock = section.locator(":scope > div > :first-child");
     const kicker = (await headBlock.textContent()) ?? "";
-    // Used to claim Saturdays at 07:00 — that workout doesn't exist.
-    expect(kicker).not.toMatch(/07:00/);
-    expect(kicker).not.toMatch(/\b7am\b/i);
-    expect(kicker).not.toMatch(/\b7:00\s*am\b/i);
-    // References the real times.
-    expect(kicker).toMatch(/(05:30|5:30am|5:15am)/);
-    expect(kicker).toMatch(/(06:00|6:00am)/);
+    // Used to be hardcoded ("07:00 on Saturdays") and drifted from the data.
+    // The derived copy has this exact shape, in the cards' 12-hour format.
+    expect(kicker).toMatch(KICKER_WEEKDAYS);
+    expect(kicker).toMatch(KICKER_SATURDAYS);
     await ctx.close();
   });
 
@@ -82,20 +91,26 @@ for (const phoneName of PHONES) {
     await ctx.close();
   });
 
-  test(`Find Your Beatdown on ${phoneName}: Sat filter surfaces Marietta Square at 6:00am`, async ({
+  test(`Find Your Beatdown on ${phoneName}: Sat filter shows Saturday cards at the kicker's start time`, async ({
     browser,
   }) => {
     const ctx = await browser.newContext({ ...devices[phoneName] });
     const page = await ctx.newPage();
     await page.goto("/");
     const section = page.locator("section#workouts");
+    const kicker =
+      (await section.locator(":scope > div > :first-child").textContent()) ?? "";
+    const satStart = kicker.match(KICKER_SATURDAYS)?.[1];
+    expect(satStart, "kicker should name a Saturday start time").toBeTruthy();
+
     await section.scrollIntoViewIfNeeded();
     await page.click('section#workouts button:has-text("Sat")');
-    await page.waitForTimeout(300);
-    const marietta = section.locator('article:has-text("Marietta Square")');
-    await expect(marietta).toBeVisible();
-    // Real start_time is 06:00:00 → "6:00am" via AOCard.formatTime.
-    await expect(marietta).toContainText("6:00am");
+    const cards = section.locator("article");
+    await expect(cards.first()).toBeVisible();
+    // Only Saturday cards are left once the filter applies...
+    await expect(cards.filter({ hasNotText: "SAT" })).toHaveCount(0);
+    // ...and the time the kicker promises is on one of them.
+    await expect(cards.filter({ hasText: satStart! }).first()).toBeVisible();
     await ctx.close();
   });
 

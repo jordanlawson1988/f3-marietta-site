@@ -9,16 +9,10 @@ import { test, expect, devices } from "@playwright/test";
  *   4. Land on /workouts with the corresponding AOCard scrolled into view
  *      (the card has a matching id attribute).
  *
- * Note: the Marietta region only schedules a handful of AOs, so the
- * resolved slug at any given moment will be one of a small known set.
+ * Which AO the link names depends on the day the suite runs, and the AO
+ * list lives in the database. So no slug is hardcoded here: the first spec
+ * checks the shape of the href, the third that the anchor really exists.
  */
-
-const KNOWN_AO_SLUGS = [
-  "marietta-square",
-  "the-battlefield",
-  "the-last-stand",
-  "rocktown",
-];
 
 test.describe("Next Muster link in TopBar", () => {
   test("renders as a link to a real AO anchor on /workouts", async ({ page }) => {
@@ -29,11 +23,6 @@ test.describe("Next Muster link in TopBar", () => {
     expect(href, "href must point to /workouts#ao-…").toMatch(
       /^\/workouts#ao-[a-z0-9-]+$/,
     );
-    const slug = href!.replace(/^\/workouts#ao-/, "");
-    expect(
-      KNOWN_AO_SLUGS,
-      `slug ${slug} should be one of the known Marietta AOs`,
-    ).toContain(slug);
   });
 
   test("link text includes day + time + AO name", async ({ page }) => {
@@ -51,14 +40,21 @@ test.describe("Next Muster link in TopBar", () => {
     await page.goto("/");
     const link = page.getByRole("link", { name: /next muster:/i });
     const href = (await link.getAttribute("href"))!;
-    const slug = href.replace(/^\/workouts#ao-/, "");
+    const anchor = href.replace(/^\/workouts#/, "");
+    const day = ((await link.textContent()) ?? "").match(
+      /(MON|TUE|WED|THU|FRI|SAT|SUN)/,
+    )?.[1];
+    expect(day, "link text should carry a day code").toBeTruthy();
 
     // Navigate (click would require viewport scrolling for mobile; goto is
     // equivalent for verifying the destination renders correctly).
     await page.goto(href);
     await page.waitForLoadState("networkidle");
-    const targetCard = page.locator(`#ao-${slug}`);
-    await expect(targetCard, `#ao-${slug} should exist on /workouts`).toBeAttached();
+    // Exactly one card: an AO that meets twice a week has a card per day,
+    // and the link has to land on the day it names, not on the first one.
+    const targetCard = page.locator(`[id="${anchor}"]`);
+    await expect(targetCard, `#${anchor} should be one card on /workouts`).toHaveCount(1);
+    await expect(targetCard).toContainText(day!);
   });
 });
 
