@@ -295,7 +295,9 @@ test.describe('The Ledger', () => {
     await expect(page.getByRole('heading', { name: 'The Ledger', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Knowledge v37/ })).toBeVisible();
     await expect(page.getByText('Fresh', { exact: true })).toBeVisible();
-    await expect(page.getByRole('table')).toBeVisible();
+    // Two tables on this page (usage, then "Worth a try"), so a bare
+    // getByRole('table') is a strict-mode violation. Name the usage one.
+    await expect(page.getByRole('table').filter({ hasText: 'Used in' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Merkin', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: '9 of 26' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Exercise Usage · last 6 weeks/ })).toBeVisible();
