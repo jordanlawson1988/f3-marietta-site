@@ -2,23 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
-import { BEATDOWN_SYSTEM_INSTRUCTION } from '@/lib/beatdown/prompts/system';
 import { buildRegeneratePrompt } from '@/lib/beatdown/prompts/regenerate';
-import { stripCodeFences } from '@/lib/beatdown/parseResponse';
+import { DraftParseError, UnusableDraftError, readSection } from '@/lib/beatdown/draftGuard';
 import {
-  GEMINI_BILLING_LOG_TAG,
-  generateGeminiContent,
-  isBillingGeminiError,
-  isTransientGeminiError,
-  summarizeGeminiError,
-} from '@/lib/ai/gemini';
+  AI_CALL_BLOCKED_LOG_TAG,
+  ClaudeDeadlineError,
+  ClaudeStopError,
+  callClaude,
+  describeClaudeError,
+  isClaudeConfigured,
+} from '@/lib/claude';
+import {
+  BEATDOWN_MAX_RETRIES,
+  BEATDOWN_BUDGETS,
+  beatdownDeadlineMs,
+  buildRegenerateRequest,
+  regenerateFailure,
+} from '@/lib/beatdown/claudeRequests';
 import { LOCAL_BEATDOWN_MODEL, buildLocalSectionFallback } from '@/lib/beatdown/localFallback';
 import { AI_UNAVAILABLE_MESSAGE } from '@/types/beatdown';
-import type { BeatdownDraft, BeatdownInputs, BeatdownSections, RegenerateSectionResponse } from '@/types/beatdown';
+import type { BeatdownDraft, BeatdownInputs, RegenerateSectionResponse } from '@/types/beatdown';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-// gemini-3.1-pro-preview with thinking can exceed default function limits.
+// Must equal BEATDOWN_BUDGETS.regenerate.maxDurationS. The model call is
+// bounded by BEATDOWN_BUDGETS.regenerate.routeBudgetMs (50s; a section takes
+// about 6-7s) so a slow or stuck call still leaves time to answer.
 export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
@@ -42,7 +51,7 @@ export async function POST(request: NextRequest) {
 
   console.log(`[beatdown:regen:${requestId}] start ao=${body.inputs.ao_id ?? 'none'} section=${body.section}`);
 
-  if (!process.env.GOOGLE_AI_API_KEY) {
+  if (!isClaudeConfigured()) {
     return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
   }
 
@@ -65,32 +74,51 @@ export async function POST(request: NextRequest) {
       body.section
     );
 
-    const { response: resp, model } = await generateGeminiContent({
-      contents: prompt,
-      systemInstruction: BEATDOWN_SYSTEM_INSTRUCTION,
-      reasoning: 'low',
-      maxOutputTokens: 1536,
-      legacy: { temperature: 0.8, topP: 0.9, thinkingBudget: 256 },
-    }, {
-      logPrefix: `[beatdown:regen:${requestId}]`,
+    const deadlineMs = beatdownDeadlineMs('regenerate', t0);
+    if (deadlineMs === null) {
+      // Too little of the route budget left for a model call: take the busy path.
+      const left = BEATDOWN_BUDGETS.regenerate.routeBudgetMs - (Date.now() - t0);
+      console.warn(`[beatdown:regen:${requestId}] skipping model call: ${left}ms of the route budget left`);
+      throw new ClaudeDeadlineError(Math.max(0, left));
+    }
+
+    const result = await callClaude(buildRegenerateRequest(prompt, body.section), {
+      deadlineMs,
+      maxRetries: BEATDOWN_MAX_RETRIES,
     });
 
-    const text = resp.text || '';
-    const sectionData = JSON.parse(stripCodeFences(text)) as BeatdownSections[typeof body.section];
+    // Unparseable reply: DraftParseError (503). Placeholder content:
+    // UnusableDraftError (template section, like a busy model).
+    const sectionData = readSection(result.text, body.section);
     const generation_ms = Date.now() - t0;
-    console.log(`[beatdown:regen:${requestId}] ok ${generation_ms}ms model=${model}`);
-    return NextResponse.json({ section: body.section, data: sectionData, generation_ms, model });
+    console.log(
+      `[beatdown:regen:${requestId}] ok ${generation_ms}ms model=${result.model}` +
+        `${result.fallbackServed ? ' refusal_fallback=served' : ''}` +
+        ` cache_read=${result.usage.cache_read_input_tokens ?? 0}`
+    );
+    return NextResponse.json({ section: body.section, data: sectionData, generation_ms, model: result.model });
   } catch (err) {
-    if (isBillingGeminiError(err)) {
+    const failure = regenerateFailure(err);
+
+    if (failure === 'unavailable') {
       // A single section cannot be rebuilt honestly from a template, so say so.
-      console.error(`[beatdown:regen:${requestId}] ${GEMINI_BILLING_LOG_TAG}`, summarizeGeminiError(err));
+      if (err instanceof ClaudeStopError || err instanceof DraftParseError) {
+        console.warn(`[beatdown:regen:${requestId}] no usable section: ${err.message}`);
+      } else {
+        console.error(`[beatdown:regen:${requestId}] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
+      }
       return NextResponse.json(
         { error: 'ai_unavailable', message: AI_UNAVAILABLE_MESSAGE },
         { status: 503 }
       );
     }
-    console.error(`[beatdown:regen:${requestId}] error`, err);
-    if (isTransientGeminiError(err)) {
+
+    if (failure === 'busy') {
+      if (err instanceof UnusableDraftError) {
+        console.warn(`[beatdown:regen:${requestId}] no usable section: ${err.message}`);
+      } else {
+        console.error(`[beatdown:regen:${requestId}] error`, describeClaudeError(err));
+      }
       const generation_ms = Date.now() - t0;
       const data = buildLocalSectionFallback(body.inputs, body.section);
       console.warn(`[beatdown:regen:${requestId}] using local fallback ${generation_ms}ms`);
@@ -103,6 +131,8 @@ export async function POST(request: NextRequest) {
       };
       return NextResponse.json(payload);
     }
+
+    console.error(`[beatdown:regen:${requestId}] error`, err);
     return NextResponse.json({ error: 'generation_error' }, { status: 500 });
   }
 }

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { fixtureDraft } from './fixtures/beatdown';
+import { BEATDOWN_MODEL_LABEL } from '../src/lib/constants/aiModels';
 
 const INTEL = {
   ao_display_name: 'The Battlefield',
@@ -38,7 +39,7 @@ const GENERATED = {
   title: fixtureDraft.title,
   sections: fixtureDraft.sections,
   generation_ms: 1234,
-  model: 'gemini-3.1-pro-preview',
+  model: BEATDOWN_MODEL_LABEL,
   knowledge_version: 37,
   intel: INTEL,
 };
@@ -170,7 +171,7 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
     await expect(page.getByText('SSH')).toBeVisible();
     await expect(page.getByText('11s on the back hill').first()).toBeVisible();
-    await expect(page.getByText('gemini-3.1-pro-preview')).toBeVisible();
+    await expect(page.getByText(BEATDOWN_MODEL_LABEL)).toBeVisible();
     await expect(page.getByText('v37')).toBeVisible();
     await expect(page.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
   });

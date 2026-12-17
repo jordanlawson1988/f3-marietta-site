@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { USAGE_WINDOW_LABEL } from '@/types/beatdown';
+import { BEATDOWN_MODEL_LABEL } from '@/lib/constants/aiModels';
 
 interface Props {
   aoName: string | null;
@@ -12,10 +13,10 @@ interface Props {
 }
 
 /**
- * Replaces the spinner. gemini-3.1-pro-preview takes ~18s with thinking on,
- * which is a long time to stare at a rotating border. Each line here is a real
- * stage of buildBeatdownContext -> generateGeminiContent, so the wait doubles
- * as the evidence that the draft is grounded in the archive.
+ * Replaces the spinner. A drafting call with thinking on takes a while, which
+ * is a long time to stare at a rotating border. Each line here is a real
+ * stage of buildBeatdownContext -> callClaude, so the wait doubles as the
+ * evidence that the draft is grounded in the archive.
  *
  * The final stage has no timer: it holds until the parent unmounts this on the
  * API response, so the log can never claim to have finished ahead of the model.
@@ -26,7 +27,7 @@ export default function MusterLog({ aoName, readCount, focusLabel }: Props) {
     aoName ? `Reading the last ${readCount} backblasts at ${aoName}…` : 'Reading recent backblasts region-wide…',
     `Scoring the Exicon for ${focusLabel.toUpperCase()}…`,
     `Counting exercise usage over the ${USAGE_WINDOW_LABEL}…`,
-    'Drafting on gemini-3.1-pro-preview…',
+    `Drafting on ${BEATDOWN_MODEL_LABEL}…`,
   ];
 
   const [stage, setStage] = useState(0);

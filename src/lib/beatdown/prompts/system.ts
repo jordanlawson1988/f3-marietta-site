@@ -34,15 +34,16 @@ Be honest. If a choice is arbitrary rather than evidence-backed, use "region". D
 - Do NOT invent exercises that contradict our Exicon. Prefer Exicon entries.
 - The Thang format may borrow from a famous BD if Q chose one — adapt, don't copy verbatim.
 - COT contains talking points (Count-o-rama, Name-o-rama, BOM, optional prayer / honor) — no exercises.
+- Every field must carry real content, never a placeholder: the Thang's format_note explains the Thang's structure and timing, and COT has three to six talking points.
 
 # Schema
 {
   "title": "string — 2-5 word memorable name",
   "sections": {
     "header": { "title": "string", "ao_name": "string", "length_min": number (the requested length), "summary": "≤140 chars" },
+    "cot":   { "talking_points": ["string"], "notes": "string" },
     "warmup": { "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }] },
-    "thang": { "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }], "format_note": "string" },
-    "cot":   { "talking_points": ["string"], "notes": "string" }
+    "thang": { "format_note": "string", "items": [{ "exercise": "string", "reps": "string", "note": "string", "source": "string" }] }
   }
 }
 
