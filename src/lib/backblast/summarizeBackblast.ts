@@ -76,13 +76,14 @@ const MAX_PLAIN_Q = 30;
 function parseTitle(flat: string): string | null {
   const m = flat.match(/^\s*Backblast\s*(?:!|:|[-\u2013\u2014])\s*([^]*)$/i);
   if (!m) return null;
-  let rest = m[1];
+  // Emoji first: a leading `:santa:` must not lose its colon to the punctuation
+  // strip. The strip also crosses the newline of `Backblast://` + title below.
+  let rest = replaceEmojiShortcodes(m[1]).replace(LEADING_PUNCT, "");
   const nl = rest.indexOf("\n");
   if (nl >= 0) rest = rest.slice(0, nl);
   const label = rest.search(FIELD_LABEL);
   if (label >= 0) rest = rest.slice(0, label);
-  // Emoji first: a leading `:santa:` must not lose its colon to the punctuation strip.
-  const raw = replaceEmojiShortcodes(rest.replace(MARKERS_RE, "")).replace(LEADING_PUNCT, "").trim();
+  const raw = rest.replace(MARKERS_RE, "").replace(LEADING_PUNCT, "").trim();
   if (!raw || raw.length > MAX_TITLE) return null;
   return raw;
 }
@@ -122,10 +123,11 @@ function parsePaxCount(flat: string): number | null {
 
 /** True when the stored content opens with `Backblast <title>` and no separator: a sentence, not a title. */
 function isSentenceFragment(title: string, flats: string[]): boolean {
-  const needle = title.trim();
+  // Either side may hold `:code:` or the converted emoji, depending on when it was saved.
+  const needle = replaceEmojiShortcodes(title.trim());
   return flats.some((f) => {
     const m = /^\s*Backblast\s+([^]*)$/i.exec(f);
-    return !!m && m[1].startsWith(needle);
+    return !!m && replaceEmojiShortcodes(m[1]).startsWith(needle);
   });
 }
 
