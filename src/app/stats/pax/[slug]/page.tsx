@@ -101,7 +101,7 @@ export default async function StatsPaxPage({
 
   return (
     <section className="max-w-[1320px] mx-auto px-7 py-16">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow={<Crumbs items={crumbs} />}
         h2={stats.paxLabel}
         kicker={

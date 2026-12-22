@@ -107,7 +107,7 @@ export default async function AnalyticsFngsPage({
 
   return (
     <section className="max-w-[1320px] mx-auto px-7 py-16">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow={
           <Crumbs
             items={[
