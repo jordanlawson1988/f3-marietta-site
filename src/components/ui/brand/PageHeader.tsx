@@ -35,7 +35,7 @@ export function PageHeader({ eyebrow, title, kicker, variant = "bone", meter, ba
         />
       )}
       <div className="relative z-10 max-w-[1320px] mx-auto px-7 md:px-7 py-24 md:py-32">
-        {eyebrow && <EyebrowLabel variant={variant === "ink" ? "steel" : "steel"} withRule>{eyebrow}</EyebrowLabel>}
+        {eyebrow && <EyebrowLabel variant={variant === "ink" ? "steel-light" : "steel"} withRule>{eyebrow}</EyebrowLabel>}
         <h1 className="mt-6 font-display font-bold uppercase leading-[.86] text-[clamp(52px,8vw,128px)] tracking-[-.01em]">
           {title}
         </h1>

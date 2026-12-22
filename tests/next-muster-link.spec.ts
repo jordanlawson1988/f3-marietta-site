@@ -46,15 +46,18 @@ test.describe("Next Muster link in TopBar", () => {
     )?.[1];
     expect(day, "link text should carry a day code").toBeTruthy();
 
-    // Navigate (click would require viewport scrolling for mobile; goto is
-    // equivalent for verifying the destination renders correctly).
-    await page.goto(href);
+    // Click, not goto: client-side navigation would land on the page without
+    // marking the card as :target, and its highlight ring would never show.
+    await link.click();
+    await page.waitForURL(`**${href}`);
     await page.waitForLoadState("networkidle");
     // Exactly one card: an AO that meets twice a week has a card per day,
     // and the link has to land on the day it names, not on the first one.
     const targetCard = page.locator(`[id="${anchor}"]`);
     await expect(targetCard, `#${anchor} should be one card on /workouts`).toHaveCount(1);
     await expect(targetCard).toContainText(day!);
+    await expect(targetCard).toBeInViewport();
+    expect(await targetCard.evaluate((el) => el.matches(":target"))).toBe(true);
   });
 });
 
