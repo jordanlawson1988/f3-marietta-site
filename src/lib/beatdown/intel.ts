@@ -3,9 +3,8 @@ import type {
   BeatdownIntel,
   IntelConfidence,
   IntelSource,
-  LedgerEntry,
+  UsageSummary,
 } from '@/types/beatdown';
-import type { RecentExerciseStat } from '@/lib/beatdown/recentExercises';
 
 /**
  * Below this many backblasts on file, an AO has too little history to carry a
@@ -23,36 +22,28 @@ export interface ShapeIntelArgs {
   /** True when that row is past the staleness window and has been dropped. */
   knowledgeStale?: boolean;
   aoIntel: AoIntel | null;
-  recentExercises: RecentExerciseStat[];
+  /** Exercise usage over the last six weeks, from `computeUsage`. */
+  usage: UsageSummary;
   recent: IntelSource[];
 }
 
 /**
  * Turn the pieces `buildBeatdownContext` already gathers into the payload the
- * builder's intel rail renders. Pure — every input is passed in so this can be
- * unit-tested without a database.
+ * builder's intel rail renders. `sources` are the backblast excerpts that went
+ * into the prompt; `usage` is the separate six-week exercise view. Pure: every
+ * input is passed in so this can be unit-tested without a database.
  */
 export function shapeIntel(args: ShapeIntelArgs): BeatdownIntel {
-  const window = args.recent.length;
-
-  const ledger: LedgerEntry[] = args.recentExercises.map((stat) => ({
-    term: stat.term,
-    used: stat.count,
-    window,
-    last_used: stat.lastUsed,
-  }));
-
   return {
     ao_display_name: args.aoDisplayName,
     confidence: resolveConfidence(args),
-    window,
     on_file: args.onFile,
     knowledge_version: args.knowledge?.id ?? null,
     knowledge_generated_at: args.knowledge?.generated_at ?? null,
     source_event_count: args.knowledge?.source_event_count ?? null,
     knowledge_stale: Boolean(args.knowledge) && args.knowledgeStale === true,
     ao_intel: args.aoIntel,
-    ledger,
+    usage: args.usage,
     sources: args.recent,
   };
 }

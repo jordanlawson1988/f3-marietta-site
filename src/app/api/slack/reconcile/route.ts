@@ -7,16 +7,20 @@ import { reconcileEnabledChannels } from '@/lib/slack/reconcileChannels';
 
 // Vercel Cron configuration - runs at 2 AM EST daily
 export const dynamic = 'force-dynamic';
-// Reconcile also rebuilds beatdown knowledge (gemini-3.1-pro, high
-// thinking) when new backblasts landed — the knowledge call alone runs
-// ~45-50s, plus per-channel Slack history fetches before it.
-export const maxDuration = 120;
+// Reconcile also rebuilds beatdown knowledge (claude-opus-5-5, medium effort,
+// up to 500 backblasts in the prompt) when new backblasts landed, after the
+// per-channel Slack history fetches. That call is bounded by
+// KNOWLEDGE_JOB_BUDGET_MS (270s from the start of this request) and is skipped
+// when too little of it is left; 300 is the ceiling that budget assumes.
+export const maxDuration = 300;
 
 /**
  * GET /api/slack/reconcile
  * Called by Vercel Cron to reconcile f3_events from Slack
  */
 export async function GET(request: NextRequest) {
+    const startedAt = Date.now();
+
     // Verify cron secret
     const cronSecret = process.env.CRON_SECRET;
     if (!cronSecret) {
@@ -28,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const { processed, errors, channels } = await reconcileEnabledChannels();
+        const { processed, errors, channels, notInChannel } = await reconcileEnabledChannels();
 
         // Revalidate home + backblasts — reconciliation can insert many
         // historical rows so both surfaces may have drifted.
@@ -39,7 +43,7 @@ export async function GET(request: NextRequest) {
         if (process.env.SKIP_BD_KNOWLEDGE !== '1') {
           try {
             const { buildBeatdownKnowledge } = await import('@/lib/beatdown/buildKnowledge');
-            const knowledgeResult = await buildBeatdownKnowledge();
+            const knowledgeResult = await buildBeatdownKnowledge({ startedAt });
             console.log('[reconcile] bd-knowledge', knowledgeResult);
           } catch (knowledgeErr) {
             console.error('[reconcile] bd-knowledge build failed (non-fatal)', knowledgeErr);
@@ -51,6 +55,7 @@ export async function GET(request: NextRequest) {
             processed,
             errors,
             channels,
+            notInChannel,
         });
     } catch (error) {
         console.error('Reconciliation error:', error);

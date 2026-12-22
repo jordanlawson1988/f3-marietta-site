@@ -163,7 +163,7 @@ function determineEventKind(eventType: string, message: Record<string, unknown>)
 /**
  * Extract title from event payload or message
  */
-function extractTitle(
+export function extractTitle(
     eventPayload: Record<string, unknown>,
     message: Record<string, unknown>
 ): string | null {
@@ -177,11 +177,16 @@ function extractTitle(
     const text = (message.text as string) || '';
     const firstLine = stripLeadingMarkup(text.split('\n')[0] || '');
 
-    // Match "Backblast! Title" or "Preblast: Title" patterns
-    const match = firstLine.match(/^(?:backblast|preblast)[!:]?\s*(.+)?$/i);
+    // Match "Backblast! Title", "Preblast: Title" or "Backblast - Title". A separator
+    // is required: "Backblast is there, but..." is a sentence, not a title.
+    const match = firstLine.match(/^(?:backblast|preblast)\s*(?:!|:|[-\u2013\u2014])\s*(.+)?$/i);
     if (match && match[1]) {
-        const title = match[1].trim().replace(/[*_~`]+$/, '').trim();
-        return title || null;
+        const title = match[1]
+            .replace(/^[\s\-:/\u2013\u2014]+/, '')
+            .trim()
+            .replace(/[*_~`]+$/, '')
+            .trim();
+        return /[\p{L}\p{N}]/u.test(title) ? title : null;
     }
 
     return null;

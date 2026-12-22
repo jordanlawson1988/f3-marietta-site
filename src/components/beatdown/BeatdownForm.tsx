@@ -9,11 +9,13 @@ import {
   DEFAULT_LENGTH_MIN,
   MIN_LENGTH_MIN,
   MAX_LENGTH_MIN,
+  USAGE_WINDOW_LABEL,
   type BeatdownInputs,
   type BeatdownEquipment,
   type BeatdownFocus,
   type BeatdownTheme,
 } from '@/types/beatdown';
+import { BEATDOWN_MODEL_LABEL } from '@/lib/constants/aiModels';
 
 interface AoOption {
   id: string;
@@ -33,9 +35,7 @@ interface Props {
   /** AO lives in the parent so the intel rail and the brief stay in step. */
   aoId: string;
   onAoChange: (aoId: string) => void;
-  /** Repeat locks currently held, shown under the generate button. */
-  lockedCount: number;
-  onSubmit: (inputs: Omit<BeatdownInputs, 'released_terms'>) => void;
+  onSubmit: (inputs: BeatdownInputs) => void;
 }
 
 const Q_NOTES_MAX_LENGTH = 1000;
@@ -46,7 +46,6 @@ export default function BeatdownForm({
   disabled,
   aoId,
   onAoChange,
-  lockedCount,
   onSubmit,
 }: Props) {
   const [focus, setFocus] = useState<BeatdownFocus>('full');
@@ -255,7 +254,7 @@ export default function BeatdownForm({
         {!disabled && <span aria-hidden="true">→</span>}
       </button>
       <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[.16em] text-muted">
-        {lockedCount} repeat {lockedCount === 1 ? 'lock' : 'locks'} active · gemini-3.1-pro-preview
+        Informed by the {USAGE_WINDOW_LABEL} · {BEATDOWN_MODEL_LABEL}
       </p>
     </form>
   );

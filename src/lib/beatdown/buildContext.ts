@@ -1,10 +1,11 @@
+import { unstable_cache } from 'next/cache';
 import { getSql } from '@/lib/db';
 import { exiconEntries } from '@/../data/f3Glossary';
 import { filterExiconForFocus } from '@/lib/beatdown/exicon';
-import { extractRecentExercises, type RecentExerciseStat } from '@/lib/beatdown/recentExercises';
+import { computeUsageSafe, emptyUsage, lookbackStart, type UsageEvent } from '@/lib/beatdown/usage';
 import { loadFamousBeatdowns, findFamousBeatdown } from '@/lib/beatdown/loadFamousBeatdowns';
 import { getAoBeatdownContext } from '@/lib/beatdown/aoContext';
-import type { AoIntel, BeatdownInputs } from '@/types/beatdown';
+import type { AoIntel, BeatdownInputs, UsageSummary } from '@/types/beatdown';
 
 export interface KnowledgeRow {
   id: number;
@@ -35,8 +36,11 @@ export interface BeatdownContext {
   onFile: number;
   /** Per-AO analysis from the latest knowledge row, when an AO is selected. */
   aoIntel: AoIntel | null;
-  /** Exicon-term frequency across recentAtAo — the avoid-repeat signal. */
-  recentExercises: RecentExerciseStat[];
+  /**
+   * Exercise usage over the last USAGE_WINDOW_DAYS days (the AO's backblasts, or
+   * region-wide) plus the worth-a-try list. Informational: nothing is withheld.
+   */
+  usage: UsageSummary;
 }
 
 // Knowledge is rebuilt by the daily reconcile cron whenever new backblasts
@@ -59,10 +63,8 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     { id: number; content: string; per_ao_summary: unknown; generated_at: string; source_event_count: number }[]
   >;
 
-  // With no AO the region IS the scope, so read the region-wide window
-  // directly. Previously this only happened as a fallback when the knowledge
-  // row was missing, which meant the prompt's "Recently used across F3
-  // Marietta" avoid-list never populated in normal operation.
+  // With no AO the region IS the scope, so read the region-wide excerpt window
+  // directly rather than only as a fallback when the knowledge row is missing.
   const primaryRecentPromise = inputs.ao_display_name
     ? (sql`
         SELECT id, event_date, q_name, title, content_text
@@ -104,10 +106,15 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
           AND is_deleted = false
       ` as unknown as Promise<{ n: number }[]>);
 
-  const [knowledgeRows, primaryRecent, onFileRows] = await Promise.all([
+  // Usage is informational, so it loads on its own promise: a failure there
+  // degrades to an empty summary instead of rejecting the whole context build.
+  const usagePromise = loadUsage(inputs.ao_display_name);
+
+  const [knowledgeRows, primaryRecent, onFileRows, usage] = await Promise.all([
     knowledgePromise,
     primaryRecentPromise,
     onFilePromise,
+    usagePromise,
   ]);
 
   let knowledgeContent: string | null = null;
@@ -171,8 +178,6 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     }
   }
 
-  const recentExercises = extractRecentExercises(recentAtAo, exiconEntries, { max: 20 });
-
   return {
     knowledgeContent,
     knowledgeVersion,
@@ -181,8 +186,53 @@ export async function buildBeatdownContext(inputs: ContextInputs): Promise<Beatd
     recentAtAo,
     onFile: onFileRows[0]?.n ?? 0,
     aoIntel,
-    recentExercises,
+    usage,
   };
+}
+
+/** How long a computed usage summary is reused. Backblasts land a few times a week. */
+export const USAGE_CACHE_SECONDS = 600;
+
+/**
+ * One bounded read for the usage view: date, AO and text for the six-week window
+ * plus the dormant-favorites lookback, region-wide. AO scoping and the region
+ * fallback happen in memory, so a quiet AO costs no extra round trip.
+ * LIMIT is a backstop (about 150 backblasts fall in a typical seven-month span).
+ *
+ * Only the small computed summary is cached (the raw rows could exceed the
+ * cache item size limit). A thrown error is not cached by unstable_cache. The
+ * date is part of the key so the window rolls over at midnight UTC.
+ */
+const computeUsageCached = unstable_cache(
+  async (aoDisplayName: string, day: string) => {
+    const sql = getSql();
+    const events = (await sql`
+      SELECT event_date, ao_display_name, content_text
+      FROM f3_events
+      WHERE event_kind = 'backblast'
+        AND is_deleted = false
+        AND event_date >= ${lookbackStart(day)}
+      ORDER BY event_date DESC
+      LIMIT 1500
+    `) as unknown as UsageEvent[];
+    return computeUsageSafe({
+      events,
+      exicon: exiconEntries,
+      aoDisplayName: aoDisplayName || null,
+      today: day,
+    });
+  },
+  ['beatdown-usage-v1'],
+  { revalidate: USAGE_CACHE_SECONDS, tags: ['beatdown-usage'] },
+);
+
+async function loadUsage(aoDisplayName: string | null): Promise<UsageSummary> {
+  try {
+    return await computeUsageCached(aoDisplayName ?? '', new Date().toISOString().slice(0, 10));
+  } catch (err) {
+    console.error('[beatdown:usage] load failed, serving empty usage', err);
+    return emptyUsage(aoDisplayName);
+  }
 }
 
 /** Defensive parse of the jsonb per_ao_summary column for one AO. */
