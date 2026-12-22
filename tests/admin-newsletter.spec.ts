@@ -1,20 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { hasAdminCreds, loginAdmin } from './helpers/adminLogin';
 
-// Admin credentials — set ADMIN_EMAIL + ADMIN_PASSWORD in .env.local to run these tests.
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
-const hasAdminCreds = !!ADMIN_EMAIL && !!ADMIN_PASSWORD;
-
-async function loginAdmin(page: Page) {
-  await page.goto('/admin');
-  await page.waitForSelector('#admin-email', { timeout: 10_000 });
-  await page.locator('#admin-email').fill(ADMIN_EMAIL);
-  await page.locator('#admin-password').fill(ADMIN_PASSWORD);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(
-    page.locator('nav').getByRole('link', { name: 'Workouts' })
-  ).toBeVisible({ timeout: 15_000 });
-}
 
 type FakeNewsletter = {
   id: string;
@@ -89,8 +75,8 @@ test.describe('Admin Newsletter — List view', () => {
     await expect(page.getByRole('button', { name: /All \(2\)/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Drafts \(1\)/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Posted \(1\)/i })).toBeVisible();
-    await expect(page.getByText('Last Week Posted')).toBeVisible();
-    await expect(page.getByText('pioneer@f3marietta.com')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Last Week Posted' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'pioneer@f3marietta.com' })).toBeVisible();
   });
 });
 

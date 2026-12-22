@@ -262,7 +262,7 @@ export default function NewsletterDetailPage({
   if (loading) {
     return (
       <div className="p-6">
-        <SectionHead eyebrow="§ Admin · Newsletter" h2="Newsletter" align="left" />
+        <SectionHead as="h1" eyebrow="§ Admin · Newsletter" h2="Newsletter" align="left" />
         <div className="flex items-center justify-center py-20">
           <div className="text-muted">Loading…</div>
         </div>
@@ -273,7 +273,7 @@ export default function NewsletterDetailPage({
   if (loadError || !newsletter) {
     return (
       <div className="p-6">
-        <SectionHead eyebrow="§ Admin · Newsletter" h2="Newsletter" align="left" />
+        <SectionHead as="h1" eyebrow="§ Admin · Newsletter" h2="Newsletter" align="left" />
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <p className="font-display font-bold uppercase text-2xl tracking-wide text-muted">
             {loadError ?? 'Not found'}
@@ -302,7 +302,7 @@ export default function NewsletterDetailPage({
         </Link>
       </div>
 
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow="§ Admin · Newsletter"
         h2={readOnly ? 'Newsletter (posted)' : 'Newsletter Draft'}
         align="left"

@@ -1,5 +1,6 @@
 import { getSql } from '@/lib/db';
 import { normalizeSlackMessage, isBackblastPayload, isPreblastPayload } from '@/lib/slack/normalizeSlackMessage';
+import { upsertF3Event } from '@/lib/slack/upsertF3Event';
 import { extractSlackImageFiles, rehostSlackImageFiles, appendImageBlocks } from '@/lib/slack/slackImages';
 
 export interface ReconcileResult {
@@ -103,29 +104,7 @@ export async function reconcileChannel(
         console.error('[reconcile] photo rehost failed (non-fatal):', photoErr);
       }
 
-      // The parsed details fall back to the stored value: a re-read message that
-      // lost its metadata must not blank what the live event recorded.
-      await sql`
-        INSERT INTO f3_events (slack_channel_id, slack_message_ts, slack_permalink, ao_display_name, event_kind, title, event_date, event_time, location_text, q_slack_user_id, q_name, pax_count, content_text, content_html, content_json, raw_envelope_json, is_deleted)
-        VALUES (${normalized.slack_channel_id}, ${normalized.slack_message_ts}, ${normalized.slack_permalink || null}, ${channel.ao_display_name}, ${normalized.event_kind}, ${normalized.title || null}, ${normalized.event_date || null}, ${normalized.event_time || null}, ${normalized.location_text || null}, ${normalized.q_slack_user_id || null}, ${normalized.q_name || null}, ${normalized.pax_count || null}, ${normalized.content_text || null}, ${normalized.content_html || null}, ${JSON.stringify(normalized.content_json)}, ${JSON.stringify(normalized.raw_envelope_json)}, ${false})
-        ON CONFLICT (slack_channel_id, slack_message_ts) DO UPDATE SET
-          slack_permalink = EXCLUDED.slack_permalink,
-          ao_display_name = EXCLUDED.ao_display_name,
-          event_kind = EXCLUDED.event_kind,
-          title = COALESCE(EXCLUDED.title, f3_events.title),
-          event_date = COALESCE(EXCLUDED.event_date, f3_events.event_date),
-          event_time = COALESCE(EXCLUDED.event_time, f3_events.event_time),
-          location_text = COALESCE(EXCLUDED.location_text, f3_events.location_text),
-          q_slack_user_id = COALESCE(EXCLUDED.q_slack_user_id, f3_events.q_slack_user_id),
-          q_name = COALESCE(EXCLUDED.q_name, f3_events.q_name),
-          pax_count = COALESCE(EXCLUDED.pax_count, f3_events.pax_count),
-          content_text = EXCLUDED.content_text,
-          content_html = EXCLUDED.content_html,
-          content_json = EXCLUDED.content_json,
-          raw_envelope_json = EXCLUDED.raw_envelope_json,
-          is_deleted = EXCLUDED.is_deleted,
-          updated_at = now()
-      `;
+      await upsertF3Event(sql, normalized, channel.ao_display_name);
 
       processed++;
     } catch (err) {

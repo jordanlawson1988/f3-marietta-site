@@ -90,13 +90,18 @@ export async function normalizeSlackMessage(
         : null;
 
     // Extract PAX count (metadata first, then the "COUNT:"/"PAX:" line of text).
-    const pax_count = extractPaxCount(eventPayload, event_kind, messageText);
+    let pax_count = extractPaxCount(eventPayload, event_kind, messageText);
 
     // Render HTML content
     const userLookup = async (userId: string) => resolveSlackUserName(userId);
     const { html: content_html, text: content_text } = blocks.length > 0
         ? await renderSlackBlocksToHtml(blocks, userLookup)
         : { html: '', text: (message.text as string) || '' };
+
+    // Slackblast puts the COUNT line in the blocks, not in the message text.
+    if (pax_count === null && event_kind === 'backblast') {
+        pax_count = extractCountFromText(content_text || '');
+    }
 
     // Extract child arrays
     const attendees = extractAttendees(eventPayload, event_kind);

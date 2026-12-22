@@ -30,6 +30,11 @@ export async function joinSlackChannel(
   }
 }
 
+function slackErrorCode(err: unknown): string {
+  const code = (err as { data?: { error?: string } })?.data?.error;
+  return code ?? (err instanceof Error ? err.message : 'unknown error');
+}
+
 /** Backfill iff the channel is newly enabled (false→true) and the bot can see it. */
 export function shouldBackfill(prevEnabled: boolean, nextEnabled: boolean, botInChannel: boolean): boolean {
   return nextEnabled && !prevEnabled && botInChannel;
@@ -50,7 +55,18 @@ export async function resolveBotForChannel(
   const { slackChannelId, displayName, prevEnabled, nextEnabled } = args;
   if (!nextEnabled) return { inChannel: false, backfilled: 0, warning: null };
 
-  const outcome = await deps.join(slackChannelId);
+  let outcome: JoinOutcome;
+  try {
+    outcome = await deps.join(slackChannelId);
+  } catch (err) {
+    // The channel row is already saved: reporting an error here would send the
+    // admin back to a retry that fails with "already registered".
+    return {
+      inChannel: false,
+      backfilled: 0,
+      warning: `${displayName} is saved, but Slack didn't respond as expected (${slackErrorCode(err)}). Turn the channel off and on again later to connect the bot.`,
+    };
+  }
   if (outcome.status === 'cannot_join') {
     return {
       inChannel: false,
@@ -60,8 +76,16 @@ export async function resolveBotForChannel(
   }
 
   if (shouldBackfill(prevEnabled, nextEnabled, true)) {
-    const { processed } = await deps.reconcile({ slack_channel_id: slackChannelId, ao_display_name: displayName });
-    return { inChannel: true, backfilled: processed, warning: null };
+    try {
+      const { processed } = await deps.reconcile({ slack_channel_id: slackChannelId, ao_display_name: displayName });
+      return { inChannel: true, backfilled: processed, warning: null };
+    } catch (err) {
+      return {
+        inChannel: true,
+        backfilled: 0,
+        warning: `The bot joined ${displayName}, but loading its past posts failed (${slackErrorCode(err)}). Use Sync from Slack to try again.`,
+      };
+    }
   }
   return { inChannel: true, backfilled: 0, warning: null };
 }

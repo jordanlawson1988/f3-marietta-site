@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { parseFngLine } from "../src/lib/stats/parseFngLine";
+import { parseAttendance } from "../src/lib/stats/parseAttendance";
+
+const parseFngLine = (content: string) => parseAttendance(content).fngTokens;
 
 test("parses simple FNG: line with comma-separated nicknames", () => {
   const result = parseFngLine("FNG: Nessie, Bill Nye");
@@ -54,4 +56,29 @@ test("handles raw Slack ID without @ prefix", () => {
 test("filters single-character tokens", () => {
   const result = parseFngLine("FNG: A, Bill Nye");
   assert.deepEqual(Array.from(result), ["n:bill nye"]);
+});
+
+// Slackblast writes "FNGs: <count> <names>". These lines are from real backblasts.
+const names = (line: string) => [...parseFngLine(`COUNT: 9\n${line}\nWARMUP: x`)].sort();
+
+test("the Slackblast count is not part of the first name", () => {
+  assert.deepEqual(names("FNGs: 1 Moon Juke"), ["n:moon juke"]);
+  assert.deepEqual(names("FNGs: 2 Ness, Bill Nye"), ["n:bill nye", "n:ness"]);
+  assert.deepEqual(names("FNGs: 1 @FreightTrain"), ["n:freighttrain"]);
+  assert.deepEqual(names("FNGs: 1 E720"), ["n:e720"]);
+});
+test("a numeric F3 name after the count survives", () => {
+  assert.deepEqual(names("FNGs: 1 86"), ["n:86"]);
+});
+test("a count before a Slack id leaves only the id", () => {
+  assert.deepEqual(names("FNGs: 1 @U01ABC12345"), ["U01ABC12345"]);
+});
+test("aka joins the given name and the F3 name into one man, under the F3 name", () => {
+  assert.deepEqual(names("FNGs: 2 Carson, aka FriedChicken!"), ["n:friedchicken"]);
+});
+test("a greeting and curly quotes are not part of the name", () => {
+  assert.deepEqual(names("FNGs: 1 Welcome to \u2018Barkley\u2019"), ["n:barkley"]);
+});
+test("an unnamed FNG is not a person called 'another fng'", () => {
+  assert.deepEqual(names("FNGs: 3 Lance, Tripod, another FNG"), ["n:lance", "n:tripod"]);
 });

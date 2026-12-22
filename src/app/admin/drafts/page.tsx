@@ -32,7 +32,7 @@ export default function PendingDraftsPage() {
   if (loading) {
     return (
       <div className="p-6">
-        <SectionHead eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
+        <SectionHead as="h1" eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
         <div className="flex items-center justify-center py-20">
           <div className="text-muted">Loading drafts...</div>
         </div>
@@ -43,7 +43,7 @@ export default function PendingDraftsPage() {
   if (drafts.length === 0) {
     return (
       <div className="p-6">
-        <SectionHead eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
+        <SectionHead as="h1" eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
         <div className="flex items-center justify-center py-20">
           <p className="text-muted text-center">
             No pending drafts &mdash; check back after the next cron run
@@ -55,7 +55,7 @@ export default function PendingDraftsPage() {
 
   return (
     <div className="p-6">
-      <SectionHead eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
+      <SectionHead as="h1" eyebrow="§ Admin · Drafts" h2="Draft Manager" align="left" />
       <div className="max-w-3xl mx-auto space-y-6">
         {drafts.map((draft) => (
           <DraftCard key={draft.id} draft={draft} onUpdate={refreshDrafts} />

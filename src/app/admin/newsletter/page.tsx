@@ -108,7 +108,7 @@ export default function NewsletterListPage() {
   return (
     <div className="p-6 max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-        <SectionHead eyebrow="§ Admin · Newsletter" h2="Newsletter Manager" align="left" />
+        <SectionHead as="h1" eyebrow="§ Admin · Newsletter" h2="Newsletter Manager" align="left" />
         <ChamferButton
           variant="ink"
           size="md"

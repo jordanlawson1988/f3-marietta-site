@@ -82,3 +82,17 @@ test('resolveBotForChannel: cannot join → warning, no backfill', async () => {
   assert.match(r.warning ?? '', /Kenmo/);
   assert.match(r.warning ?? '', /invite/i);
 });
+
+const slackDown = async (): Promise<never> => { throw Object.assign(new Error('An API error occurred: account_inactive'), { data: { error: 'account_inactive' } }); };
+
+test('resolveBotForChannel: Slack failing on join → warning, since the channel is already saved', async () => {
+  const r = await resolveBotForChannel({ ...base, prevEnabled: false, nextEnabled: true }, { join: slackDown, reconcile: async () => ({ processed: 0 }) });
+  assert.equal(r.inChannel, false);
+  assert.match(r.warning ?? '', /saved.*account_inactive/i);
+});
+
+test('resolveBotForChannel: backfill failing after a good join → in channel, with a warning', async () => {
+  const r = await resolveBotForChannel({ ...base, prevEnabled: false, nextEnabled: true }, { join: joinIn, reconcile: slackDown });
+  assert.equal(r.inChannel, true);
+  assert.match(r.warning ?? '', /account_inactive/);
+});

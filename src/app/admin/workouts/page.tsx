@@ -164,7 +164,7 @@ export default function WorkoutsAdminPage() {
   return (
     <div className="p-6">
       {/* Page Header */}
-      <SectionHead eyebrow="§ Admin · Workouts" h2="Schedule Manager" align="left" />
+      <SectionHead as="h1" eyebrow="§ Admin · Workouts" h2="Schedule Manager" align="left" />
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">

@@ -4,6 +4,7 @@ import { getSql } from '@/lib/db';
 import { verifySlackSignature } from '@/lib/slack/slackVerify';
 import { normalizeSlackMessage } from '@/lib/slack/normalizeSlackMessage';
 import { triageSlackEvent } from '@/lib/slack/triageSlackEvent';
+import { upsertF3Event } from '@/lib/slack/upsertF3Event';
 import { extractSlackImageFiles, rehostSlackImageFiles, appendImageBlocks } from '@/lib/slack/slackImages';
 import type { NormalizedEvent } from '@/types/f3Event';
 
@@ -149,60 +150,12 @@ async function handleF3EventUpsert(
             console.error('[slack/events] photo rehost failed (non-fatal):', photoErr);
         }
 
-        // Prepare the f3_events record
-        const record = {
-            slack_channel_id: normalized.slack_channel_id,
-            slack_message_ts: normalized.slack_message_ts,
-            slack_permalink: normalized.slack_permalink || null,
-            ao_display_name: aoDisplayName,
-            event_kind: normalized.event_kind,
-            title: normalized.title || null,
-            event_date: normalized.event_date || null,
-            event_time: normalized.event_time || null,
-            location_text: normalized.location_text || null,
-            q_slack_user_id: normalized.q_slack_user_id || null,
-            q_name: normalized.q_name || null,
-            pax_count: normalized.pax_count || null,
-            content_text: normalized.content_text || null,
-            content_html: normalized.content_html || null,
-            content_json: normalized.content_json,
-            raw_envelope_json: normalized.raw_envelope_json,
-            last_slack_edit_ts: editTs || null,
-            is_deleted: false,
-        };
-
-        // Upsert to f3_events
-        const sql = getSql();
-        const rows = await sql`
-            INSERT INTO f3_events (slack_channel_id, slack_message_ts, slack_permalink, ao_display_name, event_kind, title, event_date, event_time, location_text, q_slack_user_id, q_name, pax_count, content_text, content_html, content_json, raw_envelope_json, last_slack_edit_ts, is_deleted)
-            VALUES (${record.slack_channel_id}, ${record.slack_message_ts}, ${record.slack_permalink}, ${record.ao_display_name}, ${record.event_kind}, ${record.title}, ${record.event_date}, ${record.event_time}, ${record.location_text}, ${record.q_slack_user_id}, ${record.q_name}, ${record.pax_count}, ${record.content_text}, ${record.content_html}, ${JSON.stringify(record.content_json)}, ${JSON.stringify(record.raw_envelope_json)}, ${record.last_slack_edit_ts}, ${record.is_deleted})
-            ON CONFLICT (slack_channel_id, slack_message_ts) DO UPDATE SET
-                slack_permalink = EXCLUDED.slack_permalink,
-                ao_display_name = EXCLUDED.ao_display_name,
-                event_kind = EXCLUDED.event_kind,
-                title = EXCLUDED.title,
-                event_date = EXCLUDED.event_date,
-                event_time = EXCLUDED.event_time,
-                location_text = EXCLUDED.location_text,
-                q_slack_user_id = EXCLUDED.q_slack_user_id,
-                q_name = EXCLUDED.q_name,
-                pax_count = EXCLUDED.pax_count,
-                content_text = EXCLUDED.content_text,
-                content_html = EXCLUDED.content_html,
-                content_json = EXCLUDED.content_json,
-                raw_envelope_json = EXCLUDED.raw_envelope_json,
-                last_slack_edit_ts = EXCLUDED.last_slack_edit_ts,
-                is_deleted = EXCLUDED.is_deleted,
-                updated_at = now()
-            RETURNING id
-        `;
-
-        if (rows.length === 0) {
+        const eventId = await upsertF3Event(getSql(), normalized, aoDisplayName, editTs);
+        if (!eventId) {
             console.error('Error upserting f3_event: no rows returned');
             return;
         }
 
-        const eventId = rows[0]?.id;
         console.log(`F3 Event upserted: ${eventId} (${normalized.event_kind})`);
 
         // Upsert child records

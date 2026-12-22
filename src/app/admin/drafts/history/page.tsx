@@ -102,7 +102,7 @@ export default function HistoryPage() {
 
   return (
     <div className="p-6">
-      <SectionHead eyebrow="§ Admin · Drafts" h2="Draft History" align="left" />
+      <SectionHead as="h1" eyebrow="§ Admin · Drafts" h2="Draft History" align="left" />
 
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         {/* Filter select — styled to match editorial palette */}
