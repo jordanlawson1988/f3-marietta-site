@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { CaptionGeneration } from '@/types/automation';
 import type { FallbackReason } from '@/types/beatdown';
-import { CLAUDE_AUTOMATION_MODEL, type ClaudeTask } from '@/lib/constants/aiModels';
+import { CLAUDE_TASKS, type ClaudeTask } from '@/lib/constants/aiModels';
 
 // ---------------------------------------------------------------------------
 // The one Anthropic client
@@ -30,56 +30,6 @@ function getAnthropic(): Anthropic {
 /** Routes check this before doing work they would have to throw away. */
 export function isClaudeConfigured(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY);
-}
-
-// ---------------------------------------------------------------------------
-// Automation (captions, newsletters): unchanged behavior
-// ---------------------------------------------------------------------------
-
-function cleanJsonResponse(text: string): string {
-  return text.replace(/^```json?\n?/, '').replace(/\n?```$/, '').trim();
-}
-
-export async function generateCaption(
-  systemPrompt: string,
-  userPrompt: string
-): Promise<CaptionGeneration> {
-  const message = await getAnthropic().messages.create({
-    model: CLAUDE_AUTOMATION_MODEL,
-    max_tokens: 1024,
-    system: systemPrompt,
-    messages: [{ role: 'user', content: userPrompt }],
-  });
-
-  const text = message.content[0].type === 'text' ? message.content[0].text : '';
-  const parsed = JSON.parse(cleanJsonResponse(text));
-
-  if (!parsed.caption || !Array.isArray(parsed.hashtags)) {
-    throw new Error('Claude returned unexpected JSON structure for caption');
-  }
-
-  return parsed as CaptionGeneration;
-}
-
-export async function generateNewsletter(
-  systemPrompt: string,
-  userPrompt: string
-): Promise<{ title: string; body_markdown: string; body_slack_mrkdwn: string }> {
-  const message = await getAnthropic().messages.create({
-    model: CLAUDE_AUTOMATION_MODEL,
-    max_tokens: 2048,
-    system: systemPrompt,
-    messages: [{ role: 'user', content: userPrompt }],
-  });
-
-  const text = message.content[0].type === 'text' ? message.content[0].text : '';
-  const parsed = JSON.parse(cleanJsonResponse(text));
-
-  if (!parsed.body_slack_mrkdwn) {
-    throw new Error('Claude returned unexpected JSON structure for newsletter');
-  }
-
-  return parsed;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,6 +162,68 @@ export function readClaudeText(message: ClaudeMessage): ClaudeResult {
 
   const fallbackServed = (message.usage.iterations ?? []).some((entry) => entry.type === 'fallback_message');
   return { text, model: message.model, fallbackServed, usage: message.usage };
+}
+
+// ---------------------------------------------------------------------------
+// Automation (captions, newsletters)
+// ---------------------------------------------------------------------------
+
+/** Bounds one caption or newsletter call, retries included. */
+const AUTOMATION_DEADLINE_MS = 120_000;
+const AUTOMATION_MAX_RETRIES = 2;
+const STRING = { type: 'string' } as const;
+
+function objectSchema(properties: Record<string, JsonSchema>): JsonSchema {
+  return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+const CAPTION_SCHEMA = objectSchema({
+  caption: STRING,
+  story_text: STRING,
+  hashtags: { type: 'array', items: STRING },
+  alt_text: STRING,
+});
+const NEWSLETTER_SCHEMA = objectSchema({ title: STRING, body_markdown: STRING, body_slack_mrkdwn: STRING });
+
+async function generateJson<T>(task: ClaudeTask, parts: ClaudeRequestParts, client?: ClaudeClient): Promise<T> {
+  const result = await callClaude(buildClaudeRequest(task, parts), {
+    deadlineMs: AUTOMATION_DEADLINE_MS,
+    maxRetries: AUTOMATION_MAX_RETRIES,
+    client,
+  });
+  return JSON.parse(result.text) as T;
+}
+
+export async function generateCaption(
+  systemPrompt: string,
+  userPrompt: string,
+  client?: ClaudeClient
+): Promise<CaptionGeneration> {
+  const parsed = await generateJson<CaptionGeneration>(
+    CLAUDE_TASKS.caption,
+    { system: systemPrompt, user: userPrompt, maxTokens: 4096, schema: CAPTION_SCHEMA },
+    client
+  );
+  if (!parsed.caption || !Array.isArray(parsed.hashtags)) {
+    throw new Error('Claude returned unexpected JSON structure for caption');
+  }
+  return parsed;
+}
+
+export async function generateNewsletter(
+  systemPrompt: string,
+  userPrompt: string,
+  client?: ClaudeClient
+): Promise<{ title: string; body_markdown: string; body_slack_mrkdwn: string }> {
+  const parsed = await generateJson<{ title: string; body_markdown: string; body_slack_mrkdwn: string }>(
+    CLAUDE_TASKS.newsletter,
+    { system: systemPrompt, user: userPrompt, maxTokens: 12_000, schema: NEWSLETTER_SCHEMA },
+    client
+  );
+  if (!parsed.body_slack_mrkdwn) {
+    throw new Error('Claude returned unexpected JSON structure for newsletter');
+  }
+  return parsed;
 }
 
 // ---------------------------------------------------------------------------

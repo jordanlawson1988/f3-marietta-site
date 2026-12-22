@@ -103,6 +103,8 @@ export async function reconcileChannel(
         console.error('[reconcile] photo rehost failed (non-fatal):', photoErr);
       }
 
+      // The parsed details fall back to the stored value: a re-read message that
+      // lost its metadata must not blank what the live event recorded.
       await sql`
         INSERT INTO f3_events (slack_channel_id, slack_message_ts, slack_permalink, ao_display_name, event_kind, title, event_date, event_time, location_text, q_slack_user_id, q_name, pax_count, content_text, content_html, content_json, raw_envelope_json, is_deleted)
         VALUES (${normalized.slack_channel_id}, ${normalized.slack_message_ts}, ${normalized.slack_permalink || null}, ${channel.ao_display_name}, ${normalized.event_kind}, ${normalized.title || null}, ${normalized.event_date || null}, ${normalized.event_time || null}, ${normalized.location_text || null}, ${normalized.q_slack_user_id || null}, ${normalized.q_name || null}, ${normalized.pax_count || null}, ${normalized.content_text || null}, ${normalized.content_html || null}, ${JSON.stringify(normalized.content_json)}, ${JSON.stringify(normalized.raw_envelope_json)}, ${false})
@@ -110,13 +112,13 @@ export async function reconcileChannel(
           slack_permalink = EXCLUDED.slack_permalink,
           ao_display_name = EXCLUDED.ao_display_name,
           event_kind = EXCLUDED.event_kind,
-          title = EXCLUDED.title,
-          event_date = EXCLUDED.event_date,
-          event_time = EXCLUDED.event_time,
-          location_text = EXCLUDED.location_text,
-          q_slack_user_id = EXCLUDED.q_slack_user_id,
-          q_name = EXCLUDED.q_name,
-          pax_count = EXCLUDED.pax_count,
+          title = COALESCE(EXCLUDED.title, f3_events.title),
+          event_date = COALESCE(EXCLUDED.event_date, f3_events.event_date),
+          event_time = COALESCE(EXCLUDED.event_time, f3_events.event_time),
+          location_text = COALESCE(EXCLUDED.location_text, f3_events.location_text),
+          q_slack_user_id = COALESCE(EXCLUDED.q_slack_user_id, f3_events.q_slack_user_id),
+          q_name = COALESCE(EXCLUDED.q_name, f3_events.q_name),
+          pax_count = COALESCE(EXCLUDED.pax_count, f3_events.pax_count),
           content_text = EXCLUDED.content_text,
           content_html = EXCLUDED.content_html,
           content_json = EXCLUDED.content_json,
@@ -135,11 +137,15 @@ export async function reconcileChannel(
   return { processed, errors, notInChannel: false };
 }
 
-/** Build the real Slack history fetcher (last-100 via conversations.history). */
-function makeHistoryFetcher(botToken: string): ChannelHistoryFetcher {
+/**
+ * Build the real Slack history fetcher (last-100 via conversations.history).
+ * Without include_all_metadata Slack returns an empty event_payload, and the
+ * Slackblast title, Q and PAX live there.
+ */
+export function makeHistoryFetcher(botToken: string): ChannelHistoryFetcher {
   return async (channelId) => {
     const response = await fetch(
-      `https://slack.com/api/conversations.history?channel=${channelId}&limit=100`,
+      `https://slack.com/api/conversations.history?channel=${channelId}&limit=100&include_all_metadata=true`,
       {
         headers: {
           Authorization: `Bearer ${botToken}`,

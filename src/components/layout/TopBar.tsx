@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { PulseDot } from "@/components/ui/brand/PulseDot";
 import { getNextMarietteMuster } from "@/lib/stats/getNextMarietteMuster";
 
@@ -9,7 +8,9 @@ export async function TopBar() {
   return (
     <div className="w-full bg-ink text-bone border-b border-ink-3">
       <div className="max-w-[1320px] mx-auto flex justify-between items-center gap-4 px-5 sm:px-7 py-2 font-mono text-[11px] tracking-[.08em] uppercase">
-        <Link
+        {/* A plain anchor, not next/link: client-side navigation does not update
+            :target, so the AO card would never get its highlight ring. */}
+        <a
           href={muster.href}
           aria-label={`Next muster: ${muster.combinedLabel} at ${muster.aoName}`}
           className="flex items-center min-w-0 hover:opacity-100 transition-opacity"
@@ -27,7 +28,7 @@ export async function TopBar() {
             <span className="text-bone">{aoLabelCompact}</span>
             <span aria-hidden="true" className="ml-1">→</span>
           </span>
-        </Link>
+        </a>
         <div className="hidden md:flex gap-5 opacity-70 shrink-0">
           <span>Marietta, GA</span>
           <span>Est. 2024 · Region 2025</span>

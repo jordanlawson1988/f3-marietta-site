@@ -135,3 +135,28 @@ test("PAX mention-count fallback needs a bounded segment of mentions only", () =
   assert.equal(count(html(`${m("A")} , ${m("B")} MARY : x`)), 2, "separators are fine");
   assert.equal(count("<p>COUNT : 7 PAX : a</p>"), 7);
 });
+
+test("a sentence stored as the title is rejected even when its emoji was converted in the content", () => {
+  const s = summarizeBackblast({
+    title: "later but that was fun!!! :facepunch::skin-tone-2:",
+    q_name: null, pax_count: null, content_html: null,
+    content_text: "Backblast later but that was fun!!! \u{1F44A}\u{1F3FB}",
+  });
+  assert.equal(s.title, null);
+});
+
+test("a title typed on the line below the Backblast header is used", () => {
+  const s = summarizeBackblast({
+    title: "//", q_name: null, pax_count: null, content_html: null,
+    content_text: "Backblast://\n\nRun/Jog - with a few strides\nPAX: @Tadpole\nWHAT: run 4.5 miles",
+  });
+  assert.equal(s.title, "Run/Jog - with a few strides");
+});
+
+test("an untitled header followed by a field line has no title", () => {
+  const s = summarizeBackblast({
+    title: null, q_name: null, pax_count: null, content_html: null,
+    content_text: "Backblast! \nDATE: 2026-06-23\nAO: The Battlefield",
+  });
+  assert.equal(s.title, null);
+});

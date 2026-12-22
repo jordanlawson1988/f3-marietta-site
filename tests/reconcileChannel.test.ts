@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import type { getSql } from '../src/lib/db';
 import type { NormalizedEvent } from '../src/types/f3Event';
-import { reconcileChannel } from '../src/lib/slack/reconcileChannels';
+import { makeHistoryFetcher, reconcileChannel } from '../src/lib/slack/reconcileChannels';
 
 type Sql = ReturnType<typeof getSql>;
 const channel = { slack_channel_id: 'C1', ao_display_name: 'Kenmo' };
@@ -73,4 +73,39 @@ test('reconcileChannel: hands Slack file attachments to normalize, so human-uplo
   });
   assert.equal(seen.length, 1);
   assert.deepEqual(JSON.parse(seen[0]).event.files, [{ id: 'F1', mimetype: 'application/pdf' }]);
+});
+
+test('history fetch asks Slack for message metadata, or title/Q/PAX come back empty', async () => {
+  const realFetch = globalThis.fetch;
+  let url = '';
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    url = String(input);
+    return new Response(JSON.stringify({ ok: true, messages: [] }));
+  }) as typeof fetch;
+  try {
+    await makeHistoryFetcher('xoxb-test')('C1');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const params = new URL(url).searchParams;
+  assert.equal(params.get('channel'), 'C1');
+  assert.equal(params.get('include_all_metadata'), 'true');
+});
+
+test('upsert keeps a stored detail when the re-read message no longer carries it', async () => {
+  let statement = '';
+  const sql = ((s: TemplateStringsArray) => {
+    statement = s.join('?').replace(/\s+/g, ' ');
+    return Promise.resolve([]);
+  }) as unknown as Sql;
+  await reconcileChannel(channel, {
+    sql,
+    fetchHistory: async () => ({ ok: true, messages: [{ ts: '100', metadata: { event_type: 'backblast' }, text: 'x' }] }),
+    normalize: fakeNormalize,
+  });
+  for (const col of ['title', 'event_date', 'event_time', 'location_text', 'q_slack_user_id', 'q_name', 'pax_count']) {
+    assert.ok(statement.includes(`${col} = COALESCE(EXCLUDED.${col}, f3_events.${col})`), `${col} can be blanked`);
+  }
+  // Content is the message itself: an edit must still replace it.
+  assert.ok(statement.includes('content_text = EXCLUDED.content_text'));
 });
