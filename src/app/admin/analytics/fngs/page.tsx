@@ -206,40 +206,42 @@ export default async function AnalyticsFngsPage({
         {finalEntries.length === 0 ? (
           <p className="font-mono text-xs text-muted">// no FNG callouts match</p>
         ) : (
-          <>
-            <div
-              role="row"
-              className="font-mono text-[11px] tracking-[.15em] uppercase text-muted border-b border-line-soft pb-1.5 mt-2 flex items-baseline gap-3"
-            >
-              <span className="w-24 shrink-0">date</span>
-              <span className="w-36 shrink-0">FNG</span>
-              <span className="flex-1">beatdown</span>
-              <span className="w-32 shrink-0">Q</span>
-              <span className="w-28 shrink-0">AO</span>
+          <div className="overflow-x-auto -mx-2 px-2">
+            <div className="min-w-[640px]">
+              <div
+                role="row"
+                className="font-mono text-[11px] tracking-[.15em] uppercase text-muted border-b border-line-soft pb-1.5 mt-2 flex items-baseline gap-3"
+              >
+                <span className="w-24 shrink-0">date</span>
+                <span className="w-36 shrink-0">FNG</span>
+                <span className="flex-1">beatdown</span>
+                <span className="w-32 shrink-0">Q</span>
+                <span className="w-28 shrink-0">AO</span>
+              </div>
+              <ul className="font-mono text-xs mt-2 space-y-0.5">
+                {finalEntries.map((e) => (
+                  <li key={e.fngKey}>
+                    <Link
+                      href={`/backblasts/${e.eventId}`}
+                      className="flex items-baseline gap-3 -mx-2 px-2 py-1.5 text-ink hover:bg-ink/10 transition-colors"
+                    >
+                      <span className="w-24 shrink-0 text-muted">{e.eventDate}</span>
+                      <span className="w-36 shrink-0 truncate">{e.fngLabel}</span>
+                      <span className="flex-1 truncate text-muted">
+                        {e.beatdownTitle ?? "—"}
+                      </span>
+                      <span className="w-32 shrink-0 truncate text-muted">
+                        {e.qName ?? "—"}
+                      </span>
+                      <span className="w-28 shrink-0 truncate text-muted">
+                        {e.aoName}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="font-mono text-xs mt-2 space-y-0.5">
-              {finalEntries.map((e) => (
-                <li key={e.fngKey}>
-                  <Link
-                    href={`/backblasts/${e.eventId}`}
-                    className="flex items-baseline gap-3 -mx-2 px-2 py-1.5 text-ink hover:bg-ink/10 transition-colors"
-                  >
-                    <span className="w-24 shrink-0 text-muted">{e.eventDate}</span>
-                    <span className="w-36 shrink-0 truncate">{e.fngLabel}</span>
-                    <span className="flex-1 truncate text-muted">
-                      {e.beatdownTitle ?? "—"}
-                    </span>
-                    <span className="w-32 shrink-0 truncate text-muted">
-                      {e.qName ?? "—"}
-                    </span>
-                    <span className="w-28 shrink-0 truncate text-muted">
-                      {e.aoName}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
+          </div>
         )}
       </ClipFrame>
     </section>

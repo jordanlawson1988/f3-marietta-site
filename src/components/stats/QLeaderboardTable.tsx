@@ -40,13 +40,13 @@ export function QLeaderboardTable({
               <Link
                 href={paxHref(q.qSlug)}
                 prefetch={false}
-                className="grid grid-cols-[24px_140px_1fr_120px_30px] items-center gap-3 hover:bg-black/[.04] focus-visible:bg-black/[.06] px-1 py-1 -mx-1 transition-colors"
+                className="grid grid-cols-[24px_minmax(0,1fr)_96px_30px] sm:grid-cols-[24px_140px_1fr_120px_30px] items-center gap-3 hover:bg-black/[.04] focus-visible:bg-black/[.06] px-1 py-1 -mx-1 transition-colors"
               >
                 <span className="text-muted text-right tabular-nums">{i + 1}</span>
                 <span className="truncate" title={q.qLabel}>
                   {q.qLabel}
                 </span>
-                <span className="block h-3 bg-amber-600" style={{ width: `${widthPct}%` }} aria-hidden />
+                <span className="hidden sm:block h-3 bg-amber-600" style={{ width: `${widthPct}%` }} aria-hidden />
                 <span className="text-muted truncate text-[10px]">
                   {q.aoCount} AO{q.aoCount === 1 ? "" : "s"}
                   {q.topAo ? ` · ${q.topAo}` : ""}
