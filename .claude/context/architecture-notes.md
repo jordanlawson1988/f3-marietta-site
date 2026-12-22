@@ -63,7 +63,7 @@
 | Database | Neon serverless Postgres (free tier) |
 | Auth | Better Auth (sessions in Neon, email/password) |
 | AI (Public) | OpenAI `gpt-4o-mini` (AI assistant) |
-| AI (Automation) | Anthropic Claude `claude-sonnet-4-20250514` (captions, newsletters) |
+| AI (Automation) | Anthropic Claude `claude-sonnet-5-6` (captions, newsletters) |
 | Slack | Events API webhook + Web API for user lookup |
 | Email | Resend (contact form) |
 | Media | Vercel Blob (draft images) |

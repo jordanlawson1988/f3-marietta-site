@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { isNavActive } from "@/lib/navActive";
 import { Menu, X, ChevronDown, Facebook, Instagram } from "lucide-react";
 import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { SOCIAL_LINKS } from "@/lib/socialLinks";
@@ -241,8 +242,7 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => isNavActive(pathname, href);
 
   return (
     <>

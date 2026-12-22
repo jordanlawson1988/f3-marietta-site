@@ -1,5 +1,6 @@
 import { getSql } from "@/lib/db";
 import { extractFirstImageUrl } from "@/lib/backblast/getBackblastsPaginated";
+import { toIsoDate } from "@/lib/beatdown/usage";
 
 export interface RecentBackblastPhoto {
   url: string;
@@ -26,14 +27,15 @@ export async function getRecentBackblastPhotos(limit = 6): Promise<string[]> {
 /**
  * Same source query as getRecentBackblastPhotos but preserves the event_date
  * so callers can stamp documentary date overlays on photo galleries.
- * eventDate is the original Slack-derived YYYY-MM-DD string (or null if
- * the event predates the date-extraction fallback).
+ * eventDate is a YYYY-MM-DD string (or null if the event predates the
+ * date-extraction fallback); the driver itself returns a Date object.
  */
 export async function getRecentBackblastPhotosWithMeta(
   limit = 6,
+  injectedSql?: ReturnType<typeof getSql>,
 ): Promise<RecentBackblastPhoto[]> {
   try {
-    const sql = getSql();
+    const sql = injectedSql ?? getSql();
     // Over-fetch since not every backblast has an attached photo. The
     // window-function dedupe matches getBackblastsPaginated — Slackblast
     // sometimes ends up with two rows for one workout when a Q hits
@@ -63,7 +65,7 @@ export async function getRecentBackblastPhotosWithMeta(
     for (const r of rows) {
       const row = r as {
         content_json: unknown;
-        event_date: string | null;
+        event_date: string | Date | null;
         ao_display_name: string | null;
       };
       const url = extractFirstImageUrl(row.content_json);
@@ -71,7 +73,7 @@ export async function getRecentBackblastPhotosWithMeta(
       seen.add(url);
       photos.push({
         url,
-        eventDate: row.event_date ?? null,
+        eventDate: toIsoDate(row.event_date),
         aoName: row.ao_display_name ?? null,
       });
       if (photos.length >= limit) break;

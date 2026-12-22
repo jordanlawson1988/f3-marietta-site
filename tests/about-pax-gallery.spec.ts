@@ -49,6 +49,9 @@ test.describe("About page — PAX photo galleries", () => {
     expect(count).toBeGreaterThanOrEqual(3);
     expect(count).toBeLessThanOrEqual(6);
 
+    // Dated workouts carry a MM.DD.YY stamp.
+    await expect(mosaic.getByText(/\d{2}\.\d{2}\.\d{2}/).first()).toBeAttached();
+
     // Every photo must have alt text (a11y).
     const images = mosaic.locator("img");
     const imageCount = await images.count();

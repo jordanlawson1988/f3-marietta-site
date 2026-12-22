@@ -1,3 +1,4 @@
+import { toIsoDate } from '@/lib/beatdown/usage';
 import type { F3Event } from '@/types/f3Event';
 
 export const INSTAGRAM_CAPTION_SYSTEM_PROMPT = `You are a content creator for F3 Marietta, a free men's workout group that meets outdoors rain or shine. Your job is to write Instagram captions and story text for backblast posts (post-workout recaps).
@@ -40,7 +41,7 @@ export function buildUserPrompt(event: F3Event): string {
     `AO (location): ${event.ao_display_name ?? 'Unknown'}`,
     `Q (leader): ${event.q_name ?? 'Unknown'}`,
     `PAX count: ${event.pax_count ?? 'Unknown'}`,
-    `Date: ${event.event_date ?? event.created_at?.split('T')[0] ?? 'Unknown'}`,
+    `Date: ${toIsoDate(event.event_date) ?? toIsoDate(event.created_at) ?? 'Unknown'}`,
   ];
 
   if (event.title) {
