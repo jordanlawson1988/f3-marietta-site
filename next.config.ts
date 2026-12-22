@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "files.slack.com",
       },
+      {
+        // Photos uploaded by hand in Slack, re-hosted by slackImages.ts.
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+      },
     ],
   },
   turbopack: {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import nextConfig from "../next.config";
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import {
@@ -103,4 +105,33 @@ test("rehostSlackImageFiles skips a non-image (HTML) response — the missing-fi
     },
   );
   assert.deepEqual(urls, []);
+});
+
+test("re-syncing a photo overwrites it: Blob rejects an existing path otherwise, and the photo would vanish", async () => {
+  const stored = new Set<string>();
+  const run = () => rehostSlackImageFiles(
+    [{ id: "F1", mimetype: "image/jpeg", url_private: "https://files.slack.com/F1" }],
+    {
+      fetchFn: (async () => new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "content-type": "image/jpeg" } })) as typeof fetch,
+      // Same rule as @vercel/blob's put().
+      putFn: async (path, _body, opts) => {
+        if (stored.has(path) && !opts.allowOverwrite) throw new Error("This blob already exists");
+        stored.add(path);
+        return { url: `https://blob.example/${path}` };
+      },
+      token: "t",
+    },
+  );
+  assert.deepEqual(await run(), await run());
+});
+
+test("every upload to a fixed Blob path allows overwriting", () => {
+  for (const f of ["src/lib/slack/slackImages.ts", "src/app/api/admin/drafts/[id]/approve/route.ts"]) {
+    assert.match(readFileSync(f, "utf8"), /allowOverwrite: true/, f);
+  }
+});
+
+test("next/image may load photos from Vercel Blob", () => {
+  const allowed = nextConfig.images?.remotePatterns ?? [];
+  assert.ok(allowed.some((p) => "hostname" in p && p.hostname === "*.public.blob.vercel-storage.com"));
 });

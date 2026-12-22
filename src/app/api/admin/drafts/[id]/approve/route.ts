@@ -43,6 +43,7 @@ export async function POST(
   const blob = await put(blobPath, image, {
     access: 'public',
     addRandomSuffix: false,
+    allowOverwrite: true, // re-approving a draft replaces its image
   });
 
   const publicUrl = blob.url;
