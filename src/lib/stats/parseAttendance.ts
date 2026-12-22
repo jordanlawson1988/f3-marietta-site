@@ -5,7 +5,7 @@ const SLACK_ID = /@?(U[A-Z0-9]{7,})/;
 const NUMERIC_ONLY = /^[\s*_]*\d+[\s*_]*(\(.*\))?[\s*_]*$/;
 
 const STOPWORDS = new Set([
-  "none", "n/a", "na", "-", "0", "zero", "pax", "fng", "fngs", "",
+  "none", "n/a", "na", "-", "0", "zero", "pax", "fng", "fngs", "another fng", "",
 ]);
 
 export type ParsedAttendance = {
@@ -20,7 +20,8 @@ export type ParsedAttendance = {
  * - PAX line: Slack IDs (@U...) and nicknames (comma-separated). Both kept
  *   in the same Set; Slack IDs as `U...`, nicknames as `n:<lowercase>`.
  * - COUNT line: integer headcount (handles "12 (incl. 2 FNG)" form).
- * - FNG line: same token format as PAX. "none" / numeric-only returns empty.
+ * - FNG line: same token format as PAX, after the count Slackblast puts first
+ *   ("FNGs: 2 Ness, Bill Nye"). "none" / numeric-only returns empty.
  *
  * Empty / missing lines produce empty Sets and null headcount.
  */
@@ -52,7 +53,7 @@ function parseRosterFromRemainder(remainder: string): Set<string> {
     const name = piece
       .trim()
       .replace(/^@/, "")
-      .replace(/^[*_.<>()\[\]"'`]+|[*_.<>()\[\]"'`]+$/g, "")
+      .replace(/^[*_.<>()\[\]"'`\u2018\u2019\u201c\u201d]+|[*_.!<>()\[\]"'`\u2018\u2019\u201c\u201d]+$/g, "")
       .trim()
       .toLowerCase();
     if (!name || STOPWORDS.has(name) || name.length < 2) continue;
@@ -74,7 +75,15 @@ function parseFngRoster(content: string): Set<string> {
   if (!match || !match[1]) return new Set();
   const remainder = match[1].trim();
   if (NUMERIC_ONLY.test(remainder)) return new Set();
-  return parseRosterFromRemainder(remainder);
+  return parseRosterFromRemainder(cleanFngNames(remainder));
+}
+
+/** Drop what surrounds the names on an FNG line: the leading count, greetings, "given name, aka". */
+function cleanFngNames(line: string): string {
+  return line
+    .replace(/^[\s*_]*\d{1,2}\s+(?=\S)/, "")
+    .replace(/^welcome(?:\s+to)?\s+/i, "")
+    .replace(/[^,]*,?\s*\baka\b[\s:.]*/gi, "");
 }
 
 /**

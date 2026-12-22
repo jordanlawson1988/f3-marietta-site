@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { PhotoWithFallback } from "@/components/ui/PhotoWithFallback";
 
 type Props = {
   src: string;
@@ -35,7 +35,7 @@ export function HeroPhotoBackdrop({ src, tone = "ink", priority = false, anchor 
 
   return (
     <>
-      <Image
+      <PhotoWithFallback
         src={src}
         alt=""
         aria-hidden="true"

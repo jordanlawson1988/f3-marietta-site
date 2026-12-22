@@ -27,7 +27,7 @@ export default async function AdminAliasesPage() {
   const rows = await loadAliases();
   return (
     <section className="max-w-[960px] mx-auto px-7 py-16">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow="§ Admin · Aliases"
         h2="PAX Alias Map"
         kicker={

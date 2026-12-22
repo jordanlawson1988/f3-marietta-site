@@ -1,20 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { hasAdminCreds, loginAdmin } from "./helpers/adminLogin";
 
-// Admin credentials — set ADMIN_EMAIL + ADMIN_PASSWORD in .env.local to run these tests.
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "";
-const hasAdminCreds = !!ADMIN_EMAIL && !!ADMIN_PASSWORD;
 
-async function loginAdmin(page: Page) {
-  await page.goto("/admin");
-  await page.waitForSelector("#admin-email", { timeout: 10_000 });
-  await page.locator("#admin-email").fill(ADMIN_EMAIL);
-  await page.locator("#admin-password").fill(ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(
-    page.locator("nav").getByRole("link", { name: "Workouts" })
-  ).toBeVisible({ timeout: 15_000 });
-}
+// Fixed dates, so the leaderboards have rows whatever today is.
+const WITH_DATA = "range=custom&from=2026-01-01&to=2026-08-20";
 
 test.describe("Admin BI Analytics", () => {
   test.beforeEach(async ({ page }) => {
@@ -50,7 +39,7 @@ test.describe("Admin BI Analytics", () => {
   });
 
   test("AO drill-down navigates correctly", async ({ page }) => {
-    await page.goto("/admin/analytics");
+    await page.goto(`/admin/analytics?${WITH_DATA}`);
     // AoLeaderboardTable wraps each row in <Link href={aoHref(slug)}>
     const firstAoLink = page
       .locator('a[href*="/admin/analytics/ao/"]')
@@ -62,7 +51,7 @@ test.describe("Admin BI Analytics", () => {
   });
 
   test("PAX drill-down navigates correctly", async ({ page }) => {
-    await page.goto("/admin/analytics");
+    await page.goto(`/admin/analytics?${WITH_DATA}`);
     // PaxLeaderboardTable wraps each row in <Link href={paxHref(key)}>
     const firstPaxLink = page
       .locator('a[href*="/admin/analytics/pax/"]')
@@ -75,14 +64,14 @@ test.describe("Admin BI Analytics", () => {
   });
 
   test("drill-down preserves time range", async ({ page }) => {
-    await page.goto("/admin/analytics?range=last-30");
+    await page.goto(`/admin/analytics?${WITH_DATA}`);
     const firstAoLink = page
       .locator('a[href*="/admin/analytics/ao/"]')
       .first();
     const href = await firstAoLink.getAttribute("href");
-    expect(href).toMatch(/range=last-30/);
+    expect(href).toMatch(/range=custom&from=2026-01-01/);
     await firstAoLink.click();
-    await expect(page).toHaveURL(/range=last-30/);
+    await expect(page).toHaveURL(/range=custom&from=2026-01-01/);
   });
 
   test("CSV export triggers download", async ({ page }) => {
@@ -128,7 +117,7 @@ test.describe("Admin BI Analytics", () => {
     await expect(page.getByText("// total posts")).toBeVisible();
     // The MetricCard value for total posts should be "0"
     // MonoTag renders "// total posts"; sibling <p> holds the numeric value.
-    const card = page.locator("text=// total posts").locator("..");
+    const card = page.getByText("// total posts").locator("..");
     await expect(card).toContainText("0");
   });
 });

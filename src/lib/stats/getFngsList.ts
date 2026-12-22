@@ -39,6 +39,30 @@ function titleCase(name: string): string {
   return name.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+type FngIdentity = { key: string; label: string; slackUserId: string | null };
+
+/**
+ * Token -> identity. A typed name borrows the spelling of the Slack user with
+ * the same name ("blacknmild" -> "BlacknMild") but not his id: two men can
+ * share a nickname, and the id is what tags someone in the recap.
+ */
+export function buildFngLabeler(
+  slackById: Map<string, string>,
+  aliasMap: Map<string, string>,
+): (token: string) => FngIdentity {
+  const spelling = new Map<string, string>();
+  for (const name of slackById.values()) spelling.set(name.toLowerCase(), name);
+  return (token) => {
+    if (/^U[A-Z0-9]{7,}$/.test(token)) {
+      const name = slackById.get(token) ?? aliasMap.get(token);
+      if (name) return { key: `n:${name.toLowerCase()}`, label: name, slackUserId: token };
+      return { key: token, label: token, slackUserId: token };
+    }
+    const lower = token.startsWith("n:") ? token.slice(2) : token;
+    return { key: `n:${lower}`, label: spelling.get(lower) ?? titleCase(lower), slackUserId: null };
+  };
+}
+
 export async function getFngsList(range: TimeRange): Promise<FngsList> {
   const sql = getSql();
   const from = range.from.toISOString().slice(0, 10);
@@ -81,16 +105,7 @@ export async function getFngsList(range: TimeRange): Promise<FngsList> {
     const name = u.display_name ?? u.real_name;
     if (name) slackById.set(u.slack_user_id, name);
   }
-
-  const resolve = (token: string): { key: string; label: string; slackUserId: string | null } => {
-    if (token.startsWith("U")) {
-      const name = slackById.get(token) ?? aliasMap.get(token);
-      if (name) return { key: `n:${name.toLowerCase()}`, label: name, slackUserId: token };
-      return { key: token, label: token, slackUserId: token };
-    }
-    const lower = token.startsWith("n:") ? token.slice(2) : token;
-    return { key: `n:${lower}`, label: titleCase(lower), slackUserId: null };
-  };
+  const resolve = buildFngLabeler(slackById, aliasMap);
 
   // Resolve the Q (beatdown leader) per event from the structured f3_event_qs
   // table — the q_name column is almost always null, so we join + resolve the

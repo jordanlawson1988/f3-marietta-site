@@ -147,7 +147,7 @@ export default function RegionsAdminPage() {
   return (
     <div className="p-6">
       {/* Page Header */}
-      <SectionHead eyebrow="§ Admin · Regions" h2="Region Manager" align="left" />
+      <SectionHead as="h1" eyebrow="§ Admin · Regions" h2="Region Manager" align="left" />
 
       {/* Toolbar */}
       <div className="flex items-center justify-end mb-4">

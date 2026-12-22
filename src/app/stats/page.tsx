@@ -115,7 +115,7 @@ export default async function StatsPage({
 
   return (
     <section className="max-w-[1320px] mx-auto px-7 py-16">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow={<MonoTag>// region BI</MonoTag>}
         h2="The pulse of F3 Marietta"
         kicker={

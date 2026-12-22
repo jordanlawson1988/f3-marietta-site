@@ -136,7 +136,7 @@ export default function AdminProfilePage() {
 
   return (
     <div className="p-6 max-w-[640px]">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow="§ Admin · Profile"
         h2="My Profile"
         kicker="Update your F3 name and public profile details."

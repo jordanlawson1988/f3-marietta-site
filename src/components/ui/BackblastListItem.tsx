@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { PhotoWithFallback } from "@/components/ui/PhotoWithFallback";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { StatusChip } from "@/components/ui/brand/StatusChip";
 import { BackblastSummaryLine } from "@/components/ui/BackblastSummaryLine";
@@ -30,7 +30,7 @@ export function BackblastListItem({ item, className = "", variant = "compact", s
         <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] items-stretch">
           {/* Photo rail */}
           <div className="relative bg-ink aspect-[4/3] md:aspect-auto md:h-full md:min-h-[220px] overflow-hidden">
-            <Image
+            <PhotoWithFallback
               src={photo}
               alt={item.image_url ? `Backblast photo — ${item.ao_display_name ?? "F3 Marietta"}` : ""}
               aria-hidden={item.image_url ? undefined : true}
@@ -63,7 +63,7 @@ export function BackblastListItem({ item, className = "", variant = "compact", s
       className={`group flex items-stretch gap-5 border-b border-line-soft p-5 transition-colors hover:bg-bone-2 ${className}`}
     >
       <div className="relative flex-shrink-0 w-[88px] h-[88px] overflow-hidden bg-ink">
-        <Image
+        <PhotoWithFallback
           src={photo}
           alt=""
           aria-hidden="true"

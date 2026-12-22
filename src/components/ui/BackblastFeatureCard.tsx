@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { PhotoWithFallback } from "@/components/ui/PhotoWithFallback";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { BackblastSummaryLine } from "@/components/ui/BackblastSummaryLine";
 import { getBackblastCardSummary } from "@/lib/backblast/backblastCardSummary";
@@ -19,7 +19,7 @@ export function BackblastFeatureCard({ item, className = "", schedule }: Props) 
       className={`relative block bg-ink text-bone overflow-hidden border border-ink-3 p-11 min-h-[520px] group ${className}`}
     >
       {/* Hero photo */}
-      <Image
+      <PhotoWithFallback
         src={photo}
         alt=""
         aria-hidden="true"

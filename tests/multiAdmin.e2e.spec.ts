@@ -95,7 +95,7 @@ test.describe.serial("multi-admin system", () => {
 
         // Team page: approve B
         await page.goto("/admin/team");
-        await expect(page.getByText("Team Members")).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Team Members" })).toBeVisible();
         const rowB = page.getByRole("row").filter({ hasText: EMAIL_B });
         await rowB.getByRole("button", { name: "Approve" }).click();
         await expect.poll(() => statusOf(EMAIL_B), { timeout: 15000 }).toBe("admin");
@@ -119,7 +119,7 @@ test.describe.serial("multi-admin system", () => {
         // Wait for the console to render (session established) before navigating.
         await expect(page.getByRole("link", { name: "Profile" })).toBeVisible({ timeout: 15000 });
         await page.getByRole("link", { name: "Profile" }).click();
-        await expect(page.getByText("My Profile")).toBeVisible({ timeout: 15000 });
+        await expect(page.getByRole("heading", { name: "My Profile" })).toBeVisible({ timeout: 15000 });
         await page.locator("#profile-f3name").fill("Clydesdale");
         await page.getByRole("button", { name: "Save Profile" }).click();
         await expect(page.getByText("Profile saved")).toBeVisible({ timeout: 15000 });

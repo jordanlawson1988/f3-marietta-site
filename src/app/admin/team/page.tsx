@@ -149,7 +149,7 @@ export default function AdminTeamPage() {
 
   return (
     <div className="p-6">
-      <SectionHead
+      <SectionHead as="h1"
         eyebrow="§ Admin · Team"
         h2="Team Members"
         kicker="Manage admin access for F3 Marietta ops members."

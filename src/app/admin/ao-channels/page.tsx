@@ -190,7 +190,7 @@ export default function AoChannelsAdminPage() {
   return (
     <div className="p-6">
       {/* Page Header */}
-      <SectionHead eyebrow="§ Admin · AO Channels" h2="AO Channel Manager" align="left" />
+      <SectionHead as="h1" eyebrow="§ Admin · AO Channels" h2="AO Channel Manager" align="left" />
 
       {/* Toolbar */}
       <div className="flex items-center justify-between mb-4">
