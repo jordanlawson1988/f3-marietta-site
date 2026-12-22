@@ -74,7 +74,7 @@ type FetchLike = typeof fetch;
 type PutLike = (
   path: string,
   body: Buffer,
-  opts: { access: "public"; addRandomSuffix?: boolean; contentType?: string },
+  opts: { access: "public"; addRandomSuffix?: boolean; allowOverwrite?: boolean; contentType?: string },
 ) => Promise<{ url: string }>;
 
 export interface RehostDeps {
@@ -119,6 +119,8 @@ export async function rehostSlackImageFiles(
       const blob = await putFn(`backblasts/${file.id}.${ext}`, buf, {
         access: "public",
         addRandomSuffix: false,
+        // Every sync re-uploads to the same path; Blob throws without this.
+        allowOverwrite: true,
         contentType: file.mimetype,
       });
       urls.push(blob.url);
