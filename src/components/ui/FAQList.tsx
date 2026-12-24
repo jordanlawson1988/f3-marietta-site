@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 export interface FAQEntry {
   slug: string;
@@ -41,6 +41,20 @@ export function FAQList({ entries }: { entries: FAQEntry[] }) {
 
   const toggle = (slug: string) =>
     setOpenSlug((prev) => (prev === slug ? null : slug));
+
+  // /faq#what-should-i-wear (from search results) opens that answer.
+  useEffect(() => {
+    const openFromHash = () => {
+      const slug = decodeURIComponent(window.location.hash.slice(1));
+      if (!slug || !entries.some((e) => e.slug === slug)) return;
+      setSearchQuery("");
+      setOpenSlug(slug);
+      requestAnimationFrame(() => document.getElementById(slug)?.scrollIntoView({ block: "start" }));
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [entries]);
 
   return (
     <div>
@@ -101,7 +115,8 @@ export function FAQList({ entries }: { entries: FAQEntry[] }) {
                 return (
                   <div
                     key={faq.slug}
-                    className="border-b border-line-soft"
+                    id={faq.slug}
+                    className="border-b border-line-soft scroll-mt-28"
                   >
                     <button
                       type="button"

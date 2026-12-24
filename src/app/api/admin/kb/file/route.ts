@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
-import { rebuildVectorIndex } from "@/lib/search/rebuildVectorIndex";
+import { KB_READ_ONLY_MESSAGE, isKbWritable, rebuildVectorIndex } from "@/lib/search/rebuildVectorIndex";
 import { validateAdminToken } from "@/lib/admin/auth";
 
 export async function GET(request: Request) {
@@ -76,6 +76,12 @@ function extractSection(content: string, header: string): string {
 export async function PUT(request: Request) {
     const authError = await validateAdminToken(request);
     if (authError) return authError;
+
+    // Vercel's file system is read-only: without this, every save on the
+    // live site failed with a bare 500.
+    if (!isKbWritable()) {
+        return NextResponse.json({ error: "read_only", message: KB_READ_ONLY_MESSAGE }, { status: 409 });
+    }
 
     try {
         const body = await request.json();

@@ -3,7 +3,11 @@ title: Is it a religious group?
 category: Culture
 tags:
   - Faith
-aliases: []
+aliases:
+  - Religion
+  - Christian
+  - Church
+  - Faith
 ---
 
 ### Question

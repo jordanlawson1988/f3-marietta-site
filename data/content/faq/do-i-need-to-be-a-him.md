@@ -3,7 +3,9 @@ title: Do I need to be a 'HIM'?
 category: Leadership
 tags:
   - FNG
-aliases: []
+aliases:
+  - Men only
+  - Who can join
 ---
 
 ### Question

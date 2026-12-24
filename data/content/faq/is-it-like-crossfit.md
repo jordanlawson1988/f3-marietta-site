@@ -3,7 +3,10 @@ title: Is it like CrossFit?
 category: Fitness
 tags:
   - FNG
-aliases: []
+aliases:
+  - CrossFit
+  - Bootcamp
+  - Gym
 ---
 
 ### Question

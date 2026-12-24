@@ -6,6 +6,10 @@ import {
   buildUserPrompt,
 } from '@/lib/prompts/instagram-caption';
 import type { F3Event } from '@/types/f3Event';
+import { MAX_DRAFTS_PER_RUN, selectEventsNeedingDrafts } from '@/lib/automation/draftEvents';
+
+// Up to MAX_DRAFTS_PER_RUN caption calls of several seconds each.
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -28,33 +32,10 @@ export async function GET(request: Request) {
 
   const runId = runRows[0].id;
 
-  // Get event IDs that already have drafts
-  let existingDraftRows;
+  // The newest backblasts without a draft, capped so one run fits the time limit.
+  let newEvents: F3Event[];
   try {
-    existingDraftRows = await sql`SELECT event_id FROM instagram_drafts`;
-  } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
-
-    await sql`UPDATE agent_runs SET status = 'failure', error_message = ${`Failed to query existing drafts: ${errorMessage}`}, completed_at = now() WHERE id = ${runId}`;
-
-    return NextResponse.json(
-      { error: 'Failed to query existing drafts', details: errorMessage },
-      { status: 500 }
-    );
-  }
-
-  const existingEventIds = (existingDraftRows ?? []).map(
-    (d) => d.event_id as string
-  );
-
-  // Query backblasts that don't have drafts yet
-  let events;
-  try {
-    if (existingEventIds.length > 0) {
-      events = await sql`SELECT * FROM f3_events WHERE event_kind = 'backblast' AND is_deleted = false AND id != ALL(${existingEventIds}) ORDER BY created_at DESC`;
-    } else {
-      events = await sql`SELECT * FROM f3_events WHERE event_kind = 'backblast' AND is_deleted = false ORDER BY created_at DESC`;
-    }
+    newEvents = await selectEventsNeedingDrafts(sql);
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
 
@@ -66,14 +47,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const newEvents = (events ?? []) as F3Event[];
 
   if (newEvents.length === 0) {
     await sql`UPDATE agent_runs SET status = 'success', details = ${JSON.stringify({ message: 'No new events to process' })}, completed_at = now() WHERE id = ${runId}`;
 
     return NextResponse.json({
       drafts_created: 0,
-      drafts_skipped: existingEventIds.length,
+      max_per_run: MAX_DRAFTS_PER_RUN,
       errors: [],
     });
   }
@@ -120,7 +100,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     drafts_created: draftsCreated,
-    drafts_skipped: existingEventIds.length,
+    max_per_run: MAX_DRAFTS_PER_RUN,
     errors,
   });
 }

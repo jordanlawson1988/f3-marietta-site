@@ -29,6 +29,13 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: ".",
   },
+  // Read with fs at request time (knowledge markdown, assistant persona), so
+  // they are named here rather than left to file tracing.
+  outputFileTracingIncludes: {
+    '/api/search': ['./data/**/*.md'],
+    '/api/search/answer': ['./data/**/*.md'],
+    '/api/assistant': ['./data/**/*.md'],
+  },
 };
 
 export default nextConfig;

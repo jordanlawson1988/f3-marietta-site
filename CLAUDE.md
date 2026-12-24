@@ -1,6 +1,8 @@
 # F3 Marietta
 
-Next.js 16, Neon (shared DB with f3-automation), Better Auth, Anthropic Claude via `@anthropic-ai/sdk` (`claude-opus-5-5`: Beatdown Builder drafts and the daily knowledge rebuild; `claude-haiku-5-5`: public AMA assistant; `claude-sonnet-4-20250514`: Instagram captions and newsletters), Vercel Blob, Buffer, Slack Web API. Model IDs and effort levels are declared once in `src/lib/constants/aiModels.ts`; the client and error handling live in `src/lib/claude.ts`.
+Next.js 16, Neon (shared DB with f3-automation), Better Auth, Anthropic Claude via `@anthropic-ai/sdk` (`claude-opus-5-5`: Beatdown Builder drafts and the daily knowledge rebuild; `claude-haiku-5-5`: public AMA assistant; `claude-sonnet-5-6`: home-page search answers, Instagram captions and newsletters), Vercel Blob, Buffer, Slack Web API. Model IDs and effort levels are declared once in `src/lib/constants/aiModels.ts`; the client and error handling live in `src/lib/claude.ts`.
+
+Knowledge search (`src/lib/search/`): one in-memory BM25 index over the glossary (`data/f3Glossary.ts`, regenerated from the F3 Nation Codex on every build by `src/lib/glossary/syncGlossary.ts`), the FAQ/gear/famous-beatdown markdown in `data/content`, the region docs and site pages, plus the live schedule and recent backblasts from Neon (Next data cache, revalidated by the admin workout routes and the Slack handler). The home-page search (`/api/search`, `/api/search/answer`) and the AMA widget both use it. There is no vector database. Retrieval regressions are caught by the golden questions in `tests/searchCorpus.test.ts`.
 
 ## Key Decisions
 

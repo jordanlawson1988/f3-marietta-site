@@ -6,15 +6,16 @@ export const KNOWLEDGE_SYSTEM_INSTRUCTION = `You are an F3 Marietta historian an
 Output format (JSON only, no prose, no code fences):
 {
   "content": "Markdown document — under 6000 chars — describing F3 Marietta's beatdown voice, common formats, signature exercises, seasonal/terrain patterns, and AO-specific quirks. Be dense and specific; this document is the region's programming brain.",
-  "per_ao_summary": {
-    "<AO Display Name>": {
+  "per_ao_summary": [
+    {
+      "ao": "<AO Display Name>",    // exactly as it appears in the archive headings, one entry per AO
       "top_exercises": ["..."],     // up to 15 — enduring signatures across the whole archive
       "common_formats": ["..."],    // up to 8 — e.g. Dora, 11s, EMOM, stations, ladders
       "voice_samples": ["..."],     // up to 3 short excerpts that capture the AO's tone
       "crowd_pleasers": ["..."],    // up to 5 — exercises/formats that clearly drew energy or mumblechatter
       "recent_trends": ["..."]      // up to 5 — patterns from roughly the most recent month (formats leaned on, themes, new arrivals)
     }
-  }
+  ]
 }
 
 Analysis directives:

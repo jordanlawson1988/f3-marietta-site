@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:unit": "tsx --test tests/*.test.ts",
-    "regenerate-glossary": "npx tsx scripts/regenerateGlossary.ts",
+    "regenerate-glossary": "npx tsx scripts/syncGlossary.ts",
     "sync-glossary": "npx tsx scripts/syncGlossary.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
