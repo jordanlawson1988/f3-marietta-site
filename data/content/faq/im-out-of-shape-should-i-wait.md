@@ -3,7 +3,11 @@ title: I'm out of shape - should I wait?
 category: Fitness
 tags:
   - FNG
-aliases: []
+aliases:
+  - Not fit
+  - Overweight
+  - Beginner
+  - Get in shape first
 ---
 
 ### Question

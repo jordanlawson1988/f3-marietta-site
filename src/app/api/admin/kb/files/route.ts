@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 import { validateAdminToken } from "@/lib/admin/auth";
+import { isKbWritable } from "@/lib/search/rebuildVectorIndex";
 
 export async function GET(request: Request) {
     const authError = await validateAdminToken(request);
@@ -66,5 +67,5 @@ export async function GET(request: Request) {
         }
     }
 
-    return NextResponse.json({ files, folders: folders.sort() });
+    return NextResponse.json({ files, folders: folders.sort(), writable: isKbWritable() });
 }

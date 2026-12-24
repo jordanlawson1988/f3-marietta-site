@@ -3,7 +3,10 @@ title: Is F3 a cult?
 category: Culture
 tags:
   - FNG
-aliases: []
+aliases:
+  - Weird
+  - Strange
+  - Is it legit
 ---
 
 ### Question

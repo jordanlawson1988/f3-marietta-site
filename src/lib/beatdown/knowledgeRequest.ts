@@ -25,18 +25,7 @@ const KNOWLEDGE_MAX_TOKENS = 32_000;
 
 const STRING_LIST = { type: 'array', items: { type: 'string' } } as const;
 
-const AO_INTEL_SCHEMA: JsonSchema = {
-  type: 'object',
-  properties: {
-    top_exercises: STRING_LIST,
-    common_formats: STRING_LIST,
-    voice_samples: STRING_LIST,
-    crowd_pleasers: STRING_LIST,
-    recent_trends: STRING_LIST,
-  },
-  required: ['top_exercises', 'common_formats', 'voice_samples', 'crowd_pleasers', 'recent_trends'],
-  additionalProperties: false,
-};
+const AO_INTEL_FIELDS = ['top_exercises', 'common_formats', 'voice_samples', 'crowd_pleasers', 'recent_trends'] as const;
 
 /** AOs with enough backblasts for a summary, in archive order. */
 export function qualifyingAos(grouped: Map<string, unknown[]>): string[] {
@@ -46,21 +35,29 @@ export function qualifyingAos(grouped: Map<string, unknown[]>): string[] {
 }
 
 /**
- * Structured outputs require additionalProperties: false on every object, so
- * an open "<AO name>: intel" map cannot be expressed. The AO names are known
- * from the input, so they become fixed, required keys: the reply keeps the
- * exact per_ao_summary shape the table and the builder already read.
+ * per_ao_summary goes over the wire as a list with one entry per AO, and
+ * parseKnowledgeResponse turns it back into the "<AO name>: intel" map the
+ * table and the builder read. Keying the AOs as fixed object properties
+ * repeated the intel block once per AO, and with six AOs the API refused the
+ * request (400 "The compiled grammar is too large", 2026-12-24). Here the block
+ * appears once and the AO names are an enum, so the grammar stays small.
  */
 export function knowledgeSchema(aoNames: string[]): JsonSchema {
+  // An empty enum is not a valid schema; with no qualifying AOs the prompt
+  // asks for an empty list, and any name the model still sends is kept.
+  const ao = aoNames.length > 0 ? { type: 'string', enum: aoNames } : { type: 'string' };
   return {
     type: 'object',
     properties: {
       content: { type: 'string' },
       per_ao_summary: {
-        type: 'object',
-        properties: Object.fromEntries(aoNames.map((ao) => [ao, AO_INTEL_SCHEMA])),
-        required: aoNames,
-        additionalProperties: false,
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { ao, ...Object.fromEntries(AO_INTEL_FIELDS.map((field) => [field, STRING_LIST])) },
+          required: ['ao', ...AO_INTEL_FIELDS],
+          additionalProperties: false,
+        },
       },
     },
     required: ['content', 'per_ao_summary'],
@@ -86,15 +83,26 @@ export interface KnowledgeDoc {
   per_ao_summary: Record<string, AoIntel>;
 }
 
-/** Second line of defense behind the schema. Throws on anything unusable. */
+/**
+ * Second line of defense behind the schema. Throws on anything unusable.
+ * Returns the stored contract: content plus a map keyed by AO display name.
+ */
 export function parseKnowledgeResponse(text: string): KnowledgeDoc {
-  const parsed = JSON.parse(text) as Partial<KnowledgeDoc> | null;
+  const parsed = JSON.parse(text) as { content?: unknown; per_ao_summary?: unknown } | null;
   if (!parsed || typeof parsed.content !== 'string' || parsed.content.trim() === '') {
     throw new Error('Knowledge response has no content');
   }
-  const summary = parsed.per_ao_summary;
-  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
-    throw new Error('Knowledge response per_ao_summary is not an object');
+  const list = parsed.per_ao_summary;
+  if (!Array.isArray(list)) {
+    throw new Error('Knowledge response per_ao_summary is not a list');
   }
-  return { content: parsed.content, per_ao_summary: summary };
+  const per_ao_summary: Record<string, AoIntel> = {};
+  for (const entry of list as Record<string, unknown>[]) {
+    if (!entry || typeof entry.ao !== 'string' || entry.ao.trim() === '') {
+      throw new Error('Knowledge response per_ao_summary entry has no ao');
+    }
+    const { ao, ...intel } = entry;
+    per_ao_summary[ao as string] = intel as unknown as AoIntel;
+  }
+  return { content: parsed.content, per_ao_summary };
 }

@@ -163,7 +163,8 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
         await page.waitForTimeout(500);
 
         // Click an example question button
-        const exampleButton = page.locator('button').filter({ hasText: /\?$/ }).first();
+        // The home page has its own example chips (#ask); these are the widget's.
+        const exampleButton = page.locator('button:not(#ask button)').filter({ hasText: /\?$/ }).first();
         const question = ((await exampleButton.textContent()) ?? '').trim();
         await exampleButton.click();
 

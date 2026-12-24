@@ -3,7 +3,10 @@ title: Is there a leader I can talk to?
 category: Leadership
 tags:
   - FNG
-aliases: []
+aliases:
+  - Contact
+  - Talk to someone
+  - Questions
 ---
 
 ### Question

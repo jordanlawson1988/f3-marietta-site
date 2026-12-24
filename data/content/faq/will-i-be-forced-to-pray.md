@@ -3,7 +3,10 @@ title: Will I be forced to pray?
 category: Culture
 tags:
   - Faith
-aliases: []
+aliases:
+  - Prayer
+  - Religion
+  - Faith
 ---
 
 ### Question

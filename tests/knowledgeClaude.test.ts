@@ -43,22 +43,39 @@ test("the prompt's omit rule still reads '< 3 backblasts' and comes from the sam
   assert.match(KNOWLEDGE_SYSTEM_INSTRUCTION, /If an AO has < 3 backblasts, omit it from per_ao_summary\./);
 });
 
-test("the knowledge schema keys per_ao_summary by AO and fits structured outputs", () => {
+/** What the model sends: one entry per AO. Stored and read as GOOD. */
+const WIRE = {
+  content: GOOD.content,
+  per_ao_summary: [
+    { ao: "The Battlefield", ...INTEL },
+    { ao: "Iron Mountain", ...INTEL },
+  ],
+};
+
+test("the knowledge schema lists one entry per AO and fits structured outputs", () => {
   const schema = knowledgeSchema(["The Battlefield", "Iron Mountain"]);
   assert.deepEqual(auditStructuredOutputSchema(schema), []);
-  assert.deepEqual(validate(schema, GOOD), []);
+  assert.deepEqual(validate(schema, WIRE), []);
 
-  const missingAo = { ...GOOD, per_ao_summary: { "The Battlefield": INTEL } };
-  assert.notDeepEqual(validate(schema, missingAo), []);
+  const unknownAo = { ...WIRE, per_ao_summary: [{ ao: "The Pit", ...INTEL }] };
+  assert.notDeepEqual(validate(schema, unknownAo), []);
 
-  const missingField = { ...GOOD, per_ao_summary: { ...GOOD.per_ao_summary, "Iron Mountain": { ...INTEL, recent_trends: undefined } } };
+  const missingField = { ...WIRE, per_ao_summary: [{ ao: "Iron Mountain", ...INTEL, recent_trends: undefined }] };
   assert.notDeepEqual(validate(schema, JSON.parse(JSON.stringify(missingField))), []);
 });
 
-test("with no qualifying AOs the summary is an empty closed object", () => {
+test("the schema does not grow a block per AO (the API rejected that grammar as too large)", () => {
+  // 2026-12-24: six AOs keyed as fixed properties got 400 "The compiled
+  // grammar is too large". The intel block must appear once, whatever the count.
+  const aos = Array.from({ length: 12 }, (_, i) => `AO ${i}`);
+  const text = JSON.stringify(knowledgeSchema(aos));
+  assert.equal(text.split('"top_exercises":{').length - 1, 1);
+});
+
+test("with no qualifying AOs the summary is an empty list", () => {
   const schema = knowledgeSchema([]);
   assert.deepEqual(auditStructuredOutputSchema(schema), []);
-  assert.deepEqual(validate(schema, { content: "x", per_ao_summary: {} }), []);
+  assert.deepEqual(validate(schema, { content: "x", per_ao_summary: [] }), []);
 });
 
 test("the knowledge request is claude-opus-5-5 at medium effort with the schema and no sampling params", () => {
@@ -82,12 +99,19 @@ test("the knowledge request carries the system prompt as-is and is not cached (d
   assert.doesNotMatch(JSON.stringify(req), /cache_control/);
 });
 
-test("parseKnowledgeResponse keeps the stored contract: content plus a per-AO map", () => {
-  assert.deepEqual(parseKnowledgeResponse(JSON.stringify(GOOD)), GOOD);
-  assert.throws(() => parseKnowledgeResponse('{"per_ao_summary":{}}'), /content/);
-  assert.throws(() => parseKnowledgeResponse('{"content":"","per_ao_summary":{}}'), /content/);
-  assert.throws(() => parseKnowledgeResponse('{"content":"x","per_ao_summary":[]}'), /per_ao_summary/);
+test("parseKnowledgeResponse turns the model's list back into the stored per-AO map", () => {
+  assert.deepEqual(parseKnowledgeResponse(JSON.stringify(WIRE)), GOOD);
+  assert.deepEqual(parseKnowledgeResponse('{"content":"x","per_ao_summary":[]}'), { content: "x", per_ao_summary: {} });
+  assert.throws(() => parseKnowledgeResponse('{"per_ao_summary":[]}'), /content/);
+  assert.throws(() => parseKnowledgeResponse('{"content":"","per_ao_summary":[]}'), /content/);
+  assert.throws(() => parseKnowledgeResponse('{"content":"x","per_ao_summary":{}}'), /per_ao_summary/);
+  assert.throws(() => parseKnowledgeResponse('{"content":"x","per_ao_summary":[{"top_exercises":[]}]}'), /per_ao_summary/);
   assert.throws(() => parseKnowledgeResponse('{"content": "cut'));
+});
+
+test("the stored map never carries the ao key inside an AO's intel", () => {
+  const parsed = parseKnowledgeResponse(JSON.stringify(WIRE));
+  assert.equal("ao" in parsed.per_ao_summary["The Battlefield"], false);
 });
 
 test("the job budget fits the 300s maxDuration of both callers with time to spare", () => {
