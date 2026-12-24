@@ -18,6 +18,21 @@ const DAY_CODES: Record<number, string> = {
   7: "SUN",
 };
 
+const DAY_NAMES: Record<number, string> = {
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
+  6: "Saturday",
+  7: "Sunday",
+};
+
+/** 6 -> "Saturday". */
+export function dayName(dayOfWeek: number): string {
+  return DAY_NAMES[dayOfWeek] ?? "Monday";
+}
+
 /** 4 -> "THU". */
 export function dayCode(dayOfWeek: number): string {
   return DAY_CODES[dayOfWeek] ?? "MON";

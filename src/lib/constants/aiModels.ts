@@ -31,6 +31,8 @@ export interface ClaudeTask {
  * - The knowledge rebuild is a daily background analysis, also `medium`.
  * - The assistant answers short questions, so it stays at `low`.
  * - Captions and newsletters are drafts Jordan approves before they post.
+ * - Site search (the home-page question box) is public and someone is
+ *   waiting: Sonnet at `low` answers from a handful of retrieved results.
  */
 export const CLAUDE_TASKS = {
   beatdownGenerate: { model: CLAUDE_OPUS_MODEL, effort: 'medium', refusalFallback: true },
@@ -39,6 +41,7 @@ export const CLAUDE_TASKS = {
   assistant: { model: CLAUDE_HAIKU_MODEL, effort: 'low', refusalFallback: false },
   caption: { model: CLAUDE_SONNET_MODEL, effort: 'low', refusalFallback: false },
   newsletter: { model: CLAUDE_SONNET_MODEL, effort: 'medium', refusalFallback: false },
+  siteSearch: { model: CLAUDE_SONNET_MODEL, effort: 'low', refusalFallback: false },
 } as const satisfies Record<string, ClaudeTask>;
 
 /** The model the Beatdown Builder UI names before a draft exists. */

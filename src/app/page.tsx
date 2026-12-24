@@ -1,4 +1,5 @@
 import { HomeHero } from "@/components/home/HomeHero";
+import { AskSection } from "@/components/home/AskSection";
 import { ThreeFsSection } from "@/components/home/ThreeFsSection";
 import { CreedPrinciplesSection } from "@/components/home/CreedPrinciplesSection";
 import { WorkoutsPreviewSection } from "@/components/home/WorkoutsPreviewSection";
@@ -29,6 +30,7 @@ export default async function Home() {
   return (
     <>
       <HomeHero weeklyPax={weeklyPax} photo={heroPhoto} />
+      <AskSection />
       <MarqueeRibbon />
       <ThreeFsSection />
       <CreedPrinciplesSection />

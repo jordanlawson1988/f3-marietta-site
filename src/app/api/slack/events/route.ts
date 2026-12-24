@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { SEARCH_BACKBLASTS_TAG } from '@/lib/search/liveCorpus';
 import { getSql } from '@/lib/db';
 import { verifySlackSignature } from '@/lib/slack/slackVerify';
 import { normalizeSlackMessage } from '@/lib/slack/normalizeSlackMessage';
@@ -170,6 +171,8 @@ async function handleF3EventUpsert(
         revalidatePath('/');
         revalidatePath('/backblasts');
         revalidatePath('/about');
+        // The knowledge search indexes recent backblasts.
+        revalidateTag(SEARCH_BACKBLASTS_TAG, 'max');
         if (eventId) {
             revalidatePath(`/backblasts/${eventId}`);
         }
@@ -249,5 +252,6 @@ async function handleMessageDeleted(channelId: string, messageTs: string) {
     revalidatePath('/');
     revalidatePath('/backblasts');
     revalidatePath('/about');
+    revalidateTag(SEARCH_BACKBLASTS_TAG, 'max');
 }
 

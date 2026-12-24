@@ -10,7 +10,8 @@
 | About Page | Complete | Region story, mission, community info |
 | Workouts Schedule | Complete | Dynamic from DB, region filtering, day-of-week highlighting |
 | Backblasts | Complete | Slack ingestion, list with pagination, detail view |
-| AI Assistant (AMA) | Complete | Floating widget, glossary lookup, OpenAI fallback, rate limited |
+| AI Assistant (AMA) | Complete | Floating widget, glossary lookup, Claude Haiku 5.5 grounded in the shared knowledge search, rate limited |
+| Home-page AI search | Complete (2026-12-24) | "Ask F3 Marietta" under the hero: knowledge-base results (/api/search) plus a Claude Sonnet 5.6 answer (/api/search/answer) labeled knowledge / general / off-topic |
 | Glossary (Lexicon/Exicon) | Complete | 353K CSV, searchable, linked from assistant |
 | Contact Page | Complete | Contact form via Resend |
 | New Here / FNG / What to Expect | Complete | Onboarding pages for new PAX |
@@ -18,7 +19,7 @@
 | Admin Dashboard | Complete | Authenticated layout, sidebar nav, login screen |
 | Admin Workout Manager | Complete | CRUD for workout schedule, region management, calendar grid |
 | Admin Region Manager | Complete | CRUD for regions, sort order, primary/active flags |
-| Admin Knowledge Base | Complete | File management for AI assistant knowledge docs |
+| Admin Knowledge Base | Complete (local editing) | File management for knowledge docs. Saves work in local development; the live site is read-only (Vercel) and says so, edits ship with a deploy |
 | Instagram Automation | Complete | AI-generated captions from backblasts, approve/reject/edit flow |
 | Newsletter Automation | Complete | AI-generated weekly newsletters, Slack publishing |
 | Slack Integration | Complete | Event ingestion, user sync, daily reconciliation |
@@ -60,7 +61,9 @@
 
 ### API Routes (23)
 - `/api/auth/[...all]` — Better Auth catch-all handler
-- `/api/assistant` — AI assistant (OpenAI + glossary)
+- `/api/assistant` — AI assistant (Claude Haiku + knowledge search)
+- `/api/search` — knowledge search results (GET ?q=)
+- `/api/search/answer` — AI answer for the home-page search (POST)
 - `/api/contact` — Contact form submission
 - `/api/slack/events` — Slack event webhook (backblast/preblast ingestion)
 - `/api/slack/reconcile` — Daily Slack data reconciliation (cron)
@@ -104,7 +107,7 @@
 ### AI Assistant Flow
 1. User types question in floating widget
 2. Direct glossary match check (Lexicon/Exicon) — instant response if found
-3. Otherwise: knowledge base context retrieval + OpenAI `gpt-4o-mini` call
+3. Otherwise: knowledge search (src/lib/search) for context + Claude Haiku 5.5 call
 4. Response includes related glossary entries and page links
 
 ## Potential Future Work
