@@ -26,17 +26,17 @@ keywords:
 The F3 term for a standard-form push-up.
 
 ### How it's done
-1.Get down on the ground in a plank position
-2.Lower the body all the way to the ground
-3.Push up all the way with your arms
+1. Get down on the ground in a plank position.
+2. Lower your body until your chest is just off the ground.
+3. Push back up until your arms are straight.
 
 ### Variations
--Modified Merkin
+- Modified Merkin (knees down)
 
 ### Notes
-TBD
+Counted in cadence by the Q. Scale it by dropping to your knees.
 
 ### Related terms
--Push Up
--Merican
--Plank Ups
+- Push Up
+- Merican
+- Plank Ups

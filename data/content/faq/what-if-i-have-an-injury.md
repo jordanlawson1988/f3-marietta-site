@@ -5,6 +5,12 @@ tags:
   - FNG
 aliases:
   - Safety
+  - Hurt
+  - Pain
+  - Bad knee
+  - Bad back
+  - Physical limitation
+  - Recovering
 ---
 
 ### Question

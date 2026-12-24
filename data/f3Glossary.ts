@@ -11,6 +11,9 @@ export interface GlossaryEntry {
     keywords?: string[];
 }
 
+/** sha256 of the Codex CSVs this file was built from (the weekly cron compares it). */
+export const CODEX_SOURCE_SHA256 = "91d23dfd523a10fd155e749b648ef74312b9935237e2004068049a2de273bf4e";
+
 export const lexiconEntries: GlossaryEntry[] = [
   {
     "id": "1kw",
@@ -8700,7 +8703,7 @@ export const exiconEntries: GlossaryEntry[] = [
     "id": "merkin",
     "term": "Merkin",
     "shortDescription": "The F3 term for a standard-form push-up.",
-    "longDescription": "1.Get down on the ground in a plank position\n2.Lower the body all the way to the ground\n3.Push up all the way with your arms TBD",
+    "longDescription": "1. Get down on the ground in a plank position.\n2. Lower your body until your chest is just off the ground.\n3. Push back up until your arms are straight. Counted in cadence by the Q. Scale it by dropping to your knees.",
     "category": "Exercise",
     "keywords": [
       "push up",

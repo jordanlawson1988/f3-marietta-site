@@ -105,6 +105,8 @@ export default function KBAdminPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState("");
+    // False on the live site (read-only file system); edits ship with a deploy.
+    const [writable, setWritable] = useState(true);
     const [message, setMessage] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [activeTab, setActiveTab] = useState<"form" | "markdown" | "preview">("form");
@@ -133,6 +135,7 @@ export default function KBAdminPage() {
                 } else {
                     setFiles(data.files);
                     setFolders(data.folders);
+                    setWritable(data.writable !== false);
                 }
             } else if (res.status === 401) {
                 logout();
@@ -208,7 +211,8 @@ export default function KBAdminPage() {
                 setMessage("Saved and reindexed.");
                 loadFile(selectedFile);
             } else {
-                setError("Failed to save");
+                const body = await res.json().catch(() => ({}));
+                setError(body.message ?? "Failed to save");
             }
         } catch {
             setError("Error saving");
@@ -226,13 +230,13 @@ export default function KBAdminPage() {
 
         let content = "";
         if (newFolder === "faq") {
-            content = `---\ntitle: ${newTitle}\ncategory: New to F3\ntags: []\naliases: []\n---\n\n### Question\n${newTitle}\n\n### Answer\nTBD\n\n### Related\n- \n`;
+            content = `---\ntitle: ${newTitle}\ncategory: New to F3\ntags: []\naliases: []\n---\n\n### Question\n${newTitle}\n\n### Answer\n\n\n### Related\n- \n`;
         } else if (newFolder === "lexicon") {
-            content = `---\ntitle: ${newTitle}\ncategory: Term\ntags: []\naliases: []\n---\n\n### Definition\nTBD\n\n### How it's used\nTBD\n\n### Variations\n- \n\n### Notes\nTBD\n\n### Related terms\n- \n`;
+            content = `---\ntitle: ${newTitle}\ncategory: Term\ntags: []\naliases: []\n---\n\n### Definition\n\n\n### How it's used\n\n\n### Variations\n- \n\n### Notes\n\n\n### Related terms\n- \n`;
         } else if (newFolder === "exicon") {
-            content = `---\ntitle: ${newTitle}\ncategory: Exercise\ntags: []\naliases: []\n---\n\n### Definition\nTBD\n\n### How it's done\n1. \n\n### Variations\n- \n\n### Notes\nTBD\n\n### Related terms\n- \n`;
+            content = `---\ntitle: ${newTitle}\ncategory: Exercise\ntags: []\naliases: []\n---\n\n### Definition\n\n\n### How it's done\n1. \n\n### Variations\n- \n\n### Notes\n\n\n### Related terms\n- \n`;
         } else {
-            content = `---\ntitle: ${newTitle}\ncategory: ""\ntags: []\naliases: []\n---\n\nTBD\n`;
+            content = `---\ntitle: ${newTitle}\ncategory: ""\ntags: []\naliases: []\n---\n\n`;
         }
 
         try {
@@ -251,7 +255,8 @@ export default function KBAdminPage() {
                 await fetchFiles();
                 setMessage("Entry created.");
             } else {
-                setError("Failed to create entry");
+                const body = await res.json().catch(() => ({}));
+                setError(body.message ?? "Failed to create entry");
             }
         } catch {
             setError("Error creating entry");
@@ -458,13 +463,19 @@ export default function KBAdminPage() {
                                     size="sm"
                                     arrow={false}
                                     onClick={saveFile}
-                                    disabled={isSaving}
+                                    disabled={isSaving || !writable}
                                 >
                                     <Save className="h-4 w-4" />
                                     {isSaving ? "Saving..." : "Save & Reindex"}
                                 </ChamferButton>
                             </div>
                         </div>
+
+                        {!writable && (
+                            <p className="px-4 py-2 border-b border-line-soft bg-bone text-sm text-muted shrink-0">
+                                Read-only on the live site. Edit these files in the repo under data/content and deploy; the search and glossary pick them up on the next build.
+                            </p>
+                        )}
 
                         {/* Tabs */}
                         <div className="flex border-b border-line-soft bg-bone-2 shrink-0">
