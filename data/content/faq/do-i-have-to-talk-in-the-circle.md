@@ -5,6 +5,11 @@ tags:
   - FNG
 aliases:
   - Sharing
+  - Speak
+  - Speaking
+  - Introduce myself
+  - Shy
+  - Introvert
 ---
 
 ### Question

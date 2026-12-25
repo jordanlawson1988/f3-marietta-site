@@ -5,6 +5,11 @@ tags:
   - FNG
 aliases:
   - Locations
+  - Where
+  - Address
+  - Near me
+  - Map
+  - Directions
 ---
 
 ### Question

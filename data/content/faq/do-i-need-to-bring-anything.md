@@ -5,6 +5,10 @@ tags:
   - FNG
 aliases:
   - Equipment
+  - Weights
+  - Dumbbells
+  - Own gear
+  - Bring
 ---
 
 ### Question

@@ -1,3 +1,5 @@
+import { KNOWLEDGE_EVENT_CHARS } from '@/lib/beatdown/knowledgeSource';
+
 /** AOs with fewer backblasts than this get no per-AO summary (prompt rule and schema). */
 export const KNOWLEDGE_MIN_AO_BACKBLASTS = 3;
 
@@ -34,7 +36,7 @@ export function buildKnowledgeUserPrompt(grouped: Map<string, { event_date: stri
     for (const e of events) {
       const date = e.event_date || 'unknown';
       const q = e.q_name || 'unknown Q';
-      const text = (e.content_text || '').slice(0, 900);
+      const text = (e.content_text || '').slice(0, KNOWLEDGE_EVENT_CHARS);
       lines.push(`- (${date}, Q: ${q}) ${text}`);
     }
     lines.push('');

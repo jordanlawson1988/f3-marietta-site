@@ -5,6 +5,10 @@ tags:
   - FNG
 aliases:
   - Cardio
+  - Jogging
+  - Jog
+  - Running
+  - Run
 ---
 
 ### Question

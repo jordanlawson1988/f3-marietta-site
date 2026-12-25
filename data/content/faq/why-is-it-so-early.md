@@ -5,6 +5,10 @@ tags:
   - FNG
 aliases:
   - Time
+  - Sunrise
+  - Dawn
+  - Before work
+  - Morning
 ---
 
 ### Question

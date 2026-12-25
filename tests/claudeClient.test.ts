@@ -287,6 +287,59 @@ test("callClaude streams and reads the final message when asked to", async () =>
   assert.equal(result.text, "streamed");
 });
 
+test("callClaude with onText streams, and hands over the text so far as it arrives", async () => {
+  const seen: string[] = [];
+  const client = fakeClient({
+    stream: () => {
+      const listeners: ((delta: string, snapshot: string) => void)[] = [];
+      const stream = {
+        on(event: string, listener: (delta: string, snapshot: string) => void) {
+          if (event === "text") listeners.push(listener);
+          return stream;
+        },
+        finalMessage: async () => {
+          for (const [delta, snapshot] of [["{\"a\"", "{\"a\""], [":1}", "{\"a\":1}"]]) {
+            for (const l of listeners) l(delta, snapshot);
+          }
+          return message({ content: [{ type: "text", text: "{\"a\":1}" }] as unknown as ClaudeMessage["content"] });
+        },
+      };
+      return stream;
+    },
+  });
+  const result = await callClaude(REQUEST, { deadlineMs: 1_000, maxRetries: 0, client, onText: (text) => seen.push(text) });
+  assert.deepEqual(seen, ['{"a"', '{"a":1}']);
+  assert.equal(result.text, '{"a":1}');
+});
+
+test("callClaude: a listener that throws does not break the call", async () => {
+  const client = fakeClient({
+    stream: () => {
+      let listener: ((delta: string, snapshot: string) => void) | null = null;
+      const stream = {
+        on(_event: string, l: (delta: string, snapshot: string) => void) {
+          listener = l;
+          return stream;
+        },
+        finalMessage: async () => {
+          listener?.("x", "x");
+          return message({ content: [{ type: "text", text: "fine" }] as unknown as ClaudeMessage["content"] });
+        },
+      };
+      return stream;
+    },
+  });
+  const result = await callClaude(REQUEST, {
+    deadlineMs: 1_000,
+    maxRetries: 0,
+    client,
+    onText: () => {
+      throw new Error("preview bug");
+    },
+  });
+  assert.equal(result.text, "fine");
+});
+
 test("callClaude turns a refusal into a ClaudeStopError", async () => {
   const client = fakeClient({ create: async () => message({ stop_reason: "refusal" }) });
   await assert.rejects(callClaude(REQUEST, { deadlineMs: 1_000, maxRetries: 0, client }), ClaudeStopError);

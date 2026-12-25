@@ -5,6 +5,11 @@ tags:
   - FNG
 aliases:
   - Holiday schedule
+  - Christmas
+  - New Year
+  - Fourth of July
+  - Open
+  - Closed
 ---
 
 ### Question

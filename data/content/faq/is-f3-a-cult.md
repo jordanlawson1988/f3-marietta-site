@@ -13,7 +13,7 @@ aliases:
 Is F3 a cult?
 
 ### Answer
-A common question from outsiders due to our unique language and early hours. Explain that F3 is a free, non-denominational leadership organization that uses fitness to build community.
+No. People ask because of the nicknames and the early hours. F3 is a free, non-denominational leadership organization that uses fitness to build community. There are no dues and no membership: come once and see for yourself.
 
 ### Related
 - Lexicon

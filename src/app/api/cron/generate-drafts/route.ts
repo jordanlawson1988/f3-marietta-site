@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSql } from '@/lib/db';
+import { logAiEvent } from '@/lib/ai/usageLog';
 import { generateCaption } from '@/lib/claude';
 import {
   INSTAGRAM_CAPTION_SYSTEM_PROMPT,
@@ -64,9 +65,13 @@ export async function GET(request: Request) {
 
   for (const event of newEvents) {
     try {
+      const callStarted = Date.now();
       const result = await generateCaption(
         INSTAGRAM_CAPTION_SYSTEM_PROMPT,
-        buildUserPrompt(event)
+        buildUserPrompt(event),
+        undefined,
+        (model, usage) =>
+          logAiEvent({ feature: 'caption', outcome: 'ok', model, usage, durationMs: Date.now() - callStarted, details: { event_id: event.id } })
       );
 
       try {

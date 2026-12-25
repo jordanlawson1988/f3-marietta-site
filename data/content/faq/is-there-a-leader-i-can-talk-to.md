@@ -13,7 +13,7 @@ aliases:
 Is there a leader I can talk to?
 
 ### Answer
-Every AO has a Site Q. You can reach out to them via the website or Slack. We are here to help you get started.
+Every AO has a Site Q. You can reach them on Slack, through the Contact page, or by email at f3marietta@gmail.com. We are here to help you get started.
 
 ### Related
 - Site Q

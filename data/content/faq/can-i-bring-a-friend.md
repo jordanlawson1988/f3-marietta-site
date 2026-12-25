@@ -5,6 +5,11 @@ tags:
   - FNG
 aliases:
   - Invite
+  - Buddy
+  - Coworker
+  - Brother
+  - Guest
+  - Tag along
 ---
 
 ### Question
