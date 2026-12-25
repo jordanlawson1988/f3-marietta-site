@@ -3,7 +3,6 @@ import { PageHeader } from "@/components/ui/brand/PageHeader";
 import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
 import { SectionHead } from "@/components/ui/brand/SectionHead";
-import { CreedQuote } from "@/components/ui/brand/CreedQuote";
 import { CTABand } from "@/components/ui/brand/CTABand";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
@@ -40,7 +39,6 @@ export default async function AboutPage() {
         variant="ink"
         title={<>Men. Marietta.<br />Since 2024.</>}
         kicker={<>A growing community of men dedicated to becoming better leaders in our families, workplaces, and community.</>}
-        meter={{ left: "Coordinates · 33.9526° N, 84.5499° W", right: "Region · Marietta, GA" }}
       />
 
       <section className="bg-bone py-24">
@@ -92,16 +90,6 @@ export default async function AboutPage() {
               </ScrollReveal>
             ))}
           </ol>
-        </div>
-      </section>
-
-      <section className="bg-ink text-bone py-24 text-center">
-        <div className="max-w-[1320px] mx-auto px-7">
-          <ScrollReveal>
-            <CreedQuote variant="ink">
-              We plant. We grow. <span className="text-steel">We serve.</span>
-            </CreedQuote>
-          </ScrollReveal>
         </div>
       </section>
 

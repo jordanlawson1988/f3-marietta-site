@@ -78,11 +78,8 @@ export async function PaxMosaic() {
                     className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/10 to-transparent"
                   />
                   {stamp && (
-                    <figcaption className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                    <figcaption className="absolute bottom-3 left-3 right-3">
                       <MonoTag variant="bone">§ {stamp}</MonoTag>
-                      <span className="font-mono text-[10px] tracking-[.2em] uppercase text-bone/50">
-                        Marietta
-                      </span>
                     </figcaption>
                   )}
                 </figure>

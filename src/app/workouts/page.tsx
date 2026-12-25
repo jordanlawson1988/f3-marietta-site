@@ -46,7 +46,6 @@ export default async function WorkoutsPage() {
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         title={<>Find Your<br />Beatdown.</>}
         kicker={`${scheduleKickerIntro(flat)}Pick a day. Pick a post. Fall in.`}
-        meter={{ left: "Marietta Region · F3 Nation", right: `Active AOs · ${flat.length}` }}
       />
 
       <section className="bg-bone py-20">

@@ -154,6 +154,8 @@ type RegionGroupProps = {
 function RegionGroup({ heading, sublabel, tone, workouts }: RegionGroupProps) {
   const toneAccent = tone === "primary" ? "bg-steel text-bone" : "bg-ink/8 text-ink";
   const toneRule = tone === "primary" ? "bg-steel" : "bg-ink/20";
+  // An AO that meets twice a week is two cards and one AO.
+  const aoCount = new Set(workouts.map((w) => w.ao_name)).size;
 
   return (
     <section aria-labelledby={`region-${heading.replace(/\s+/g, "-").toLowerCase()}`}>
@@ -169,7 +171,7 @@ function RegionGroup({ heading, sublabel, tone, workouts }: RegionGroupProps) {
           <span
             className={`px-2 py-0.5 text-[10px] font-mono tracking-[.15em] uppercase ${toneAccent}`}
           >
-            {workouts.length} AO{workouts.length === 1 ? "" : "s"}
+            {aoCount} AO{aoCount === 1 ? "" : "s"}
           </span>
         </div>
         <p className="font-mono text-[11px] tracking-[.12em] uppercase text-muted ml-auto">
@@ -187,7 +189,7 @@ function RegionGroup({ heading, sublabel, tone, workouts }: RegionGroupProps) {
           <AOCard
             key={w.id}
             workout={w}
-            regionLabel={w.region_name.toUpperCase()}
+            regionLabel={tone === "secondary" ? w.region_name.toUpperCase() : undefined}
             status={w.is_active ? "active" : "launch"}
           />
         ))}

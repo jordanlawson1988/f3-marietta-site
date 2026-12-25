@@ -62,7 +62,6 @@ export default async function FAQPage() {
             {entries.length} answers to the questions every FNG (and their 2.0) asks.
           </>
         }
-        meter={{ left: "Source · F3 Marietta PAX", right: `Questions · ${entries.length}` }}
       />
 
       <section className="bg-bone py-14">

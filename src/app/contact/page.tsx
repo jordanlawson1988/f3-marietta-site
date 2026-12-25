@@ -33,7 +33,6 @@ export default async function ContactPage() {
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         title={<>Find us.<br />Fall in.</>}
         kicker={<>Questions about posting, planting an AO, or joining the region? Reach out — we read everything.</>}
-        meter={{ left: "Coordinates · 33.9526° N, 84.5499° W", right: "F3.MAR · REGION HQ" }}
       />
 
       <section className="bg-bone py-20">
