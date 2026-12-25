@@ -78,9 +78,9 @@ export const SITE_PAGES: Omit<SearchDoc, 'kind'>[] = [
   {
     id: 'page:community',
     title: 'Community',
-    text: 'Fellowship ledger: service projects, 2nd F gatherings, and community events.',
+    text: 'Fellowship, the 2nd F: coffee after the workout, lunches and time together.',
     url: '/community',
-    keywords: ['events', 'service', 'second F', 'fellowship'],
+    keywords: ['second F', '2nd F', 'fellowship', 'coffeeteria'],
   },
   {
     id: 'page:contact',

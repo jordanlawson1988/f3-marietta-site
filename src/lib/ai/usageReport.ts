@@ -1,6 +1,6 @@
 import { getSql } from '@/lib/db';
 import { AI_FEATURES, AI_FEATURE_LABELS, type AiFeature } from '@/lib/constants/aiUsage';
-import { loadPublicSpend24h, publicAiDailyBudgetUsd } from '@/lib/ai/usageLog';
+import { aiDailyBudgetUsd, aiMonthlyBudgetUsd, budgetStop, loadAiSpend, type AiSpend, type BudgetStop } from '@/lib/ai/usageLog';
 
 /**
  * The admin view of the AI usage log, last 30 days: what each feature was
@@ -14,7 +14,16 @@ const GAP_QUESTIONS = 40;
 
 export interface AiUsageReport {
   days: number;
-  budget: { spentUsd: number; limitUsd: number; paused: boolean };
+  budget: {
+    /** Every feature, this calendar month (UTC). */
+    monthSpentUsd: number;
+    monthLimitUsd: number;
+    /** The public features, last 24 hours. */
+    daySpentUsd: number;
+    dayLimitUsd: number;
+    /** The limit that has the public features paused, if one does. */
+    pausedBy: BudgetStop | null;
+  };
   totalCostUsd: number;
   features: { feature: string; label: string; calls: number; costUsd: number; avgMs: number | null; notServed: number }[];
   /** Questions answered from general knowledge: the knowledge base had nothing. */
@@ -35,7 +44,7 @@ const num = (value: unknown): number => Number(value ?? 0) || 0;
 const iso = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? ''));
 const round = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places;
 
-export function shapeAiUsageReport(raw: RawAiUsage, budget: { spentUsd: number; limitUsd: number }): AiUsageReport {
+export function shapeAiUsageReport(raw: RawAiUsage, spend: AiSpend, monthlyBudgetUsd: number): AiUsageReport {
   const byFeature = new Map(raw.features.map((r) => [String(r.feature), r]));
   const featureRow = (feature: string) => {
     const r = byFeature.get(feature);
@@ -57,9 +66,11 @@ export function shapeAiUsageReport(raw: RawAiUsage, budget: { spentUsd: number; 
   return {
     days: AI_REPORT_DAYS,
     budget: {
-      spentUsd: round(budget.spentUsd, 4),
-      limitUsd: budget.limitUsd,
-      paused: budget.limitUsd <= 0 || budget.spentUsd >= budget.limitUsd,
+      monthSpentUsd: round(spend.monthUsd, 4),
+      monthLimitUsd: monthlyBudgetUsd,
+      daySpentUsd: round(spend.publicDayUsd, 4),
+      dayLimitUsd: aiDailyBudgetUsd(monthlyBudgetUsd),
+      pausedBy: budgetStop(spend, monthlyBudgetUsd),
     },
     totalCostUsd: round(features.reduce((sum, f) => sum + f.costUsd, 0), 4),
     features,
@@ -76,7 +87,7 @@ export function shapeAiUsageReport(raw: RawAiUsage, budget: { spentUsd: number; 
 
 export async function loadAiUsageReport(): Promise<AiUsageReport> {
   const sql = getSql();
-  const [features, gaps, recent, builder, spentUsd] = await Promise.all([
+  const [features, gaps, recent, builder, spend] = await Promise.all([
     sql`
       SELECT feature,
              COUNT(*)::int AS calls,
@@ -111,10 +122,7 @@ export async function loadAiUsageReport(): Promise<AiUsageReport> {
       GROUP BY 1
       ORDER BY drafts DESC
     `,
-    loadPublicSpend24h(sql),
+    loadAiSpend(sql),
   ]);
-  return shapeAiUsageReport(
-    { features, gaps, recent, builder } as RawAiUsage,
-    { spentUsd, limitUsd: publicAiDailyBudgetUsd() },
-  );
+  return shapeAiUsageReport({ features, gaps, recent, builder } as RawAiUsage, spend, aiMonthlyBudgetUsd());
 }

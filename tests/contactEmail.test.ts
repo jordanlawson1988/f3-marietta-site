@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { CONTACT_EMAIL } from "../src/lib/constants/contact";
 
@@ -8,7 +8,6 @@ const page = readFileSync("src/app/contact/page.tsx", "utf8");
 
 /** Addresses on the site's own domain that are not mailboxes shown to visitors. */
 const NOT_A_PUBLIC_MAILBOX = [
-  "contact@f3marietta.com", // Resend "from" address on the contact API
   "admin@f3marietta.com", // admin sign-in placeholder
 ];
 
@@ -55,4 +54,16 @@ test("no page, component or knowledge file shows a mailbox on a domain we do not
 test("the FAQ that tells people how to reach a leader gives the same address", () => {
   const faq = readFileSync("data/content/faq/is-there-a-leader-i-can-talk-to.md", "utf8");
   assert.ok(faq.includes(CONTACT_EMAIL), "the leader FAQ should name the region's contact address");
+});
+
+test("the message form opens the visitor's mail app; the site has no sender of its own", () => {
+  // Jordan, 2026-12-25: the mailto form is how it should work. The server-side
+  // sender (an unused form component, an API route and the Resend package)
+  // posted to a Google Groups address nobody chose and was reachable by
+  // anyone who knew the URL.
+  assert.equal(existsSync("src/app/contact/ContactForm.tsx"), false);
+  assert.equal(existsSync("src/app/api/contact/route.ts"), false);
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> };
+  assert.equal("resend" in pkg.dependencies, false);
+  assert.match(page, /action=\{`mailto:\$\{CONTACT_EMAIL\}`\}/);
 });

@@ -11,6 +11,14 @@ const seconds = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toF
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 
+/** What the budget line says, by which limit (if any) has the public features paused. */
+const BUDGET_STATUS: Record<'month' | 'day' | 'open', string> = {
+  month:
+    'The month’s budget is spent: the search, the widget and the builder answer from the knowledge base and template drafts until the 1st.',
+  day: 'Today’s share is spent: the search, the widget and the builder answer from the knowledge base and template drafts until spend over the last 24 hours drops back under it.',
+  open: 'At either limit the search, the widget and the builder stop calling the model and answer from the knowledge base and template drafts.',
+};
+
 /**
  * What the AI features are doing: use and cost by feature, the questions the
  * knowledge base did not cover, recent questions and builder use. Read from
@@ -46,15 +54,20 @@ export default function AiUsagePage() {
       {report && (
         <div className="space-y-12" data-testid="ai-usage-report">
           <section aria-labelledby="ai-budget">
-            <h2 id="ai-budget" className="font-display font-bold uppercase text-[22px]">Public spend, last 24 hours</h2>
-            <p className="mt-2 text-[17px]">
-              <span className="font-display font-bold text-[32px] text-steel">{usd(report.budget.spentUsd)}</span>{' '}
-              of a {usd(report.budget.limitUsd)} daily budget.
+            <h2 id="ai-budget" className="font-display font-bold uppercase text-[22px]">Spend this month</h2>
+            <p className="mt-2 text-[17px]" data-testid="ai-budget-month">
+              <span className="font-display font-bold text-[32px] text-steel">{usd(report.budget.monthSpentUsd)}</span>{' '}
+              of a {usd(report.budget.monthLimitUsd)} monthly budget.
             </p>
-            <p className={`mt-1 text-[15px] ${report.budget.paused ? 'text-rust' : 'text-muted'}`}>
-              {report.budget.paused
-                ? 'The budget is spent: the search, the widget and the builder are answering without the model until spend drops back under it.'
-                : 'When the budget is reached, the search, the widget and the builder stop calling the model and fall back to the knowledge base and template drafts.'}
+            <p className="mt-1 text-[15px]" data-testid="ai-budget-day">
+              Search, widget and builder, last 24 hours: {usd(report.budget.daySpentUsd)} of {usd(report.budget.dayLimitUsd)}.
+            </p>
+            <p className={`mt-1 text-[15px] ${report.budget.pausedBy ? 'text-rust' : 'text-muted'}`} data-testid="ai-budget-status">
+              {BUDGET_STATUS[report.budget.pausedBy ?? 'open']}
+            </p>
+            <p className="mt-1 text-[13px] text-muted">
+              This counts what the site itself spent. Calls made with the same key from anywhere else show only in the Anthropic
+              console. The month resets at 00:00 UTC on the 1st, when the account&rsquo;s limit does.
             </p>
           </section>
 

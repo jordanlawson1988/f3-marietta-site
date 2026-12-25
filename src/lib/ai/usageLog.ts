@@ -5,7 +5,8 @@ import {
   AI_BUDGET_PAUSED_LOG_TAG,
   AI_EVENT_RETENTION_DAYS,
   CLAUDE_PRICES_PER_MTOK,
-  DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD,
+  AI_DAILY_SHARE_OF_MONTHLY_BUDGET,
+  DEFAULT_AI_MONTHLY_BUDGET_USD,
   MAX_LOGGED_QUESTION_CHARS,
   PUBLIC_AI_FEATURES,
   type AiFeature,
@@ -17,7 +18,7 @@ import {
  * The AI usage log: one row per AI request in `ai_events`. It answers three
  * things the site could not before: what people ask (and which questions the
  * knowledge base did not cover), whether anyone uses the builder, and what
- * the model calls cost. The same rows drive the public daily budget.
+ * the model calls cost. The same rows drive the monthly budget.
  *
  * Nothing here may break the request it describes: recording never throws,
  * and a budget that cannot be read leaves the features open.
@@ -136,61 +137,104 @@ export async function pruneAiEvents(sql?: Sql): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// The public daily budget
+// The budget: a calendar month for everything, one day's share for the public
 // ---------------------------------------------------------------------------
 
 type Env = Record<string, string | undefined>;
 
-/** AI_PUBLIC_DAILY_BUDGET_USD when it is a number of zero or more, else the default. */
-export function publicAiDailyBudgetUsd(env: Env = process.env): number {
-  const raw = env.AI_PUBLIC_DAILY_BUDGET_USD?.trim();
-  if (!raw) return DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD;
+/** AI_MONTHLY_BUDGET_USD when it is a number of zero or more, else the default. */
+export function aiMonthlyBudgetUsd(env: Env = process.env): number {
+  const raw = env.AI_MONTHLY_BUDGET_USD?.trim();
+  if (!raw) return DEFAULT_AI_MONTHLY_BUDGET_USD;
   const value = Number(raw);
-  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD;
+  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_AI_MONTHLY_BUDGET_USD;
+}
+
+/** What the public features may spend in any 24 hours, in USD. */
+export function aiDailyBudgetUsd(monthlyBudgetUsd: number): number {
+  return Math.round(monthlyBudgetUsd * AI_DAILY_SHARE_OF_MONTHLY_BUDGET * 100) / 100;
+}
+
+/** Estimated spend, in USD. */
+export interface AiSpend {
+  /** Every feature, since 00:00 UTC on the 1st. */
+  monthUsd: number;
+  /** The public features, over the last 24 hours. */
+  publicDayUsd: number;
 }
 
 /** How long one reading of the spend is reused. A flood overshoots by at most this much traffic. */
 const SPEND_CACHE_SECONDS = 60;
 
-/** Estimated public AI spend over the last 24 hours, in USD. */
-export async function loadPublicSpend24h(sql?: Sql): Promise<number> {
+export async function loadAiSpend(sql?: Sql): Promise<AiSpend> {
   const run = sql ?? getSql();
   const rows = (await run`
-    SELECT COALESCE(SUM(cost_usd), 0)::float8 AS spend
-    FROM ai_events
-    WHERE created_at > now() - interval '24 hours'
-      AND feature = ANY(${[...PUBLIC_AI_FEATURES]})
-  `) as { spend: number }[];
-  return Number(rows[0]?.spend ?? 0);
+    WITH bounds AS (
+      SELECT date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS month_start,
+             now() - interval '24 hours' AS day_start
+    )
+    SELECT
+      COALESCE(SUM(e.cost_usd) FILTER (WHERE e.created_at >= b.month_start), 0)::float8 AS month_usd,
+      COALESCE(SUM(e.cost_usd) FILTER (
+        WHERE e.created_at > b.day_start AND e.feature = ANY(${[...PUBLIC_AI_FEATURES]})
+      ), 0)::float8 AS public_day_usd
+    FROM bounds b
+    LEFT JOIN ai_events e ON e.created_at >= LEAST(b.month_start, b.day_start)
+  `) as { month_usd: number | string; public_day_usd: number | string }[];
+  return {
+    monthUsd: Number(rows[0]?.month_usd ?? 0),
+    publicDayUsd: Number(rows[0]?.public_day_usd ?? 0),
+  };
 }
 
-const loadPublicSpendCached = unstable_cache(() => loadPublicSpend24h(), ['ai-public-spend-24h'], {
+const loadAiSpendCached = unstable_cache(() => loadAiSpend(), ['ai-spend-month-and-day'], {
   revalidate: SPEND_CACHE_SECONDS,
 });
 
+/** Which limit has been reached: the month, one day's share of it, or neither. */
+export type BudgetStop = 'month' | 'day';
+
+export function budgetStop(spend: AiSpend, monthlyBudgetUsd: number): BudgetStop | null {
+  if (monthlyBudgetUsd <= 0 || spend.monthUsd >= monthlyBudgetUsd) return 'month';
+  if (spend.publicDayUsd >= aiDailyBudgetUsd(monthlyBudgetUsd)) return 'day';
+  return null;
+}
+
 export interface BudgetCheck {
-  loadSpend?: () => Promise<number>;
-  budgetUsd?: number;
+  loadSpend?: () => Promise<AiSpend>;
+  monthlyBudgetUsd?: number;
 }
 
 /**
- * True when the public features should not call the model: the last 24 hours
- * of public spend has reached the budget, or the budget is zero. Fails open:
- * if the spend cannot be read, the features keep working (the per-address
- * rate limit and the account's own spend limit still apply).
+ * Reads the spend and names the limit reached, if any. Fails open: if the
+ * spend cannot be read, nothing is stopped (the per-address rate limit and
+ * the account's own spend limit still apply).
  */
-export async function isPublicAiPaused(check: BudgetCheck = {}): Promise<boolean> {
-  const budget = check.budgetUsd ?? publicAiDailyBudgetUsd();
-  if (budget <= 0) return true;
+async function currentBudgetStop(check: BudgetCheck): Promise<BudgetStop | null> {
+  const budget = check.monthlyBudgetUsd ?? aiMonthlyBudgetUsd();
+  if (budget <= 0) return 'month';
   try {
-    return (await (check.loadSpend ?? loadPublicSpendCached)()) >= budget;
+    return budgetStop(await (check.loadSpend ?? loadAiSpendCached)(), budget);
   } catch (err) {
-    console.error('[ai-usage] could not read the public spend:', err instanceof Error ? err.message : err);
-    return false;
+    console.error('[ai-usage] could not read the AI spend:', err instanceof Error ? err.message : err);
+    return null;
   }
+}
+
+/** True when the public features should not call the model: either limit has been reached. */
+export async function isPublicAiPaused(check: BudgetCheck = {}): Promise<boolean> {
+  return (await currentBudgetStop(check)) !== null;
+}
+
+/**
+ * True when the month's budget is spent. For scheduled jobs: a busy day for
+ * the public features is no reason to skip the weekly knowledge rebuild.
+ */
+export async function isAiMonthSpent(check: BudgetCheck = {}): Promise<boolean> {
+  return (await currentBudgetStop(check)) === 'month';
 }
 
 /** The one log line for a request the budget stopped. */
 export function warnBudgetPaused(feature: AiFeature, requestId: string): void {
-  console.warn(`[${feature}:${requestId}] ${AI_BUDGET_PAUSED_LOG_TAG}: public AI budget reached, model call skipped`);
+  console.warn(`[${feature}:${requestId}] ${AI_BUDGET_PAUSED_LOG_TAG}: AI budget reached, model call skipped`);
 }

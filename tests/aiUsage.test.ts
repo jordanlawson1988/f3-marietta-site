@@ -7,7 +7,8 @@ import {
   AI_OUTCOMES,
   AI_OUTCOME_LABELS,
   CLAUDE_PRICES_PER_MTOK,
-  DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD,
+  AI_DAILY_SHARE_OF_MONTHLY_BUDGET,
+  DEFAULT_AI_MONTHLY_BUDGET_USD,
   MAX_LOGGED_QUESTION_CHARS,
   PUBLIC_AI_FEATURES,
 } from "../src/lib/constants/aiUsage";
@@ -15,8 +16,12 @@ import { CLAUDE_HAIKU_MODEL, CLAUDE_OPUS_MODEL, CLAUDE_SONNET_MODEL, CLAUDE_TASK
 import {
   aiEventRow,
   estimateCostUsd,
+  aiDailyBudgetUsd,
+  aiMonthlyBudgetUsd,
+  budgetStop,
+  isAiMonthSpent,
   isPublicAiPaused,
-  publicAiDailyBudgetUsd,
+  loadAiSpend,
   recordAiEvent,
 } from "../src/lib/ai/usageLog";
 
@@ -122,35 +127,93 @@ test("record: a database failure is swallowed", async () => {
   await assert.doesNotReject(recordAiEvent({ feature: "assistant", outcome: "ok" }, sql));
 });
 
-// --- the daily budget ----------------------------------------------------
+// --- the budget ----------------------------------------------------------
+// The Anthropic account stops at $5 a calendar month (Jordan, 2026-12-25).
+// The site keeps its own count so it degrades on purpose, not by API errors.
 
-test("budget: default, override, and bad values", () => {
-  assert.equal(publicAiDailyBudgetUsd({}), DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD);
-  assert.equal(publicAiDailyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "12.5" }), 12.5);
-  assert.equal(publicAiDailyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "0" }), 0);
-  assert.equal(publicAiDailyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "lots" }), DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD);
-  assert.equal(publicAiDailyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "-3" }), DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD);
-  assert.equal(publicAiDailyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "" }), DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD);
+test("budget: $5 a month unless overridden; bad values fall back", () => {
+  assert.equal(DEFAULT_AI_MONTHLY_BUDGET_USD, 5);
+  assert.equal(aiMonthlyBudgetUsd({}), 5);
+  assert.equal(aiMonthlyBudgetUsd({ AI_MONTHLY_BUDGET_USD: "12.5" }), 12.5);
+  assert.equal(aiMonthlyBudgetUsd({ AI_MONTHLY_BUDGET_USD: "0" }), 0);
+  assert.equal(aiMonthlyBudgetUsd({ AI_MONTHLY_BUDGET_USD: "lots" }), 5);
+  assert.equal(aiMonthlyBudgetUsd({ AI_MONTHLY_BUDGET_USD: "-3" }), 5);
+  assert.equal(aiMonthlyBudgetUsd({ AI_MONTHLY_BUDGET_USD: "" }), 5);
 });
 
-test("budget: paused at or over the budget, open under it", async () => {
-  assert.equal(await isPublicAiPaused({ loadSpend: async () => 4.99, budgetUsd: 5 }), false);
-  assert.equal(await isPublicAiPaused({ loadSpend: async () => 5, budgetUsd: 5 }), true);
-  assert.equal(await isPublicAiPaused({ loadSpend: async () => 80, budgetUsd: 5 }), true);
+test("budget: the old daily setting no longer raises the limit", () => {
+  assert.equal(aiMonthlyBudgetUsd({ AI_PUBLIC_DAILY_BUDGET_USD: "5" }), 5);
+  assert.doesNotMatch(readFileSync("src/lib/ai/usageLog.ts", "utf8"), /AI_PUBLIC_DAILY_BUDGET_USD/);
+});
+
+test("budget: one day may use a fifth of the month", () => {
+  assert.equal(AI_DAILY_SHARE_OF_MONTHLY_BUDGET, 0.2);
+  assert.equal(aiDailyBudgetUsd(5), 1);
+  assert.equal(aiDailyBudgetUsd(20), 4);
+  assert.equal(aiDailyBudgetUsd(0), 0);
+});
+
+test("budget: open under both limits", () => {
+  assert.equal(budgetStop({ monthUsd: 4.99, publicDayUsd: 0.99 }, 5), null);
+  assert.equal(budgetStop({ monthUsd: 0, publicDayUsd: 0 }, 5), null);
+});
+
+test("budget: the month's total stops it, whatever today looks like", () => {
+  assert.equal(budgetStop({ monthUsd: 5, publicDayUsd: 0 }, 5), "month");
+  assert.equal(budgetStop({ monthUsd: 80, publicDayUsd: 3 }, 5), "month");
+});
+
+test("budget: a busy day stops it though the month has room", () => {
+  assert.equal(budgetStop({ monthUsd: 1.2, publicDayUsd: 1 }, 5), "day");
+  assert.equal(budgetStop({ monthUsd: 1.2, publicDayUsd: 0.99 }, 5), null);
 });
 
 test("budget: a budget of zero pauses the public features outright", async () => {
-  assert.equal(await isPublicAiPaused({ loadSpend: async () => 0, budgetUsd: 0 }), true);
+  assert.equal(budgetStop({ monthUsd: 0, publicDayUsd: 0 }, 0), "month");
+  assert.equal(await isPublicAiPaused({ loadSpend: async () => ({ monthUsd: 0, publicDayUsd: 0 }), monthlyBudgetUsd: 0 }), true);
 });
 
-test("budget: if the spend cannot be read the features stay open", async () => {
-  const paused = await isPublicAiPaused({
+test("budget: the public features pause at either limit", async () => {
+  const at = (monthUsd: number, publicDayUsd: number) =>
+    isPublicAiPaused({ loadSpend: async () => ({ monthUsd, publicDayUsd }), monthlyBudgetUsd: 5 });
+  assert.equal(await at(0.4, 0.3), false);
+  assert.equal(await at(5, 0.3), true);
+  assert.equal(await at(2, 1), true);
+});
+
+test("budget: scheduled jobs stop on the month only, not on a busy day", async () => {
+  const at = (monthUsd: number, publicDayUsd: number) =>
+    isAiMonthSpent({ loadSpend: async () => ({ monthUsd, publicDayUsd }), monthlyBudgetUsd: 5 });
+  assert.equal(await at(2, 1.5), false);
+  assert.equal(await at(5, 0), true);
+});
+
+test("budget: if the spend cannot be read everything stays open", async () => {
+  const broken = {
     loadSpend: async () => {
       throw new Error("database asleep");
     },
-    budgetUsd: 5,
-  });
-  assert.equal(paused, false);
+    monthlyBudgetUsd: 5,
+  };
+  assert.equal(await isPublicAiPaused(broken), false);
+  assert.equal(await isAiMonthSpent(broken), false);
+});
+
+test("budget: the month is every feature since the 1st (UTC); the day is the public features' last 24 hours", async () => {
+  let text = "";
+  let params: unknown[] = [];
+  const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    text = strings.join("?");
+    params = values;
+    return [{ month_usd: "1.5", public_day_usd: "0.25" }];
+  }) as never;
+  assert.deepEqual(await loadAiSpend(sql), { monthUsd: 1.5, publicDayUsd: 0.25 });
+  // The Anthropic limit resets at 00:00 UTC on the 1st; so does this.
+  assert.match(text, /date_trunc\('month', now\(\) AT TIME ZONE 'UTC'\) AT TIME ZONE 'UTC'/);
+  assert.match(text, /interval '24 hours'/);
+  // Only the 24-hour figure is limited to the public features.
+  assert.deepEqual(params, [[...PUBLIC_AI_FEATURES]]);
+  assert.ok(text.indexOf("month_usd") < text.indexOf("feature = ANY"), "the month total must not be filtered by feature");
 });
 
 // --- every AI call site records and, when public, checks the budget -------
