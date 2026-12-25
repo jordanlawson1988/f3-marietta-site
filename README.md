@@ -8,7 +8,7 @@ The website for F3 Marietta, a region of F3 Nation: f3marietta.com.
 - **Database**: Neon Postgres (`@neondatabase/serverless`), shared with the f3-automation project
 - **Auth**: Better Auth, for the admin console only. PAX have no accounts.
 - **AI**: Anthropic Claude through `@anthropic-ai/sdk`
-- **Other**: Slack Web API (backblast ingestion), Vercel Blob (photos), Resend (email)
+- **Other**: Slack Web API (backblast ingestion), Vercel Blob (photos)
 - **Hosting**: Vercel. `develop` deploys a preview, `main` deploys production.
 
 ## Running it
@@ -33,10 +33,10 @@ The app reads its configuration from `.env.local`:
 | `CRON_SECRET` | Bearer token the scheduled jobs require |
 | `BLOB_READ_WRITE_TOKEN` | Storing backblast photos |
 | `NEXT_PUBLIC_SITE_URL` | Absolute links and metadata |
-| `AI_PUBLIC_DAILY_BUDGET_USD` | Optional. Public AI spend allowed per 24 hours (default 5). |
+| `AI_MONTHLY_BUDGET_USD` | Optional. What the site may spend on Claude per calendar month (default 5, the account's own limit). |
 | `VERCEL_DEPLOY_HOOK_URL` | Optional. Lets the weekly glossary job rebuild the site. |
 
-Do not run a local server against production with the real Slack, Resend or deploy-hook values: a
+Do not run a local server against production with the real Slack or deploy-hook values: a
 scheduled-job route called locally does the real thing. Use the Neon `ci` branch for local work and tests.
 
 ## How the content gets there
@@ -78,13 +78,20 @@ ANTHROPIC_API_KEY=... npx tsx scripts/evalSearchAnswers.ts held-out
 **Usage log and budget.** Every AI request writes one row to `ai_events`: the feature, how it ended, the
 tokens and an estimated cost, and for the search and the widget the question as typed. It never stores who
 asked. The admin page `/admin/ai` reads it: use and cost by feature, the questions the knowledge base did
-not cover, and builder use. When public AI spend over 24 hours reaches the budget, the search, the widget
-and the builder stop calling the model and serve knowledge-base results and template drafts instead.
+not cover, and builder use.
+
+The Anthropic account has a $5 monthly spend limit; past it the API refuses every call until 00:00 UTC on
+the 1st. The site keeps its own count against the same figure (`AI_MONTHLY_BUDGET_USD`) so it steps down
+on purpose: when the month's spend reaches the budget, or the search, widget and builder have used a fifth
+of it in 24 hours, they stop calling the model and serve knowledge-base results and template drafts. The
+count covers only what this site spent; calls made with the same key from a laptop or another app show
+only in the Anthropic console. Rough costs: a builder draft 10 cents, a search answer 3 cents cold, a
+widget answer a tenth of a cent, a knowledge rebuild about 20 cents.
 
 ## Scheduled jobs
 
-Declared in `vercel.json`: the nightly Slack reconcile (which also rebuilds the builder's knowledge and
-prunes the usage log), the Slack user sync, the weekly glossary check, and the two monthly recaps.
+Declared in `vercel.json`: the nightly Slack reconcile (which also prunes the usage log and, at most once
+a week, rebuilds the builder's knowledge), the Slack user sync, the weekly glossary check, and the two monthly recaps.
 
 ## Shipping
 

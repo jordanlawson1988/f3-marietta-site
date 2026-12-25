@@ -16,14 +16,14 @@ const RAW = {
 };
 
 test("every feature has a row, in a fixed order, even with no calls", () => {
-  const report = shapeAiUsageReport(RAW, { spentUsd: 0.2, limitUsd: 5 });
+  const report = shapeAiUsageReport(RAW, { monthUsd: 0, publicDayUsd: 0 }, 5);
   assert.deepEqual(report.features.slice(0, AI_FEATURES.length).map((f) => f.feature), [...AI_FEATURES]);
   const widget = report.features.find((f) => f.feature === "assistant")!;
   assert.deepEqual(widget, { feature: "assistant", label: "AMA widget", calls: 0, costUsd: 0, avgMs: null, notServed: 0 });
 });
 
 test("numbers arrive as numbers, whatever the driver returned", () => {
-  const report = shapeAiUsageReport(RAW, { spentUsd: 0.2, limitUsd: 5 });
+  const report = shapeAiUsageReport(RAW, { monthUsd: 0, publicDayUsd: 0 }, 5);
   const search = report.features.find((f) => f.feature === "site_search")!;
   assert.deepEqual(search, { feature: "site_search", label: "Home search", calls: 12, costUsd: 0.1045, avgMs: 1830, notServed: 1 });
   assert.equal(report.totalCostUsd, 0.7145);
@@ -31,19 +31,32 @@ test("numbers arrive as numbers, whatever the driver returned", () => {
 });
 
 test("a feature the page does not know yet is still shown, by its raw name", () => {
-  const report = shapeAiUsageReport(RAW, { spentUsd: 0, limitUsd: 5 });
+  const report = shapeAiUsageReport(RAW, { monthUsd: 0, publicDayUsd: 0 }, 5);
   assert.equal(report.features.at(-1)?.label, "something_new");
 });
 
 test("builder use: by AO, with no-AO drafts labeled", () => {
-  const report = shapeAiUsageReport(RAW, { spentUsd: 0, limitUsd: 5 });
+  const report = shapeAiUsageReport(RAW, { monthUsd: 0, publicDayUsd: 0 }, 5);
   assert.deepEqual(report.builder, [{ ao: "The Battlefield", drafts: 2 }, { ao: "No AO picked", drafts: 1 }]);
 });
 
-test("budget: spent, limit and whether the public features are paused", () => {
-  assert.deepEqual(shapeAiUsageReport(RAW, { spentUsd: 0.2, limitUsd: 5 }).budget, { spentUsd: 0.2, limitUsd: 5, paused: false });
-  assert.equal(shapeAiUsageReport(RAW, { spentUsd: 5.01, limitUsd: 5 }).budget.paused, true);
-  assert.equal(shapeAiUsageReport(RAW, { spentUsd: 0, limitUsd: 0 }).budget.paused, true);
+test("budget: the month and the day, each against its limit, and what stopped it", () => {
+  assert.deepEqual(shapeAiUsageReport(RAW, { monthUsd: 0.31234567, publicDayUsd: 0.2 }, 5).budget, {
+    monthSpentUsd: 0.3123,
+    monthLimitUsd: 5,
+    daySpentUsd: 0.2,
+    dayLimitUsd: 1,
+    pausedBy: null,
+  });
+  assert.equal(shapeAiUsageReport(RAW, { monthUsd: 5.01, publicDayUsd: 0 }, 5).budget.pausedBy, "month");
+  assert.equal(shapeAiUsageReport(RAW, { monthUsd: 2, publicDayUsd: 1.1 }, 5).budget.pausedBy, "day");
+  assert.equal(shapeAiUsageReport(RAW, { monthUsd: 0, publicDayUsd: 0 }, 0).budget.pausedBy, "month");
+});
+
+test("the admin page states the monthly budget, not a daily one", () => {
+  const page = readFileSync("src/app/admin/ai/page.tsx", "utf8");
+  assert.match(page, /monthly budget/);
+  assert.doesNotMatch(page, /daily budget/);
 });
 
 test("the report is admin-only and linked from the admin nav", () => {

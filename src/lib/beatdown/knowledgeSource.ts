@@ -10,6 +10,21 @@ export const KNOWLEDGE_MAX_SOURCE_EVENTS = 500;
 /** Characters of each backblast that reach the prompt. */
 export const KNOWLEDGE_EVENT_CHARS = 900;
 
+/**
+ * The builder ignores a knowledge document older than this, so a stretch of
+ * failed rebuilds cannot leave it drafting from old news.
+ */
+export const KNOWLEDGE_STALE_DAYS = 14;
+
+/**
+ * The scheduled job rebuilds at most this often. One rebuild is one Opus call
+ * over the whole archive: about 20 cents at 220 backblasts, more as it grows.
+ * Rebuilt every night a backblast lands, that alone is most of a $5 month
+ * (see DEFAULT_AI_MONTHLY_BUDGET_USD). Weekly keeps the document inside
+ * KNOWLEDGE_STALE_DAYS with one retry to spare.
+ */
+export const KNOWLEDGE_MIN_REBUILD_DAYS = 7;
+
 export interface KnowledgeSourceEvent {
   event_date: string | null;
   q_name: string | null;
@@ -22,6 +37,7 @@ export interface StoredKnowledgeSource {
   source_event_count: number;
   /** Null on rows written before fingerprints existed. */
   source_fingerprint: string | null;
+  generated_at: string | Date;
 }
 
 /**
@@ -46,17 +62,29 @@ export function knowledgeFingerprint(events: KnowledgeSourceEvent[]): string {
   return hash.digest('hex');
 }
 
-export type RebuildDecision = { rebuild: true } | { rebuild: false; reason: 'no_new_backblasts' };
+export type RebuildDecision =
+  | { rebuild: true }
+  | { rebuild: false; reason: 'no_new_backblasts' | 'rebuilt_recently' };
 
+/**
+ * @param force an admin asked for it: neither check applies.
+ * @param now for tests.
+ */
 export function shouldRebuildKnowledge(
   latest: StoredKnowledgeSource | null,
   events: KnowledgeSourceEvent[],
   force: boolean,
+  now: Date = new Date(),
 ): RebuildDecision {
   if (force || !latest) return { rebuild: true };
   const unchanged =
     latest.source_fingerprint === null
       ? latest.source_event_count === events.length
       : latest.source_fingerprint === knowledgeFingerprint(events);
-  return unchanged ? { rebuild: false, reason: 'no_new_backblasts' } : { rebuild: true };
+  if (unchanged) return { rebuild: false, reason: 'no_new_backblasts' };
+
+  // An unreadable date gives NaN, which is not "recent": the rebuild goes ahead.
+  const ageMs = now.getTime() - new Date(latest.generated_at).getTime();
+  if (ageMs < KNOWLEDGE_MIN_REBUILD_DAYS * 24 * 3600 * 1000) return { rebuild: false, reason: 'rebuilt_recently' };
+  return { rebuild: true };
 }

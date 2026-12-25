@@ -46,3 +46,16 @@ test.describe("Contact page", () => {
     await expect(page.locator("main, body").first()).not.toContainText("@f3marietta.com");
   });
 });
+
+test.describe("Community page", () => {
+  test("lists no events: the three it used to show were placeholder copy", async ({ page }) => {
+    await page.goto("/community");
+    const main = page.locator("body");
+    for (const invented of ["Habitat", "Build Day", "Coffeeteria · Kennesaw", "Convergence", "on the books"]) {
+      await expect(main).not.toContainText(invented);
+    }
+    // What is left: the header and the way to ask.
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Fellowship");
+    await expect(page.getByRole("link", { name: "Contact Us" })).toHaveAttribute("href", "/contact");
+  });
+});

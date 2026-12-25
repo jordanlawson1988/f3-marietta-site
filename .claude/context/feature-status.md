@@ -64,7 +64,6 @@
 - `/api/assistant` — AI assistant (Claude Haiku + knowledge search)
 - `/api/search` — knowledge search results (GET ?q=)
 - `/api/search/answer` — AI answer for the home-page search (POST)
-- `/api/contact` — Contact form submission
 - `/api/slack/events` — Slack event webhook (backblast/preblast ingestion)
 - `/api/slack/reconcile` — Daily Slack data reconciliation (cron)
 - `/api/slack/sync-users` — Daily Slack user profile sync (cron)

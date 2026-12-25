@@ -23,14 +23,15 @@ export const AI_FEATURE_LABELS: Record<AiFeature, string> = {
   assistant: 'AMA widget',
   beatdown_generate: 'Beatdown Builder',
   beatdown_regenerate: 'Builder: redo a section',
-  knowledge_rebuild: 'Nightly knowledge rebuild',
+  knowledge_rebuild: 'Weekly knowledge rebuild',
   caption: 'Instagram captions',
   newsletter: 'Newsletter',
 };
 
 /**
  * Features anyone on the internet can trigger. These stop calling the model
- * once the day's public spend reaches the budget; scheduled jobs do not.
+ * at either budget limit (the month, or one day's share of it). Scheduled
+ * jobs stop on the month only.
  */
 export const PUBLIC_AI_FEATURES = [
   'site_search',
@@ -47,7 +48,7 @@ export const PUBLIC_AI_FEATURES = [
  * - `ok`: the model produced the result (widget answer, draft, rebuild)
  * - `fallback`: the model failed and a template or canned reply was served
  * - `failed`: nothing usable was served
- * - `paused`: skipped because the day's public budget was spent
+ * - `paused`: skipped because the AI budget was spent
  */
 export const AI_OUTCOMES = ['knowledge', 'general', 'off_topic', 'direct', 'ok', 'fallback', 'failed', 'paused'] as const;
 export type AiOutcome = (typeof AI_OUTCOMES)[number];
@@ -60,7 +61,7 @@ export const AI_OUTCOME_LABELS: Record<AiOutcome, string> = {
   ok: 'AI answered',
   fallback: 'Template served',
   failed: 'Failed',
-  paused: 'Paused: daily budget',
+  paused: 'Paused: budget',
 };
 
 /** A stored question is cut to this many characters. No name or address is stored with it. */
@@ -70,11 +71,24 @@ export const MAX_LOGGED_QUESTION_CHARS = 200;
 export const AI_EVENT_RETENTION_DAYS = 180;
 
 /**
- * Public AI spend allowed in any 24 hours before the public features stop
- * calling the model. Override with AI_PUBLIC_DAILY_BUDGET_USD (0 pauses them).
- * Normal use is cents a day; this bounds what a flood of requests can cost.
+ * What the site may spend on Claude in one calendar month, every feature
+ * counted. It matches the monthly spend limit on the Anthropic account
+ * ($5, Jordan, 2026-12-25) and runs on the same clock: the month starts at
+ * 00:00 UTC on the 1st. Override with AI_MONTHLY_BUDGET_USD (0 pauses the
+ * public features). If the account limit changes, change this with it.
+ *
+ * Past the account limit the API refuses every call until the 1st. Counting
+ * here lets the site step down on purpose (knowledge-base answers, template
+ * drafts) instead of finding out one failed request at a time.
  */
-export const DEFAULT_PUBLIC_AI_DAILY_BUDGET_USD = 5;
+export const DEFAULT_AI_MONTHLY_BUDGET_USD = 5;
+
+/**
+ * The share of the monthly budget the public features may spend in any 24
+ * hours, so one busy day or one flood of requests cannot use up the month.
+ * At $5 a month that is $1 a day: about ten builder drafts.
+ */
+export const AI_DAILY_SHARE_OF_MONTHLY_BUDGET = 0.2;
 
 /** One greppable tag for every request the budget stopped. */
 export const AI_BUDGET_PAUSED_LOG_TAG = 'AI_BUDGET_PAUSED';
