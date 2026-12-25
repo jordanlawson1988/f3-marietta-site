@@ -73,7 +73,20 @@ quality is measured by a live eval that includes held-out questions:
 
 ```bash
 ANTHROPIC_API_KEY=... npx tsx scripts/evalSearchAnswers.ts held-out
+# the same questions on another model, with each answer printed:
+ANTHROPIC_API_KEY=... EVAL_MODEL=claude-haiku-5-5 EVAL_ANSWERS=1 npx tsx scripts/evalSearchAnswers.ts held-out
 ```
+
+The eval spends from the account's monthly limit; its summary line says how much.
+
+**Why the search is on Sonnet (tested 2026-12-25).** Right-FAQ answers on the 25 held-out questions:
+Sonnet 25 and 24 over two runs; Haiku 23, 25 and 23, and 24 and 23 with more thinking. On the 30 tuned
+questions: Sonnet 29, Haiku 28. Haiku's misses were confident answers built on a glossary term that only
+shared a word with the question (a man who "hasn't worked out since college" was told he was a Kotter).
+Haiku costs about a twentieth as much (0.03 cents an answer in the eval against 0.8) and answers in 1.0
+seconds against 1.7. Sonnet stays because the search is the front door for first-timers and its cost fits
+the budget at this site's traffic. If `/admin/ai` shows the search spending more than about $2 in a month,
+moving `siteSearch` to Haiku in `src/lib/constants/aiModels.ts` is a one-line change.
 
 **Usage log and budget.** Every AI request writes one row to `ai_events`: the feature, how it ended, the
 tokens and an estimated cost, and for the search and the widget the question as typed. It never stores who
