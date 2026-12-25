@@ -34,7 +34,6 @@ export default async function Home() {
       <MarqueeRibbon />
       <ThreeFsSection />
       <CreedPrinciplesSection />
-      <MarqueeRibbon />
       <WorkoutsPreviewSection />
       <BackblastsPreviewSection />
       <BeatdownCTASection />

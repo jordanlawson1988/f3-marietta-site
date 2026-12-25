@@ -6,6 +6,7 @@ import type { WorkoutScheduleRow } from "@/types/workout";
 
 type Props = {
   workout: WorkoutScheduleRow;
+  /** Shown only where a list mixes regions; a card under its own region's heading does not repeat it. */
   regionLabel?: string;
   status?: "active" | "launch";
   qName?: string;
@@ -30,10 +31,13 @@ export function AOCard({ workout, regionLabel, status = "active", qName, classNa
         aria-hidden="true"
         className="absolute top-0 left-0 right-0 h-[3px] bg-steel origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"
       />
-      <div className="flex items-center justify-between gap-3 mb-5">
-        <MonoTag>{regionLabel ?? "MARIETTA"}</MonoTag>
-        <StatusChip variant={status}>{status === "launch" ? "Launching" : "Active"}</StatusChip>
-      </div>
+      {/* Every listed workout is active, so only the exception is labeled. */}
+      {(regionLabel || status === "launch") && (
+        <div className="flex items-center justify-between gap-3 mb-5">
+          {regionLabel ? <MonoTag>{regionLabel}</MonoTag> : <span />}
+          {status === "launch" && <StatusChip variant="launch">Launching</StatusChip>}
+        </div>
+      )}
       <h3 className="font-display font-bold uppercase text-[clamp(28px,3vw,34px)] leading-none tracking-[-.01em]">
         {workout.ao_name}
       </h3>
@@ -58,7 +62,7 @@ export function AOCard({ workout, regionLabel, status = "active", qName, classNa
       )}
 
       <div className="mt-5 flex items-start justify-between gap-4">
-        <MonoTag className="shrink-0 mt-0.5">{qName ? `Q · ${qName}` : "Peer-Led"}</MonoTag>
+        {qName ? <MonoTag className="shrink-0 mt-0.5">{`Q · ${qName}`}</MonoTag> : <span />}
         <Link
           href={workout.map_link ?? `https://www.google.com/maps?q=${encodeURIComponent(workout.address)}`}
           target="_blank"

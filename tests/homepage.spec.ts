@@ -14,6 +14,13 @@ test.describe("Home page (redesign)", () => {
     await expect(page.getByText(/Free, peer-led workouts/i).first()).toBeVisible();
   });
 
+  test("hero carries no filler stats and says nothing twice", async ({ page }) => {
+    const hero = page.getByTestId("home-hero");
+    await expect(hero.getByText(/First Whistle|Always Free|Active AOs/i)).toHaveCount(0);
+    await expect(hero.getByText(/F3\.MAR/)).toHaveCount(0);
+    await expect(hero.getByText(/Marietta Region · F3 Nation/i)).toHaveCount(1);
+  });
+
   test("hero CTAs are visible and linked", async ({ page }) => {
     const primary = page.getByRole("link", { name: /Find a Workout/i }).first();
     await expect(primary).toBeVisible();

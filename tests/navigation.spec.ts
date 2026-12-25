@@ -24,7 +24,9 @@ test.describe("Navigation (redesign)", () => {
 
   test("top bar renders on every page", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(/Gloom Status: Active/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Next muster/i })).toBeVisible();
+    // The bar carries the next workout and nothing else.
+    await expect(page.getByText(/Gloom Status/i)).toHaveCount(0);
   });
 
   // Regression: a sticky header with a backdrop-filter (frosted glass) ghosts a stale,
