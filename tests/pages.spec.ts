@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { CONTACT_EMAIL } from "../src/lib/constants/contact";
 
 const PAGES = [
   { path: "/about", title: /Men\. Marietta\./i },
@@ -20,4 +21,28 @@ test.describe("Public sub-pages smoke", () => {
       await expect(page.getByText(/A Region of F3 Nation/i)).toBeVisible();
     });
   }
+});
+
+test.describe("Contact page", () => {
+  test("shows the region's one mailbox, once, and every way to write goes there", async ({ page }) => {
+    await page.goto("/contact");
+
+    const address = page.getByTestId("contact-email");
+    await expect(address).toHaveCount(1);
+    await expect(address).toHaveText(CONTACT_EMAIL);
+
+    await expect(page.getByRole("link", { name: "Email", exact: true })).toHaveAttribute(
+      "href",
+      `mailto:${CONTACT_EMAIL}`,
+    );
+    // The assistant widget has a form of its own; this is the page's message form.
+    await expect(page.locator("form").filter({ hasText: "Send a Message" })).toHaveAttribute(
+      "action",
+      `mailto:${CONTACT_EMAIL}`,
+    );
+
+    // The page used to list hello@, fng@ and press@ on the site's own domain;
+    // none of them was ever set up.
+    await expect(page.locator("main, body").first()).not.toContainText("@f3marietta.com");
+  });
 });
