@@ -1,4 +1,4 @@
-import { logAiEvent } from '@/lib/ai/usageLog';
+import { isAiMonthSpent, logAiEvent } from '@/lib/ai/usageLog';
 import { CLAUDE_TASKS } from '@/lib/constants/aiModels';
 import { getSql } from '@/lib/db';
 import {
@@ -65,13 +65,16 @@ export async function buildBeatdownKnowledge(
   const fingerprint = knowledgeFingerprint(events);
   if (!opts.force) {
     const latest = await sql`
-      SELECT source_event_count, source_fingerprint
+      SELECT source_event_count, source_fingerprint, generated_at
       FROM marietta_bd_knowledge
       ORDER BY generated_at DESC
       LIMIT 1
     ` as StoredKnowledgeSource[];
     const decision = shouldRebuildKnowledge(latest[0] ?? null, events, false);
     if (!decision.rebuild) return { status: 'skipped', reason: decision.reason };
+    // The month's AI budget: a scheduled rebuild waits for the 1st. An admin's
+    // forced rebuild is their call.
+    if (await isAiMonthSpent()) return { status: 'skipped', reason: 'ai_budget_spent' };
   }
 
   const grouped = new Map<string, typeof events>();

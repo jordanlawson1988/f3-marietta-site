@@ -5,6 +5,7 @@ import { filterExiconForFocus } from '@/lib/beatdown/exicon';
 import { computeUsageSafe, emptyUsage, lookbackStart, type UsageEvent } from '@/lib/beatdown/usage';
 import { loadFamousBeatdowns, findFamousBeatdown } from '@/lib/beatdown/loadFamousBeatdowns';
 import { getAoBeatdownContext } from '@/lib/beatdown/aoContext';
+import { KNOWLEDGE_STALE_DAYS } from '@/lib/beatdown/knowledgeSource';
 import type { AoIntel, BeatdownInputs, UsageSummary } from '@/types/beatdown';
 
 export interface KnowledgeRow {
@@ -43,10 +44,6 @@ export interface BeatdownContext {
   usage: UsageSummary;
 }
 
-// Knowledge is rebuilt by the daily reconcile cron whenever new backblasts
-// land. Two weeks of staleness tolerance keeps generation from going
-// knowledge-blind if a few cron runs fail in a row.
-const KNOWLEDGE_STALE_DAYS = 14;
 
 /** Only the AO matters for context assembly — the intel route passes a stub. */
 export type ContextInputs = Pick<BeatdownInputs, 'ao_display_name'>;
