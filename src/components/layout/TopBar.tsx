@@ -16,10 +16,9 @@ export async function TopBar() {
           className="flex items-center min-w-0 hover:opacity-100 transition-opacity"
         >
           <PulseDot variant="rust" className="mr-2 shrink-0" />
-          {/* Mobile: tight muster + AO line so the bar never wraps.
-              Desktop: full "Gloom Status" prefix + AO. */}
+          {/* Mobile: tight muster + AO line so the bar never wraps. */}
           <span className="opacity-70 hover:opacity-100 transition-opacity hidden sm:inline truncate">
-            Gloom Status: Active · Next Muster {muster.combinedLabel} ·{" "}
+            Next Muster {muster.combinedLabel} ·{" "}
             <span className="text-bone">{muster.aoName}</span>
             <span aria-hidden="true" className="ml-1.5">→</span>
           </span>
@@ -29,18 +28,6 @@ export async function TopBar() {
             <span aria-hidden="true" className="ml-1">→</span>
           </span>
         </a>
-        <div className="hidden md:flex gap-5 opacity-70 shrink-0">
-          <span>Marietta, GA</span>
-          <span>Est. 2024 · Region 2025</span>
-          <a
-            href="https://f3nation.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:opacity-100 hover:underline underline-offset-2 transition-opacity"
-          >
-            F3 Nation
-          </a>
-        </div>
       </div>
     </div>
   );

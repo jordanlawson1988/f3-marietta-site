@@ -35,8 +35,7 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
         eyebrow="§ Field Reports"
         variant="ink"
         title={<>From the<br />Gloom.</>}
-        kicker={<>Every post produces a backblast. {total} reports on record.</>}
-        meter={{ left: `Records · ${total}`, right: "Source · Slack + Slackblast Bot" }}
+        kicker={<>Every post produces a backblast.</>}
         backgroundImage={getBackblastImage(rows[0]?.id, rows[0]?.image_url)}
       />
 

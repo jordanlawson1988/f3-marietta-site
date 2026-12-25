@@ -4,9 +4,6 @@ import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
 import { CTABand } from "@/components/ui/brand/CTABand";
 import { GlossaryList } from "@/components/ui/GlossaryList";
-import { lexiconEntries, exiconEntries } from "@/../data/f3Glossary";
-
-const totalTerms = lexiconEntries.length + exiconEntries.length;
 
 export const metadata: Metadata = {
   title: "F3 Terms — Lexicon & Exicon",
@@ -27,8 +24,7 @@ export default async function GlossaryPage() {
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         variant="ink"
         title={<>The Lexicon<br />&amp; Exicon.</>}
-        kicker={<>{totalTerms} terms · Lexicon ({lexiconEntries.length}) + Exicon ({exiconEntries.length}).</>}
-        meter={{ left: "Source · F3 Nation + Regional", right: `Terms · ${totalTerms}` }}
+        kicker={<>F3 Nation&apos;s terms and exercises, plus a few of our own.</>}
       />
 
       <section className="bg-bone py-14">

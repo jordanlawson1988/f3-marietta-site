@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { ChamferButton } from "@/components/ui/brand/ChamferButton";
-import { EyebrowLabel } from "@/components/ui/brand/EyebrowLabel";
 import { HeroPhotoBackdrop } from "@/components/ui/brand/HeroPhotoBackdrop";
 import { MeterBar } from "@/components/ui/brand/MeterBar";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
@@ -11,12 +10,6 @@ type Props = {
   /** Top-ranked group photo of the quarter; null falls back to the emblem hero. */
   photo: HeroPhoto | null;
 };
-
-const STATS = [
-  { num: "5:30", em: "am", lbl: "First Whistle" },
-  { num: "$0", em: "", lbl: "Always Free" },
-  { num: "4", em: "/wk", lbl: "Active AOs" },
-];
 
 export function HomeHero({ weeklyPax, photo }: Props) {
   return (
@@ -52,8 +45,7 @@ export function HomeHero({ weeklyPax, photo }: Props) {
       {/* Content grid */}
       <div className="relative z-10 flex-1 max-w-[1320px] mx-auto w-full px-7 py-16 grid grid-cols-1 md:grid-cols-[1.3fr_1fr] gap-12 items-center">
         <div>
-          <EyebrowLabel variant="steel" withRule>Marietta Region &middot; F3 Nation</EyebrowLabel>
-          <h1 className="mt-7 font-display font-bold uppercase leading-[.86] text-[clamp(48px,7.2vw,120px)] tracking-[-.01em]">
+          <h1 className="font-display font-bold uppercase leading-[.86] text-[clamp(48px,7.2vw,120px)] tracking-[-.01em]">
             <span className="block overflow-hidden"><span className="inline-block" style={{ animation: "word-rise .9s cubic-bezier(.2,.8,.2,1) both" }}>Remove your</span></span>
             <span className="block overflow-hidden"><span className="inline-block text-steel relative" style={{ animation: "word-rise .9s .1s cubic-bezier(.2,.8,.2,1) both" }}>
               obstacles,
@@ -63,44 +55,23 @@ export function HomeHero({ weeklyPax, photo }: Props) {
             <span className="block overflow-hidden"><span className="inline-block text-bone/55" style={{ animation: "word-rise .9s .3s cubic-bezier(.2,.8,.2,1) both" }}>potential.</span></span>
           </h1>
           <p className="mt-8 max-w-[540px] text-[18px] leading-[1.55] text-bone/82">
-            Free, peer-led workouts for men in Marietta, GA. We start in the gloom at 05:30, rain or shine — and we finish as better husbands, fathers, friends, and leaders.
+            Free, peer-led workouts for men in Marietta, GA. We start in the gloom, rain or shine — and we finish as better husbands, fathers, friends, and leaders.
           </p>
           <div className="mt-9 flex flex-wrap gap-3.5">
             <ChamferButton href="/workouts" variant="steel" size="lg">Find a Workout</ChamferButton>
             <ChamferButton href="/about" variant="ghost" size="lg" arrow={false}>What is F3?</ChamferButton>
           </div>
-
-          <div className="mt-10 max-w-[560px] grid grid-cols-3 gap-7 border-t border-bone/12 pt-7">
-            {STATS.map((m) => (
-              <div key={m.lbl}>
-                <div className="font-display font-bold text-[42px] leading-none text-bone">
-                  {m.num}
-                  {m.em && <span className="text-steel text-[24px] ml-0.5">{m.em}</span>}
-                </div>
-                <div className="mt-1.5 font-mono text-[10px] tracking-[.15em] uppercase text-bone/55">{m.lbl}</div>
-              </div>
-            ))}
-          </div>
         </div>
 
         {photo ? (
-          /* Photo hero: the men own the right half, so the emblem steps down
-             to an ID plate that also captions the photo honestly. */
+          /* Photo hero: the men own the right half. The only thing set over
+             them is the caption that says which workout this was. */
           <div className="relative flex md:h-full md:items-end md:justify-end">
-            <div className="flex items-center gap-5 border border-bone/20 bg-ink/55 backdrop-blur-[3px] px-5 py-4">
-              <div className="relative w-16 h-16 shrink-0">
-                <Image
-                  src="/images/new-f3-marietta-logo.png"
-                  alt="F3 Marietta cannon emblem"
-                  fill
-                  className="object-contain"
-                />
-              </div>
-              <div className="font-mono text-[10px] tracking-[.2em] uppercase leading-[1.9] text-bone/60">
-                <div>// ID &middot; F3.MAR.01</div>
-                <div>Fitness &middot; Fellowship &middot; Faith</div>
-                <div className="text-steel" data-testid="hero-stamp">{`// ${formatHeroStamp(photo)}`}</div>
-              </div>
+            <div
+              className="border border-bone/20 bg-ink/55 backdrop-blur-[3px] px-4 py-2.5 font-mono text-[10px] tracking-[.2em] uppercase text-steel"
+              data-testid="hero-stamp"
+            >
+              {`// ${formatHeroStamp(photo)}`}
             </div>
           </div>
         ) : (
@@ -120,10 +91,6 @@ export function HomeHero({ weeklyPax, photo }: Props) {
                 priority
               />
             </div>
-            <div className="absolute -top-4 left-0 font-mono text-[10px] tracking-[.2em] uppercase text-bone/60">// ID &middot; F3.MAR.01</div>
-            <div className="absolute -top-4 right-0 font-mono text-[10px] tracking-[.2em] uppercase text-bone/60">REV &middot; 2025</div>
-            <div className="absolute -bottom-4 left-0 font-mono text-[10px] tracking-[.2em] uppercase text-bone/60">Fitness &middot; Fellowship &middot; Faith</div>
-            <div className="absolute -bottom-4 right-0 font-mono text-[10px] tracking-[.2em] uppercase text-steel">// Gloom &middot; 05:30 EDT</div>
           </div>
         )}
       </div>
