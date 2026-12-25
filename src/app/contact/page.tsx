@@ -6,17 +6,12 @@ import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ClipFrame } from "@/components/ui/brand/ClipFrame";
 import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
+import { CONTACT_EMAIL } from "@/lib/constants/contact";
 
 export const metadata: Metadata = {
   title: "Contact",
   description: "Reach F3 Marietta leadership for FNG questions, media inquiries, or AO plant interest.",
 };
-
-const CONTACTS = [
-  { label: "General", email: "hello@f3marietta.com" },
-  { label: "FNG Inquiries", email: "fng@f3marietta.com" },
-  { label: "Media / Press", email: "press@f3marietta.com" },
-];
 
 // Hero photo comes from the shared daily data cache; the page itself only
 // needs to regenerate once a day to pick up a new ranking.
@@ -38,22 +33,25 @@ export default async function ContactPage() {
       <section className="bg-bone py-20">
         <div className="max-w-[1320px] mx-auto px-7 grid grid-cols-1 lg:grid-cols-2 gap-12">
           <div>
-            <MonoTag>// Direct Lines</MonoTag>
-            <div className="mt-5 grid gap-4">
-              {CONTACTS.map((c) => (
-                <ClipFrame key={c.email} padding="p-7" className="flex items-center justify-between flex-wrap gap-3">
-                  <div>
-                    <MonoTag>{c.label}</MonoTag>
-                    <div className="mt-1 font-display font-bold uppercase tracking-[.02em] text-[22px]">{c.email}</div>
+            <MonoTag>// Direct Line</MonoTag>
+            <div className="mt-5">
+              <ClipFrame padding="p-7" className="flex items-center justify-between flex-wrap gap-3">
+                <div className="min-w-0">
+                  <MonoTag>Region Inbox</MonoTag>
+                  <div
+                    data-testid="contact-email"
+                    className="mt-1 font-display font-bold uppercase tracking-[.02em] text-[22px] break-all"
+                  >
+                    {CONTACT_EMAIL}
                   </div>
-                  <ChamferButton href={`mailto:${c.email}`} variant="ink" size="sm">Email</ChamferButton>
-                </ClipFrame>
-              ))}
+                </div>
+                <ChamferButton href={`mailto:${CONTACT_EMAIL}`} variant="ink" size="sm">Email</ChamferButton>
+              </ClipFrame>
             </div>
           </div>
 
           <form
-            action={`mailto:hello@f3marietta.com`}
+            action={`mailto:${CONTACT_EMAIL}`}
             method="POST"
             encType="text/plain"
             className="bg-bone-2 border border-line-soft p-8"
