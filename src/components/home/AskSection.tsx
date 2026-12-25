@@ -131,7 +131,11 @@ export function AskSection() {
 
   const offTopic = answer?.basis === "off_topic";
   const cited = new Set(answer?.sources.map((s) => s.id) ?? []);
-  const shownHits = offTopic ? [] : hits.slice(0, RESULT_COUNT);
+  // The answer can rest on an FAQ entry the keyword search did not find
+  // ("are ladies allowed" has no word in common with "Is F3 for women too?").
+  // Those lead the list, so what is cited is always among the results.
+  const citedOnly = answer?.sources.filter((s) => !hits.some((h) => h.id === s.id)) ?? [];
+  const shownHits = offTopic ? [] : [...citedOnly, ...hits].slice(0, RESULT_COUNT);
   const busy = hitsStatus === "loading" || answerStatus === "loading";
 
   return (
@@ -147,7 +151,8 @@ export function AskSection() {
           </h2>
           <p className="mt-5 max-w-md text-[16px] leading-[1.6] text-muted">
             Workouts, times, what to bring, what a Merkin is. Answers come from our glossary, FAQ, live schedule and
-            recent backblasts, with Claude filling in what they don&apos;t cover.
+            recent backblasts, with Claude filling in what they don&apos;t cover. Questions are saved, without your name,
+            to improve the answers.
           </p>
         </div>
 

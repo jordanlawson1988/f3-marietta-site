@@ -5,6 +5,14 @@ tags:
   - FNG
 aliases:
   - Age limit
+  - Teen
+  - Teenage
+  - Teenager
+  - Son
+  - Kid
+  - Kids
+  - Child
+  - Minor
 ---
 
 ### Question

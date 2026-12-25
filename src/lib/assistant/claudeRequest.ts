@@ -22,22 +22,33 @@ const ASSISTANT_MAX_TOKENS = 2_048;
  * into two blocks so the persona is cached and follow-up questions read it
  * back.
  */
-export function buildAssistantSystem(persona: string, queryContext: string | null): ClaudeTextBlock[] {
+export function buildAssistantSystem(persona: string, queryContext: string | null, faqBlock = ''): ClaudeTextBlock[] {
   const contextBlock = queryContext
     ? `\n\n--- QUERY-SPECIFIC F3 CONTEXT ---\nWhen relevant, ground your answer in this retrieved content:\n${queryContext}`
     : `\n\n--- QUERY-SPECIFIC F3 CONTEXT ---\nNo specific Lexicon/Exicon/Knowledge matches were retrieved for this query. Answer from your loaded F3 persona above. If the question isn't about F3, redirect per the Topic Boundary rules.`;
 
   // A text block may not be empty, so a missing persona sends the context alone.
   if (!persona) return [{ type: 'text', text: contextBlock }];
+  // The whole FAQ (faqPromptBlock) is stable, so it shares the persona's cache
+  // entry. Keyword retrieval misses a question worded unlike the FAQ; with the
+  // entries in view the model matches on meaning.
+  const stable = faqBlock
+    ? `${persona}\n\n--- F3 MARIETTA FAQ (complete) ---\nPeople rarely word a question the way the FAQ does. When an entry below answers what they mean, answer from it.\n\n${faqBlock}`
+    : persona;
   return [
-    { type: 'text', text: persona, cache_control: EPHEMERAL_CACHE },
+    { type: 'text', text: stable, cache_control: EPHEMERAL_CACHE },
     { type: 'text', text: contextBlock },
   ];
 }
 
-export function buildAssistantRequest(persona: string, queryContext: string | null, query: string): ClaudeRequest {
+export function buildAssistantRequest(
+  persona: string,
+  queryContext: string | null,
+  query: string,
+  faqBlock = '',
+): ClaudeRequest {
   return buildClaudeRequest(CLAUDE_TASKS.assistant, {
-    system: buildAssistantSystem(persona, queryContext),
+    system: buildAssistantSystem(persona, queryContext, faqBlock),
     user: query,
     maxTokens: ASSISTANT_MAX_TOKENS,
   });

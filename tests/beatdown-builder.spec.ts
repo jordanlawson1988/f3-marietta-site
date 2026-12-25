@@ -176,6 +176,63 @@ test.describe('AI Beatdown Builder', () => {
     await expect(page.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
   });
 
+  // --- the draft arrives as a stream of lines (lib/beatdown/stream.ts) ----
+  const STREAM = 'application/x-ndjson';
+  const lines = (events: unknown[]) => events.map((e) => JSON.stringify(e)).join('\n') + '\n';
+  const PARTIAL = { type: 'partial', draft: { title: fixtureDraft.title, cot: ['Count-o-rama.'] } };
+
+  test('asks for the draft as a stream and shows the finished draft', async ({ page }) => {
+    await mockIntel(page);
+    let accept = '';
+    await page.route('**/api/beatdown/generate', async (route) => {
+      accept = route.request().headers()['accept'] ?? '';
+      await route.fulfill({
+        status: 200,
+        contentType: STREAM,
+        body: lines([{ type: 'intel', intel: INTEL }, PARTIAL, { type: 'done', payload: GENERATED }]),
+      });
+    });
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+
+    await expect(page.getByRole('heading', { name: fixtureDraft.title, level: 2 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /copy as slackblast/i })).toBeVisible();
+    await expect(page.getByTestId('draft-preview')).toHaveCount(0);
+    expect(accept).toContain(STREAM);
+  });
+
+  test('a stream that reports a failure shows the message, not a half draft', async ({ page }) => {
+    await mockIntel(page);
+    await page.route('**/api/beatdown/generate', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: STREAM,
+        body: lines([PARTIAL, { type: 'error', message: 'Generation failed. Please try again.' }]),
+      }),
+    );
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+
+    await expect(page.getByText('Generation failed. Please try again.')).toBeVisible();
+    await expect(page.getByTestId('draft-preview')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /generate beatdown/i })).toBeVisible();
+  });
+
+  test('a stream that ends before the draft is finished says so', async ({ page }) => {
+    await mockIntel(page);
+    await page.route('**/api/beatdown/generate', (route) =>
+      route.fulfill({ status: 200, contentType: STREAM, body: lines([PARTIAL]) }),
+    );
+
+    await page.goto('/beatdown-builder');
+    await page.getByRole('button', { name: /generate beatdown/i }).click();
+
+    await expect(page.getByText(/cut off before it finished/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /copy as slackblast/i })).toHaveCount(0);
+  });
+
   test('a template fallback draft carries a visible notice', async ({ page }) => {
     await mockIntel(page);
     await page.route('**/api/beatdown/generate', (route) =>

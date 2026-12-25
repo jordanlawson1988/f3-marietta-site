@@ -5,6 +5,12 @@ tags:
   - FNG
 aliases:
   - Co-ed
+  - Ladies
+  - Female
+  - Girlfriend
+  - Girls
+  - Woman
+  - FiA
 ---
 
 ### Question

@@ -83,7 +83,7 @@ export function FloatingAssistant() {
                     <div className="flex items-center justify-between border-b border-ink-3 px-5 py-3">
                         <div>
                             <h3 className="font-display font-semibold uppercase tracking-[.08em] text-[14px] text-bone">F3 Assistant</h3>
-                            <p className="text-xs text-bone/60">Ask me anything</p>
+                            <p className="text-xs text-bone/60">Ask me anything. Questions are saved without your name.</p>
                         </div>
                         <button
                             type="button"

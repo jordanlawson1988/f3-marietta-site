@@ -1,3 +1,5 @@
+import { logAiEvent } from '@/lib/ai/usageLog';
+import { CLAUDE_TASKS } from '@/lib/constants/aiModels';
 import { getSql } from '@/lib/db';
 import {
   AI_CALL_BLOCKED_LOG_TAG,
@@ -16,9 +18,13 @@ import {
   qualifyingAos,
   type KnowledgeDoc,
 } from '@/lib/beatdown/knowledgeRequest';
-
-// Bound prompt growth as the archive scales; newest events carry the signal.
-const MAX_SOURCE_EVENTS = 500;
+import {
+  KNOWLEDGE_MAX_SOURCE_EVENTS,
+  knowledgeFingerprint,
+  shouldRebuildKnowledge,
+  type KnowledgeSourceEvent,
+  type StoredKnowledgeSource,
+} from '@/lib/beatdown/knowledgeSource';
 
 export interface BuildKnowledgeResult {
   status: 'built' | 'skipped' | 'failed';
@@ -50,21 +56,22 @@ export async function buildBeatdownKnowledge(
       AND is_deleted = false
       AND content_text IS NOT NULL
     ORDER BY event_date DESC NULLS LAST, created_at DESC
-    LIMIT ${MAX_SOURCE_EVENTS}
-  ` as { event_date: string | null; q_name: string | null; content_text: string | null; ao_display_name: string | null }[];
+    LIMIT ${KNOWLEDGE_MAX_SOURCE_EVENTS}
+  ` as KnowledgeSourceEvent[];
 
   if (events.length === 0) return { status: 'skipped', reason: 'no_backblasts' };
 
+  // Compared by content, not by count: see knowledgeFingerprint.
+  const fingerprint = knowledgeFingerprint(events);
   if (!opts.force) {
     const latest = await sql`
-      SELECT generated_at, source_event_count
+      SELECT source_event_count, source_fingerprint
       FROM marietta_bd_knowledge
       ORDER BY generated_at DESC
       LIMIT 1
-    ` as { generated_at: string; source_event_count: number }[];
-    if (latest.length > 0 && latest[0].source_event_count === events.length) {
-      return { status: 'skipped', reason: 'no_new_backblasts' };
-    }
+    ` as StoredKnowledgeSource[];
+    const decision = shouldRebuildKnowledge(latest[0] ?? null, events, false);
+    if (!decision.rebuild) return { status: 'skipped', reason: decision.reason };
   }
 
   const grouped = new Map<string, typeof events>();
@@ -85,6 +92,7 @@ export async function buildBeatdownKnowledge(
 
   let parsed: KnowledgeDoc;
   let model: string;
+  const details = { source_event_count: events.length };
   try {
     const result = await callClaude(buildKnowledgeRequest(userPrompt, qualifyingAos(grouped)), {
       deadlineMs,
@@ -93,12 +101,23 @@ export async function buildBeatdownKnowledge(
       stream: true,
     });
     model = result.model;
-    parsed = parseKnowledgeResponse(result.text);
+    try {
+      parsed = parseKnowledgeResponse(result.text);
+    } catch (err) {
+      // Paid for, but unusable: record the cost before reporting the failure.
+      logAiEvent({ feature: 'knowledge_rebuild', outcome: 'failed', model, usage: result.usage, durationMs: Date.now() - t0, details: { ...details, reason: 'unusable_reply' } });
+      throw err;
+    }
+    logAiEvent({ feature: 'knowledge_rebuild', outcome: 'ok', model, usage: result.usage, durationMs: Date.now() - t0, details });
   } catch (err) {
     if (classifyClaudeError(err) === 'ai_model_unavailable') {
       console.error(`[buildKnowledge] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
     } else {
       console.error('[buildKnowledge] Claude call failed', describeClaudeError(err));
+    }
+    if (classifyClaudeError(err) !== null) {
+      // The API refused or timed out: nothing was produced.
+      logAiEvent({ feature: 'knowledge_rebuild', outcome: 'failed', model: CLAUDE_TASKS.beatdownKnowledge.model, durationMs: Date.now() - t0, details: { ...details, reason: classifyClaudeError(err) } });
     }
     // Class, status, type, code and request id only: never the provider's raw
     // error body, which would reach the reconcile log and the admin response.
@@ -108,8 +127,8 @@ export async function buildBeatdownKnowledge(
   const generation_ms = Date.now() - t0;
 
   const inserted = await sql`
-    INSERT INTO marietta_bd_knowledge (source_event_count, content, per_ao_summary, generation_model, generation_ms)
-    VALUES (${events.length}, ${parsed.content}, ${JSON.stringify(parsed.per_ao_summary)}, ${model}, ${generation_ms})
+    INSERT INTO marietta_bd_knowledge (source_event_count, source_fingerprint, content, per_ao_summary, generation_model, generation_ms)
+    VALUES (${events.length}, ${fingerprint}, ${parsed.content}, ${JSON.stringify(parsed.per_ao_summary)}, ${model}, ${generation_ms})
     RETURNING id
   ` as { id: number }[];
 

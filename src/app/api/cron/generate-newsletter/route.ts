@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSql } from '@/lib/db';
+import { logAiEvent } from '@/lib/ai/usageLog';
 import { generateNewsletter } from '@/lib/claude';
 import {
   NEWSLETTER_SYSTEM_PROMPT,
@@ -85,9 +86,13 @@ export async function GET(request: Request) {
   const runId = runRows[0].id;
 
   try {
+    const callStarted = Date.now();
     const result = await generateNewsletter(
       NEWSLETTER_SYSTEM_PROMPT,
-      buildUserPrompt(weekEvents, weekStart, weekEnd)
+      buildUserPrompt(weekEvents, weekStart, weekEnd),
+      undefined,
+      (model, usage) =>
+        logAiEvent({ feature: 'newsletter', outcome: 'ok', model, usage, durationMs: Date.now() - callStarted, details: { week_start: weekStart } })
     );
 
     let newsletterId;

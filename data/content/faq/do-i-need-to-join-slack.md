@@ -11,7 +11,7 @@ aliases:
 Do I need to join Slack?
 
 ### Answer
-Most F3 regions use Slack for communication. It's where the 'Second F' lives online. It's the digital locker room.
+No. You can post without it. Slack is where the region talks between workouts: it's where the 'Second F' lives online, the digital locker room.
 
 ### Related
 - Second F

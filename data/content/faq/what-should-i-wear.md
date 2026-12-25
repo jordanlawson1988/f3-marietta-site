@@ -6,6 +6,11 @@ tags:
 aliases:
   - Gear
   - Clothing
+  - Clothes
+  - Shoes
+  - Outfit
+  - Attire
+  - Dress code
 ---
 
 ### Question

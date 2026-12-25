@@ -64,3 +64,20 @@ test("answers: trimmed text, the canned reply when empty or refused, partial tex
 test("the canned reply is unchanged", () => {
   assert.equal(ASSISTANT_NO_ANSWER, "Couldn't generate an answer. Check the Glossary page or ask in Slack.");
 });
+
+test("the FAQ rides in the cached block, after the persona and before the retrieved context", () => {
+  const FAQ = "[F1] Can I bring a friend?\nYes. Bring him.";
+  const blocks = buildAssistantSystem(PERSONA, CONTEXT, FAQ);
+  assert.equal(blocks.length, 2);
+  assert.ok(blocks[0].cache_control, "persona and FAQ are stable: cached together");
+  assert.ok(blocks[0].text.startsWith(PERSONA));
+  assert.match(blocks[0].text, /--- F3 MARIETTA FAQ \(complete\) ---/);
+  assert.match(blocks[0].text, /\[F1\] Can I bring a friend\?/);
+  assert.equal(blocks[1].cache_control, undefined);
+  assert.doesNotMatch(blocks[1].text, /\[F1\]/);
+
+  // No FAQ: exactly the text sent before.
+  assert.equal(joined(buildAssistantSystem(PERSONA, CONTEXT, "")), WITH_CONTEXT);
+  const req = buildAssistantRequest(PERSONA, CONTEXT, "can my buddy come?", FAQ);
+  assert.match((req.system as { text: string }[])[0].text, /\[F1\]/);
+});
