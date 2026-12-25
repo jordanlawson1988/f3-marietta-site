@@ -11,6 +11,12 @@ aliases:
   - Bad back
   - Physical limitation
   - Recovering
+  - Injured
+  - Torn
+  - Surgery
+  - Sprain
+  - Rehab
+  - Doctor
 ---
 
 ### Question

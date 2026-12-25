@@ -1,5 +1,6 @@
 import type { SearchDoc, SearchHit } from '@/lib/search/types';
 import type { SearchSourceKind } from '@/lib/constants/searchSources';
+import { sameLengthAsTitle } from '@/lib/search/query';
 import { exactKey, expandQuery, tokenize } from '@/lib/search/tokenize';
 
 /**
@@ -104,7 +105,7 @@ export function searchIndex(index: SearchIndex, query: string, opts: SearchOptio
   for (const [i, score] of scores) {
     const d = index.docs[i];
     let s = score * (KIND_BOOST[d.doc.kind] ?? 1);
-    if (queryKey && d.normalizedTitle === queryKey) {
+    if (queryKey && d.normalizedTitle === queryKey && sameLengthAsTitle(query, d.doc.title)) {
       s += EXACT_TITLE_BONUS * (index.idf.get(tokenize(query)[0] ?? '') ?? 1);
       exact.add(i);
     }

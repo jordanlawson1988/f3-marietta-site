@@ -45,3 +45,19 @@ export function extractCoreTerm(query: string): string {
     .replace(/^(a |an |the )/, '')
     .trim();
 }
+
+function wordCount(text: string): number {
+  return text.split(/[^a-z0-9]+/i).filter(Boolean).length;
+}
+
+/**
+ * Guards the "exact title" match. Comparing with filler words removed is
+ * right for FAQ questions but too loose alone: "where do you meet" reduces to
+ * "meet", which is the glossary term "Meeting". An exact match also needs the
+ * same number of words once a leading "what is a ..." is set aside on both
+ * sides, so "What is a Merkin?" is the term Merkin and "is it a competition"
+ * is not the term Competition.
+ */
+export function sameLengthAsTitle(query: string, title: string): boolean {
+  return wordCount(extractCoreTerm(query)) === wordCount(extractCoreTerm(title));
+}

@@ -50,6 +50,10 @@ export async function GET(request: NextRequest) {
           }
         }
 
+        // Housekeeping for the AI usage log (never throws).
+        const { pruneAiEvents } = await import('@/lib/ai/usageLog');
+        await pruneAiEvents();
+
         return NextResponse.json({
             ok: true,
             processed,

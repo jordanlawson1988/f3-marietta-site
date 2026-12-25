@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
+import { isPublicAiPaused, logAiEvent, warnBudgetPaused, type AiEvent } from '@/lib/ai/usageLog';
 import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
 import { buildRegeneratePrompt } from '@/lib/beatdown/prompts/regenerate';
 import { DraftParseError, UnusableDraftError, readSection } from '@/lib/beatdown/draftGuard';
@@ -55,6 +56,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
   }
 
+  const record = (event: Omit<AiEvent, 'feature'>) =>
+    logAiEvent({
+      feature: 'beatdown_regenerate',
+      durationMs: Date.now() - t0,
+      ...event,
+      details: { ao: body.inputs.ao_display_name, section: body.section, ...event.details },
+    });
+  const templateSection = () => {
+    const generation_ms = Date.now() - t0;
+    const data = buildLocalSectionFallback(body.inputs, body.section);
+    console.warn(`[beatdown:regen:${requestId}] using local fallback ${generation_ms}ms`);
+    const payload: RegenerateSectionResponse = {
+      section: body.section,
+      data,
+      generation_ms,
+      model: LOCAL_BEATDOWN_MODEL,
+      fallback_reason: 'ai_model_busy',
+    };
+    return NextResponse.json(payload);
+  };
+
+  // The public daily budget: past it the Q gets the template section.
+  if (await isPublicAiPaused()) {
+    warnBudgetPaused('beatdown_regenerate', requestId);
+    return templateSection();
+  }
+
+  let billed: Pick<AiEvent, 'model' | 'usage'> = {};
   try {
     const ctx = await buildBeatdownContext(body.inputs);
     const staticCtx = loadStaticContext(body.inputs);
@@ -86,6 +115,8 @@ export async function POST(request: NextRequest) {
       deadlineMs,
       maxRetries: BEATDOWN_MAX_RETRIES,
     });
+    // From here the call is paid for, whatever readSection makes of the reply.
+    billed = { model: result.model, usage: result.usage };
 
     // Unparseable reply: DraftParseError (503). Placeholder content:
     // UnusableDraftError (template section, like a busy model).
@@ -96,6 +127,7 @@ export async function POST(request: NextRequest) {
         `${result.fallbackServed ? ' refusal_fallback=served' : ''}` +
         ` cache_read=${result.usage.cache_read_input_tokens ?? 0}`
     );
+    record({ outcome: 'ok', ...billed });
     return NextResponse.json({ section: body.section, data: sectionData, generation_ms, model: result.model });
   } catch (err) {
     const failure = regenerateFailure(err);
@@ -107,6 +139,7 @@ export async function POST(request: NextRequest) {
       } else {
         console.error(`[beatdown:regen:${requestId}] ${AI_CALL_BLOCKED_LOG_TAG}`, describeClaudeError(err));
       }
+      record({ outcome: 'failed', ...billed, details: { reason: 'unavailable' } });
       return NextResponse.json(
         { error: 'ai_unavailable', message: AI_UNAVAILABLE_MESSAGE },
         { status: 503 }
@@ -119,20 +152,12 @@ export async function POST(request: NextRequest) {
       } else {
         console.error(`[beatdown:regen:${requestId}] error`, describeClaudeError(err));
       }
-      const generation_ms = Date.now() - t0;
-      const data = buildLocalSectionFallback(body.inputs, body.section);
-      console.warn(`[beatdown:regen:${requestId}] using local fallback ${generation_ms}ms`);
-      const payload: RegenerateSectionResponse = {
-        section: body.section,
-        data,
-        generation_ms,
-        model: LOCAL_BEATDOWN_MODEL,
-        fallback_reason: 'ai_model_busy',
-      };
-      return NextResponse.json(payload);
+      record({ outcome: 'fallback', ...billed, details: { reason: 'busy' } });
+      return templateSection();
     }
 
     console.error(`[beatdown:regen:${requestId}] error`, err);
+    record({ outcome: 'failed', ...billed, details: { reason: 'error' } });
     return NextResponse.json({ error: 'generation_error' }, { status: 500 });
   }
 }

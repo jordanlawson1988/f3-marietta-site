@@ -2,10 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { getSql } from '@/lib/db';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
-import { buildBeatdownContext, loadStaticContext } from '@/lib/beatdown/buildContext';
+import { isPublicAiPaused, logAiEvent, warnBudgetPaused } from '@/lib/ai/usageLog';
+import { buildBeatdownContext, loadStaticContext, type BeatdownContext } from '@/lib/beatdown/buildContext';
 import { shapeIntel } from '@/lib/beatdown/intel';
+import { partialDraft, partialDraftKey } from '@/lib/beatdown/partialDraft';
+import {
+  BEATDOWN_STREAM_CONTENT_TYPE,
+  encodeStreamEvent,
+  wantsDraftStream,
+  type GenerateStreamEvent,
+} from '@/lib/beatdown/stream';
 import { buildUserPrompt } from '@/lib/beatdown/prompts/user';
-import { DraftParseError, UnusableDraftError, readDraft } from '@/lib/beatdown/draftGuard';
+import { readDraft } from '@/lib/beatdown/draftGuard';
 import {
   AI_CALL_BLOCKED_LOG_TAG,
   ClaudeDeadlineError,
@@ -28,7 +36,9 @@ import {
   type BeatdownInputs,
   type BeatdownEquipment,
   type BeatdownFocus,
+  type BeatdownIntel,
   type BeatdownTheme,
+  type FallbackReason,
   type GenerateBeatdownResponse,
 } from '@/types/beatdown';
 
@@ -43,6 +53,25 @@ const VALID_FOCUS: BeatdownFocus[] = ['full', 'legs', 'core', 'upper', 'cardio']
 const VALID_EQUIPMENT: BeatdownEquipment[] = ['bodyweight', 'coupon', 'sandbag', 'kettlebell', 'sled'];
 const VALID_THEME = ['fng-friendly', 'holiday', 'q-school', 'birthday-q', 'ruck', 'honor'] as const;
 
+const GENERATION_FAILED = 'Generation failed. Please try again.';
+
+interface GenerateJob {
+  inputs: BeatdownInputs;
+  ctx: BeatdownContext;
+  intel: BeatdownIntel;
+  userPrompt: string;
+  requestId: string;
+  t0: number;
+}
+
+type GenerateResult = { served: true; payload: GenerateBeatdownResponse } | { served: false };
+
+/**
+ * POST /api/beatdown/generate. A client that sends
+ * `Accept: application/x-ndjson` gets the draft as it is written (intel,
+ * partial drafts, then the final response; see lib/beatdown/stream.ts). Any
+ * other client gets the final response as JSON, as before.
+ */
 export async function POST(request: NextRequest) {
   const requestId = randomUUID().slice(0, 8);
   const t0 = Date.now();
@@ -98,10 +127,101 @@ export async function POST(request: NextRequest) {
     usage: ctx.usage,
   });
 
-  // Every failure below ends in the template draft except a bug. A missing
-  // ANTHROPIC_API_KEY surfaces from callClaude as ClaudeNotConfiguredError
-  // (unavailable, tagged log); too little budget left skips the call (busy).
+  const job: GenerateJob = { inputs, ctx, intel, userPrompt, requestId, t0 };
+
+  if (!wantsDraftStream(request)) {
+    const result = await runGenerate(job);
+    return result.served
+      ? NextResponse.json(result.payload)
+      : NextResponse.json({ error: 'generation_error', message: GENERATION_FAILED }, { status: 500 });
+  }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      // If the Q closes the tab the stream is gone; the call still finishes
+      // (and is recorded), it just has nowhere to write.
+      let open = true;
+      const send = (event: GenerateStreamEvent) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(encodeStreamEvent(event)));
+        } catch {
+          open = false;
+        }
+      };
+
+      send({ type: 'intel', intel });
+      let shown = '';
+      const result = await runGenerate(job, (text) => {
+        const draft = partialDraft(text);
+        const key = partialDraftKey(draft);
+        if (key === shown) return;
+        shown = key;
+        send({ type: 'partial', draft });
+      });
+      send(result.served ? { type: 'done', payload: result.payload } : { type: 'error', message: GENERATION_FAILED });
+      if (open) {
+        try {
+          controller.close();
+        } catch {
+          // Already closed by the client.
+        }
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      'Content-Type': `${BEATDOWN_STREAM_CONTENT_TYPE}; charset=utf-8`,
+      // no-transform and X-Accel-Buffering keep proxies from holding the lines back.
+      'Cache-Control': 'no-store, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}
+
+/**
+ * One generation, start to finish. Never throws: every failure but a bug ends
+ * in the template draft. A missing ANTHROPIC_API_KEY surfaces from callClaude
+ * as ClaudeNotConfiguredError (unavailable, tagged log); too little budget
+ * left skips the call (busy). `onText`, when given, streams the reply.
+ */
+async function runGenerate(job: GenerateJob, onText?: (textSoFar: string) => void): Promise<GenerateResult> {
+  const { inputs, ctx, intel, userPrompt, requestId, t0 } = job;
+  const details = {
+    ao: inputs.ao_display_name,
+    focus: inputs.focus,
+    theme: inputs.theme,
+    length_min: inputs.length_min,
+    knowledge_version: ctx.knowledgeVersion,
+    streamed: Boolean(onText),
+  };
+
+  const template = (fallbackReason: FallbackReason): GenerateResult => {
+    const draft = buildLocalBeatdownFallback(inputs);
+    const generation_ms = Date.now() - t0;
+    console.warn(`[beatdown:${requestId}] using local fallback reason=${fallbackReason} ${generation_ms}ms`);
+    return {
+      served: true,
+      payload: {
+        title: draft.title,
+        sections: draft.sections,
+        generation_ms,
+        model: LOCAL_BEATDOWN_MODEL,
+        knowledge_version: ctx.knowledgeVersion,
+        intel,
+        fallback_reason: fallbackReason,
+      },
+    };
+  };
+
   try {
+    // The public daily budget: past it the Q still gets the template draft.
+    if (await isPublicAiPaused()) {
+      warnBudgetPaused('beatdown_generate', requestId);
+      return template('ai_model_busy');
+    }
+
     const deadlineMs = beatdownDeadlineMs('generate', t0);
     if (deadlineMs === null) {
       const left = BEATDOWN_BUDGETS.generate.routeBudgetMs - (Date.now() - t0);
@@ -112,11 +232,27 @@ export async function POST(request: NextRequest) {
     const result = await callClaude(buildGenerateRequest(userPrompt, inputs.length_min), {
       deadlineMs,
       maxRetries: BEATDOWN_MAX_RETRIES,
+      ...(onText ? { onText } : {}),
     });
 
     // Parse, then reject empty or placeholder content (DraftParseError /
     // UnusableDraftError, both served as the template).
-    const draft = readDraft(result.text);
+    let draft;
+    try {
+      draft = readDraft(result.text);
+    } catch (err) {
+      // The model was called and billed even though its draft is unusable.
+      logAiEvent({
+        feature: 'beatdown_generate',
+        outcome: 'fallback',
+        model: result.model,
+        usage: result.usage,
+        durationMs: Date.now() - t0,
+        details: { ...details, reason: 'unusable_draft' },
+      });
+      console.warn(`[beatdown:${requestId}] no usable draft: ${err instanceof Error ? err.message : err}`);
+      return template('ai_model_busy');
+    }
     const generation_ms = Date.now() - t0;
 
     console.log(
@@ -124,23 +260,31 @@ export async function POST(request: NextRequest) {
         `${result.fallbackServed ? ' refusal_fallback=served' : ''}` +
         ` cache_read=${result.usage.cache_read_input_tokens ?? 0}`
     );
-    const payload: GenerateBeatdownResponse = {
-      title: draft.title,
-      sections: draft.sections,
-      generation_ms,
+    logAiEvent({
+      feature: 'beatdown_generate',
+      outcome: 'ok',
       model: result.model,
-      knowledge_version: ctx.knowledgeVersion,
-      intel,
+      usage: result.usage,
+      durationMs: generation_ms,
+      details,
+    });
+    return {
+      served: true,
+      payload: {
+        title: draft.title,
+        sections: draft.sections,
+        generation_ms,
+        model: result.model,
+        knowledge_version: ctx.knowledgeVersion,
+        intel,
+      },
     };
-    return NextResponse.json(payload);
   } catch (err) {
     const fallbackReason = generateFallbackReason(err);
     if (!fallbackReason) {
       console.error(`[beatdown:${requestId}] generate error`, err);
-      return NextResponse.json(
-        { error: 'generation_error', message: 'Generation failed. Please try again.' },
-        { status: 500 }
-      );
+      logAiEvent({ feature: 'beatdown_generate', outcome: 'failed', durationMs: Date.now() - t0, details });
+      return { served: false };
     }
 
     if (fallbackReason === 'ai_model_unavailable') {
@@ -151,25 +295,19 @@ export async function POST(request: NextRequest) {
         `[beatdown:${requestId}] ${AI_CALL_BLOCKED_LOG_TAG} serving local fallback`,
         describeClaudeError(err)
       );
-    } else if (err instanceof ClaudeStopError || err instanceof DraftParseError || err instanceof UnusableDraftError) {
+    } else if (err instanceof ClaudeStopError) {
       console.warn(`[beatdown:${requestId}] no usable draft: ${err.message}`);
     } else {
       console.error(`[beatdown:${requestId}] generate error`, describeClaudeError(err));
     }
 
-    const draft = buildLocalBeatdownFallback(inputs);
-    const generation_ms = Date.now() - t0;
-    console.warn(`[beatdown:${requestId}] using local fallback reason=${fallbackReason} ${generation_ms}ms`);
-    const payload: GenerateBeatdownResponse = {
-      title: draft.title,
-      sections: draft.sections,
-      generation_ms,
-      model: LOCAL_BEATDOWN_MODEL,
-      knowledge_version: ctx.knowledgeVersion,
-      intel,
-      fallback_reason: fallbackReason,
-    };
-    return NextResponse.json(payload);
+    logAiEvent({
+      feature: 'beatdown_generate',
+      outcome: 'fallback',
+      durationMs: Date.now() - t0,
+      details: { ...details, reason: fallbackReason },
+    });
+    return template(fallbackReason);
   }
 }
 

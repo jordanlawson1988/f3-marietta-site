@@ -146,6 +146,22 @@ export function getStaticDocs(): SearchDoc[] {
   return cachedDocs;
 }
 
+let cachedFaq: SearchDoc[] | null = null;
+
+/**
+ * Every FAQ entry, sorted by id. The order is part of the cached answer
+ * prompt (entry N is cited as [FN]), so it must not depend on file-system
+ * order.
+ */
+export function getFaqDocs(): SearchDoc[] {
+  if (!cachedFaq) {
+    cachedFaq = getStaticDocs()
+      .filter((d) => d.kind === 'faq')
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+  return cachedFaq;
+}
+
 /** The static documents' index, built once per server instance. */
 export function getStaticIndex(): SearchIndex {
   if (!cachedIndex) cachedIndex = buildIndex(getStaticDocs());

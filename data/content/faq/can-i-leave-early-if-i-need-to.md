@@ -5,6 +5,11 @@ tags:
   - FNG
 aliases:
   - Work schedule
+  - Head out
+  - Go early
+  - Cut out
+  - Before it ends
+  - Over
 ---
 
 ### Question

@@ -26,7 +26,8 @@ test.describe('AMA Widget UI', () => {
         // Wait for panel animation
         await page.waitForTimeout(300);
 
-        const subtitle = page.getByText('Ask me anything', { exact: true });
+        // The subtitle also says what is kept: questions go in the usage log.
+        const subtitle = page.getByText('Ask me anything. Questions are saved without your name.', { exact: true });
         await expect(subtitle).toBeVisible();
     });
 

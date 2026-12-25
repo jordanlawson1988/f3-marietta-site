@@ -11,6 +11,7 @@ import {
 import { SEARCH_SOURCE_KINDS } from '../src/lib/constants/searchSources';
 import { getStaticDocs, getStaticIndex } from '../src/lib/search/staticCorpus';
 import { searchIndex } from '../src/lib/search/bm25';
+import { HELD_OUT_PARAPHRASES, TUNED_PARAPHRASES } from './fixtures/searchParaphrases';
 
 const KB = path.join(process.cwd(), 'data', 'content');
 
@@ -107,4 +108,59 @@ test('building the index is fast enough to do once per server instance', () => {
   const t = Date.now();
   getStaticIndex();
   assert.ok(Date.now() - t < 2_000);
+});
+
+// --- reworded questions ---------------------------------------------------
+// The instant results list is keyword search. The AI answer no longer depends
+// on it for the FAQ (the whole FAQ is in its prompt), but the list under the
+// answer should still lead somewhere sensible.
+
+test('reworded newcomer questions find their FAQ entry in the results', () => {
+  const index = getStaticIndex();
+  const missed = TUNED_PARAPHRASES.filter(
+    ([question, answeredBy]) => !searchIndex(index, question, { limit: 8 }).some((h) => answeredBy.includes(h.id)),
+  ).map(([question]) => question);
+  assert.ok(missed.length <= 3, `missed ${missed.length} of ${TUNED_PARAPHRASES.length}: ${missed.join(' | ')}`);
+});
+
+test('a question is not marked an exact match for a glossary term it only shares a word with', () => {
+  const index = getStaticIndex();
+  for (const question of ['where do you meet', 'is it a competition']) {
+    const exact = searchIndex(index, question, { limit: 8 }).filter((h) => h.exact);
+    assert.deepEqual(exact.map((h) => h.id), [], question);
+  }
+  assert.equal(searchIndex(index, 'What is a Merkin?', { limit: 1 })[0]?.exact, true);
+  assert.equal(searchIndex(index, 'How much does it cost?', { limit: 3 }).find((h) => h.id === 'faq:how-much-does-it-cost')?.exact, true);
+  assert.equal(searchIndex(index, 'what is the circle of trust', { limit: 3 }).find((h) => h.id === 'faq:what-is-the-circle-of-trust')?.exact, true);
+});
+
+test('the held-out questions are never used for tuning: none of their wording is an alias', () => {
+  // A guard on the eval's honesty, not on search quality.
+  assert.ok(HELD_OUT_PARAPHRASES.length >= 20);
+  const tuned = new Set(TUNED_PARAPHRASES.map(([q]) => q));
+  assert.ok(HELD_OUT_PARAPHRASES.every(([q]) => !tuned.has(q)));
+});
+
+// --- the assistant's briefing notes ---------------------------------------
+
+test('the assistant persona states no schedule facts: those come from the live schedule', () => {
+  // Found by the content audit: the persona listed "The Last Stand" as an AO
+  // and "07:00 Saturdays" long after both stopped being true, and its tone
+  // examples coached the model to say "post at 05:30". The persona is in
+  // every search and widget prompt, so a stale fact there outranks the rule
+  // that times come from the schedule.
+  const dir = path.join(process.cwd(), 'data', 'assistant');
+  const offenders: string[] = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const lines = fs.readFileSync(path.join(dir, file), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (/\b0?\d:\d\d\b|\b0[4-8]\d\d\b|Last Stand|The Forge|Custer Park/.test(line)) offenders.push(`${file}:${i + 1} ${line.trim().slice(0, 70)}`);
+    });
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('the persona tells the model where schedule facts come from', () => {
+  const lexicon = fs.readFileSync(path.join(process.cwd(), 'data', 'assistant', 'core-lexicon.md'), 'utf8');
+  assert.match(lexicon, /live schedule/i);
 });

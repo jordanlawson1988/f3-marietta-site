@@ -46,6 +46,32 @@ test.describe('Home page search', () => {
     await expect(answer).toContainText('AI answer by Claude');
   });
 
+  test('an FAQ entry the answer cites leads the results, even when keyword search did not find it', async ({ page }) => {
+    // The real search for this wording returns glossary noise; the answer
+    // (mocked here, as CI has no model) rests on the FAQ entry.
+    const cited = {
+      id: 'faq:zz-not-a-keyword-hit',
+      kind: 'faq',
+      title: 'Is F3 for women too?',
+      snippet: 'F3 is for men. FiA is the sister organization.',
+      url: '/faq#is-f3-for-women-too',
+      score: 0,
+    };
+    await page.route('**/api/search/answer', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ answer: 'F3 is for men; FiA is for women.', basis: 'knowledge', sources: [cited], model: 'claude-sonnet-5-6' }),
+      }),
+    );
+    await askBox(page).fill('zebra giraffe question');
+    await page.locator('#ask').getByRole('button', { name: /^Ask/ }).click();
+    await expect(page.getByTestId('ask-answer')).toHaveAttribute('data-basis', 'knowledge');
+    const first = page.getByTestId('ask-hit').first();
+    await expect(first).toHaveAttribute('href', '/faq#is-f3-for-women-too');
+    await expect(first).toContainText('Cited');
+  });
+
   test('when the AI answer is unavailable, the knowledge base results remain', async ({ page }) => {
     await page.route('**/api/search/answer', (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"ai_unavailable"}' }),

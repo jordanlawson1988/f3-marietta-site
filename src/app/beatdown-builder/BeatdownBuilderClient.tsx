@@ -5,8 +5,17 @@ import BeatdownForm from '@/components/beatdown/BeatdownForm';
 import BeatdownDisplay from '@/components/beatdown/BeatdownDisplay';
 import MusterLog from '@/components/beatdown/MusterLog';
 import IntelRail from '@/components/beatdown/IntelRail';
+import DraftPreview from '@/components/beatdown/DraftPreview';
+import type { PartialBeatdownDraft } from '@/lib/beatdown/partialDraft';
+import { BEATDOWN_STREAM_CONTENT_TYPE, createStreamDecoder } from '@/lib/beatdown/stream';
 import { FOCUS_OPTIONS, normalizeFallbackReason } from '@/types/beatdown';
-import type { BeatdownDraft, BeatdownInputs, BeatdownIntel, FallbackReason } from '@/types/beatdown';
+import type {
+  BeatdownDraft,
+  BeatdownInputs,
+  BeatdownIntel,
+  FallbackReason,
+  GenerateBeatdownResponse,
+} from '@/types/beatdown';
 
 interface AoOption {
   id: string;
@@ -39,6 +48,9 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   const [fallbackReason, setFallbackReason] = useState<FallbackReason | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The draft while the model is still writing it. A preview only: what the
+  // Q edits is the checked draft that arrives at the end.
+  const [partial, setPartial] = useState<PartialBeatdownDraft | null>(null);
 
   // One fetch per AO change, aborted if the Q keeps switching — otherwise a
   // slow first request can land after a faster second and show the wrong AO's
@@ -66,29 +78,62 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
     return () => controller.abort();
   }, [aoId]);
 
+  function showDraft(data: GenerateBeatdownResponse) {
+    setDraft({ title: data.title, sections: data.sections });
+    setGenerationMs(data.generation_ms);
+    setModel(data.model);
+    setKnowledgeVersion(data.knowledge_version);
+    setDraftIntel((data.intel as BeatdownIntel) ?? null);
+    setFallbackReason(normalizeFallbackReason(data.fallback_reason));
+  }
+
   async function handleGenerate(formInputs: BeatdownInputs) {
     setError(null);
     setFallbackReason(null);
+    setPartial(null);
     setLoading(true);
     setInputs(formInputs);
     try {
       const resp = await fetch('/api/beatdown/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Asks for the draft as it is written. A plain JSON reply (an error,
+        // or a server that does not stream) is still handled below.
+        headers: { 'Content-Type': 'application/json', Accept: BEATDOWN_STREAM_CONTENT_TYPE },
         body: JSON.stringify(formInputs),
       });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data?.message || data?.error || 'Generation failed');
-      setDraft({ title: data.title, sections: data.sections });
-      setGenerationMs(data.generation_ms);
-      setModel(data.model);
-      setKnowledgeVersion(data.knowledge_version);
-      setDraftIntel((data.intel as BeatdownIntel) ?? null);
-      setFallbackReason(normalizeFallbackReason(data.fallback_reason));
+
+      const streamed = resp.ok && resp.body && (resp.headers.get('content-type') ?? '').includes(BEATDOWN_STREAM_CONTENT_TYPE);
+      if (!streamed) {
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.message || data?.error || 'Generation failed');
+        showDraft(data as GenerateBeatdownResponse);
+        return;
+      }
+
+      const outcome: { payload: GenerateBeatdownResponse | null; error: string | null } = { payload: null, error: null };
+      const decoder = createStreamDecoder((event) => {
+        if (event.type === 'partial') setPartial(event.draft);
+        else if (event.type === 'done') outcome.payload = event.payload;
+        else if (event.type === 'error') outcome.error = event.message;
+      });
+      const reader = resp.body!.getReader();
+      const text = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        decoder.push(text.decode(value, { stream: true }));
+      }
+      decoder.push(text.decode());
+      decoder.end();
+
+      if (outcome.error) throw new Error(outcome.error);
+      if (!outcome.payload) throw new Error('The draft was cut off before it finished. Please try again.');
+      showDraft(outcome.payload);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setLoading(false);
+      setPartial(null);
     }
   }
 
@@ -129,6 +174,10 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
               readCount={intel?.sources.length ?? 0}
               focusLabel={FOCUS_OPTIONS.find((o) => o.value === inputs.focus)?.label ?? inputs.focus}
             />
+          )}
+
+          {loading && partial && (partial.title || partial.cot || partial.warmup || partial.thang) && (
+            <DraftPreview draft={partial} />
           )}
 
           {error && (

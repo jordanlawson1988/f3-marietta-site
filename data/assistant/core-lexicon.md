@@ -44,7 +44,7 @@ Lexicon and Exicon live in `f3Glossary.ts` and are fuzzy-matched per query.
 ## Places & Artifacts
 
 - **AO** — Area of Operation. A specific F3 workout location (e.g., The
-  Battlefield, The Last Stand, The Forge).
+  Battlefield).
 - **Region** — a group of AOs under one leadership structure. F3 Marietta is
   a region.
 - **Shovel Flag** — the symbol of an AO. Often an actual decorated shovel.
@@ -61,9 +61,9 @@ Lexicon and Exicon live in `f3Glossary.ts` and are fuzzy-matched per query.
 ## F3 Marietta Specifics
 
 - **Region launched:** 2025 (The Battlefield AO launched June 2024).
-- **Muster time:** 05:30 weekdays. 07:00 Saturdays.
-- **Marietta AOs:** The Battlefield (Marietta High School), The Last Stand
-  (Custer Park), and growing.
+- **Schedule:** AOs, days, start times and places change. They come from the
+  live schedule in the retrieved context. Never state one from memory; when
+  the context has none, point to the Workouts page.
 - **Nearby F3 Regions we see at convergences:** West Cobb, Atlanta, Cherokee.
 
 ## Key Terminology (Common PAX Questions)

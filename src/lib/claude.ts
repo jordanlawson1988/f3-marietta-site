@@ -91,6 +91,13 @@ export interface ClaudeCallOptions {
   maxRetries: number;
   /** Stream and read the final message (long requests). */
   stream?: boolean;
+  /**
+   * Streams, and is called with the reply text so far each time more arrives,
+   * for showing a draft while it is being written. A preview only: the result
+   * of the call is still the checked final message. After a refusal fallback
+   * the text starts over from the model that took the request.
+   */
+  onText?: (textSoFar: string) => void;
   client?: ClaudeClient;
 }
 
@@ -133,9 +140,23 @@ export async function callClaude(params: ClaudeRequest, opts: ClaudeCallOptions)
 
   let message: ClaudeMessage;
   try {
-    message = opts.stream
-      ? await client.beta.messages.stream(params, requestOptions).finalMessage()
-      : await client.beta.messages.create(params, requestOptions);
+    if (opts.onText) {
+      const onText = opts.onText;
+      const stream = client.beta.messages.stream(params, requestOptions);
+      stream.on('text', (_delta, snapshot) => {
+        // The preview must never take the call down with it.
+        try {
+          onText(snapshot);
+        } catch (err) {
+          console.warn('[claude] onText listener threw:', err instanceof Error ? err.message : err);
+        }
+      });
+      message = await stream.finalMessage();
+    } else {
+      message = opts.stream
+        ? await client.beta.messages.stream(params, requestOptions).finalMessage()
+        : await client.beta.messages.create(params, requestOptions);
+    }
   } catch (err) {
     if (signal.aborted) throw new ClaudeDeadlineError(opts.deadlineMs, { cause: err });
     throw err;
@@ -185,24 +206,36 @@ const CAPTION_SCHEMA = objectSchema({
 });
 const NEWSLETTER_SCHEMA = objectSchema({ title: STRING, body_markdown: STRING, body_slack_mrkdwn: STRING });
 
-async function generateJson<T>(task: ClaudeTask, parts: ClaudeRequestParts, client?: ClaudeClient): Promise<T> {
+/** Told the model and token counts of a finished call, for the usage log. */
+export type ClaudeMeter = (model: string, usage: ClaudeResult['usage']) => void;
+
+async function generateJson<T>(
+  task: ClaudeTask,
+  parts: ClaudeRequestParts,
+  client?: ClaudeClient,
+  meter?: ClaudeMeter,
+): Promise<T> {
   const result = await callClaude(buildClaudeRequest(task, parts), {
     deadlineMs: AUTOMATION_DEADLINE_MS,
     maxRetries: AUTOMATION_MAX_RETRIES,
     client,
   });
+  // Metered before parsing: a reply that does not parse was still paid for.
+  meter?.(result.model, result.usage);
   return JSON.parse(result.text) as T;
 }
 
 export async function generateCaption(
   systemPrompt: string,
   userPrompt: string,
-  client?: ClaudeClient
+  client?: ClaudeClient,
+  meter?: ClaudeMeter
 ): Promise<CaptionGeneration> {
   const parsed = await generateJson<CaptionGeneration>(
     CLAUDE_TASKS.caption,
     { system: systemPrompt, user: userPrompt, maxTokens: 4096, schema: CAPTION_SCHEMA },
-    client
+    client,
+    meter
   );
   if (!parsed.caption || !Array.isArray(parsed.hashtags)) {
     throw new Error('Claude returned unexpected JSON structure for caption');
@@ -213,12 +246,14 @@ export async function generateCaption(
 export async function generateNewsletter(
   systemPrompt: string,
   userPrompt: string,
-  client?: ClaudeClient
+  client?: ClaudeClient,
+  meter?: ClaudeMeter
 ): Promise<{ title: string; body_markdown: string; body_slack_mrkdwn: string }> {
   const parsed = await generateJson<{ title: string; body_markdown: string; body_slack_mrkdwn: string }>(
     CLAUDE_TASKS.newsletter,
     { system: systemPrompt, user: userPrompt, maxTokens: 12_000, schema: NEWSLETTER_SCHEMA },
-    client
+    client,
+    meter
   );
   if (!parsed.body_slack_mrkdwn) {
     throw new Error('Claude returned unexpected JSON structure for newsletter');
