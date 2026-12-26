@@ -10,6 +10,7 @@ import { FEATURED_FAQ_SLUGS } from "../src/lib/constants/faqFeatured";
 import { SITE_PAGES } from "../src/lib/search/sitePages";
 import { HERO_SLOTS } from "../src/lib/constants/heroSlots";
 import { KpiTile } from "../src/components/stats/KpiTile";
+import { FIRST_TIMER_PAGE_INSIDER, FIRST_TIMER_PAGE_INSIDER_CAPS } from "./fixtures/insiderTerms";
 
 /**
  * The site was trimmed on 2026-12-26 (Jordan: "too verbose", "plain language
@@ -168,8 +169,8 @@ test("insider words are off the first-timer path", () => {
     "src/components/layout/TopBar.tsx",
     "src/components/layout/Footer.tsx",
   ];
-  const insider = /\bmuster\b|posts of assembly|\bthe gloom\b|\bfall in\b|first whistle|the thang/i;
-  const insiderCaps = /\bHIM\b|\bAOs?\b|\bPAX\b|\bFNGs\b/;
+  const insider = FIRST_TIMER_PAGE_INSIDER;
+  const insiderCaps = FIRST_TIMER_PAGE_INSIDER_CAPS;
   for (const file of files) {
     // JSX text and string literals only: identifiers such as aoName are code.
     const words = copyOf(file)

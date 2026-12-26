@@ -1,17 +1,18 @@
 ---
-title: What is 'Mumble Chatter'?
-category: Culture
+title: "What is mumble chatter?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
   - Talking
+  - Mumblechatter
 ---
 
 ### Question
-What is 'Mumble Chatter'?
+What is mumble chatter?
 
 ### Answer
-It's the joking and complaining that builds camaraderie while we suffer together. It makes the workout go faster.
+The joking and good-natured complaining that goes on during a workout.
 
 ### Related
 - Second F

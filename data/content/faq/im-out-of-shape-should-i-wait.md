@@ -1,6 +1,6 @@
 ---
-title: I'm out of shape - should I wait?
-category: Fitness
+title: "I'm out of shape. Should I wait?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -11,10 +11,10 @@ aliases:
 ---
 
 ### Question
-I'm out of shape - should I wait?
+I'm out of shape. Should I wait?
 
 ### Answer
-No. You don't get in shape to do F3; you do F3 to get in shape. We never leave a man behind. The 'Six' is always protected.
+No. Come as you are. You can slow down, rest, or swap any exercise for an easier one, and nobody gets left behind. Plenty of us started out of shape.
 
 ### Related
 - Pick up the Six

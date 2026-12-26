@@ -8,6 +8,7 @@ import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { ClipFrame } from "@/components/ui/brand/ClipFrame";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { EyebrowLabel } from "@/components/ui/brand/EyebrowLabel";
+import { FAQ_CATEGORIES } from "@/lib/constants/faqCategories";
 import { Folder, FileText, Search, Plus, Save, Eye, Edit3, Code, ChevronRight, ChevronDown } from "lucide-react";
 
 // --- Types ---
@@ -230,7 +231,7 @@ export default function KBAdminPage() {
 
         let content = "";
         if (newFolder === "faq") {
-            content = `---\ntitle: ${newTitle}\ncategory: New to F3\ntags: []\naliases: []\n---\n\n### Question\n${newTitle}\n\n### Answer\n\n\n### Related\n- \n`;
+            content = `---\ntitle: ${newTitle}\ncategory: ${FAQ_CATEGORIES[0]}\ntags: []\naliases: []\n---\n\n### Question\n${newTitle}\n\n### Answer\n\n\n### Related\n- \n`;
         } else if (newFolder === "lexicon") {
             content = `---\ntitle: ${newTitle}\ncategory: Term\ntags: []\naliases: []\n---\n\n### Definition\n\n\n### How it's used\n\n\n### Variations\n- \n\n### Notes\n\n\n### Related terms\n- \n`;
         } else if (newFolder === "exicon") {

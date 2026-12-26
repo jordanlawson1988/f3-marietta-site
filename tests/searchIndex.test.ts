@@ -4,6 +4,17 @@ import { tokenize, expandQuery } from '../src/lib/search/tokenize';
 import { buildIndex, searchIndex } from '../src/lib/search/bm25';
 import type { SearchDoc } from '../src/lib/search/types';
 
+test('HIM in capitals is the F3 word, not the pronoun', () => {
+  // "him" is a filler word, so "What is a HIM?" used to search for nothing
+  // and the glossary entry for HIM could not be found by its own name.
+  assert.deepEqual(tokenize('What is a HIM?'), ['f3him']);
+  assert.deepEqual(tokenize('HIMs lead'), ['f3him', 'lead']);
+  assert.deepEqual(tokenize('Tell him to bring gloves'), ['bring', 'glove']);
+  // Typed in lowercase, a question with nothing else in it still means the term.
+  assert.deepEqual(expandQuery('what is a him').map((t) => t.term), ['f3him']);
+  assert.ok(!expandQuery('can I bring him along').some((t) => t.term === 'f3him'));
+});
+
 test('tokenize lowercases, drops stopwords and folds plurals and smart quotes', () => {
   assert.deepEqual(tokenize('What are the MERKINS?'), ['merkin']);
   assert.deepEqual(tokenize('Who Q’d Kenmo?'), ['qd', 'kenmo']);

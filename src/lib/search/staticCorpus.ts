@@ -19,14 +19,17 @@ import type { SearchDoc } from '@/lib/search/types';
 const DATA_DIR = path.join(process.cwd(), 'data');
 const KB_DIR = path.join(DATA_DIR, 'content');
 
-/** The region knowledge docs, each split into one document per "## " section. */
+/**
+ * The region knowledge docs, each split into one document per "## " section.
+ * data/faq.md is not one of them: it was an older six-question copy of the
+ * FAQ in data/content/faq, and indexing both listed the same answer twice.
+ */
 const KNOWLEDGE_DOCS = [
   { id: 'about', file: 'f3-about.md', url: '/about' },
   { id: 'mission', file: 'f3-mission-core-principles.md', url: '/about' },
   { id: 'first-workout', file: 'f3-first-workout.md', url: '/new-here' },
   { id: 'leadership', file: 'f3-leadership.md', url: '/about' },
   { id: 'marietta', file: 'f3-marietta-region.md', url: '/about' },
-  { id: 'faq-basics', file: 'faq.md', url: '/faq' },
 ] as const;
 
 /** Markdown to plain text: headings, emphasis, links, lists and code marks removed. */

@@ -1,17 +1,18 @@
 ---
-title: What is an 'EH'?
-category: Term
+title: "What is an EH?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
   - The Invite
+  - Emotional Headlock
 ---
 
 ### Question
-What is an 'EH'?
+What is an EH?
 
 ### Answer
-The process of inviting a man to join F3. One man reaching out to another.
+Short for Emotional Headlock, F3's joke name for talking another man into coming to a workout.
 
 ### Related
 - Sad Clown

@@ -1,17 +1,18 @@
 ---
-title: How many guys show up?
-category: Culture
+title: "How many guys show up?"
+category: At the workout
 tags:
   - FNG
 aliases:
   - Attendance
+  - Turnout
 ---
 
 ### Question
 How many guys show up?
 
 ### Answer
-It varies by AO. It could be 5 guys or 50. Every man matters the same. Small groups build deeper bonds.
+It changes by location and day. The Stats page shows the average turnout.
 
 ### Related
 - AO

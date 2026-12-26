@@ -98,6 +98,36 @@ test.describe("FAQ page", () => {
     await expect(page.getByTestId("faq-count")).toContainText(/\d+ matched/);
   });
 
+  test("the full list is grouped the way a newcomer looks for it, with term definitions last", async ({ page }) => {
+    await page.goto("/faq");
+    await page.getByRole("button", { name: /^Show all \d+ questions$/ }).click();
+    const groups = page.getByTestId("faq-group");
+    await expect(groups.locator("h2")).toHaveText([
+      "Before you come",
+      "At the workout",
+      "About F3",
+      "Getting more involved",
+      "Words you'll hear",
+    ]);
+    // Each group leads with the questions the page opens on.
+    await expect(groups.first().locator("button[aria-expanded]").first()).toHaveText(/What happens at my first workout\?/);
+    await expect(groups.last().getByRole("link", { name: /All F3 terms/ })).toHaveAttribute("href", "/glossary");
+  });
+
+  test("a page an answer names is a link to that page", async ({ page }) => {
+    await page.goto("/faq");
+    const row = page.locator("#do-i-need-to-sign-up");
+    await row.getByRole("button").click();
+    await expect(row.getByTestId("faq-answer").getByRole("link", { name: "Workouts page" })).toHaveAttribute("href", "/workouts");
+  });
+
+  test("the opening answers read without F3 shorthand", async ({ page }) => {
+    await page.goto("/faq");
+    const answers = await page.getByTestId("faq-answer").allTextContents();
+    expect(answers).toHaveLength(12);
+    for (const answer of answers) expect(answer).not.toMatch(/\bAOs?\b|\bPAX\b|\bCOT\b|\bthe Six\b|\bGloom\b|\bposts?\b/);
+  });
+
   test("a link to a question that is not on the opening list still opens it", async ({ page }) => {
     await page.goto("/faq#is-f3-for-women-too");
     await expect(page.locator("#is-f3-for-women-too button")).toHaveAttribute("aria-expanded", "true");

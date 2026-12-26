@@ -1,6 +1,6 @@
 ---
-title: What is a 'Coupon'?
-category: Term
+title: "What is a coupon?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
@@ -8,10 +8,10 @@ aliases:
 ---
 
 ### Question
-What is a 'Coupon'?
+What is a coupon?
 
 ### Answer
-A 'coupon' is F3 speak for a weighted object, usually a cinder block. We use them for resistance training.
+A weight, almost always a cinder block. Some workouts use them for lifts and carries.
 
 ### Related
 - Cindy

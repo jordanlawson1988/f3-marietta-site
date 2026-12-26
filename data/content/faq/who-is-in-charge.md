@@ -1,17 +1,20 @@
 ---
-title: Who is in charge?
-category: Leadership
+title: "Who is in charge?"
+category: About F3
 tags:
   - FNG
 aliases:
   - Leader
+  - Instructor
+  - Coach
+  - Trainer
 ---
 
 ### Question
 Who is in charge?
 
 ### Answer
-The 'Q' (Quarterback) leads the specific workout. There is no paid staff; it's all peer-led. Every man eventually leads.
+Nobody is paid and there are no instructors. The men take turns leading the workouts. The man leading that day is called the Q.
 
 ### Related
 - Q

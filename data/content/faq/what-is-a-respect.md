@@ -1,17 +1,18 @@
 ---
-title: What is a 'Respect'?
-category: Term
+title: "What is a Respect?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
   - Senior
+  - Over 50
 ---
 
 ### Question
-What is a 'Respect'?
+What is a Respect?
 
 ### Answer
-It's a sign of honor for men who are still getting after it in the Gloom at 50+. Age is celebrated here.
+A man who is 50 or older. When he gives his age in the closing circle, the group answers "Respect."
 
 ### Related
 - Name-a-rama

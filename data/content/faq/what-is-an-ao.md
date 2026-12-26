@@ -1,6 +1,6 @@
 ---
-title: What is an AO?
-category: Term
+title: "What is an AO?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
@@ -11,7 +11,7 @@ aliases:
 What is an AO?
 
 ### Answer
-AO stands for 'Area of Operations.' It's where the PAX meet. Usually a school or park.
+A workout location. It's short for Area of Operations, and it's usually a park or a school.
 
 ### Related
 - AO

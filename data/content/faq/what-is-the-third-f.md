@@ -1,6 +1,6 @@
 ---
-title: What is the 'Third F'?
-category: Culture
+title: "What is the Third F?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
@@ -8,10 +8,10 @@ aliases:
 ---
 
 ### Question
-What is the 'Third F'?
+What is the Third F?
 
 ### Answer
-The commitment to serving your community and living for something bigger than yourself. It gives the fitness a purpose.
+Faith, the third of the three F's. It means living for something bigger than yourself and serving your community. It is not tied to any religion.
 
 ### Related
 - SkyQ

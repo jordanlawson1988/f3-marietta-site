@@ -1,6 +1,6 @@
 ---
-title: How old do I have to be?
-category: Culture
+title: "How old do I have to be?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -13,13 +13,14 @@ aliases:
   - Kids
   - Child
   - Minor
+  - Who can join
 ---
 
 ### Question
 How old do I have to be?
 
 ### Answer
-F3 is for adult men (18+). However, many AOs hold '2.0 workouts' for fathers and children. There is no upper age limit.
+Any man 18 or older can come to a regular workout. Some F3 groups also hold workouts for dads and their kids. There is no upper age limit, and F3 has men in their 70s.
 
 ### Related
 - Respect

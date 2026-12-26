@@ -1,6 +1,6 @@
 ---
-title: Is it like CrossFit?
-category: Fitness
+title: "Is it like CrossFit?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -13,7 +13,7 @@ aliases:
 Is it like CrossFit?
 
 ### Answer
-Similar in intensity but different in culture. F3 is outdoors, peer-led, and always free. We don't use fancy equipment.
+The effort can be similar, but the setting is different. F3 is outdoors and free, with no gym and no instructors. Most exercises use only your body weight.
 
 ### Related
 - Beatdown

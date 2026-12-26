@@ -1,6 +1,6 @@
 ---
-title: Do I need to bring anything?
-category: Fitness
+title: "Do I need to bring anything?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -15,7 +15,7 @@ aliases:
 Do I need to bring anything?
 
 ### Answer
-Just yourself, water, and maybe a pair of work gloves for the pavement. If a 'coupon' is needed, we usually provide it.
+Water. Work gloves help, because your hands are on the pavement a lot. If a workout uses weights, there are usually extras to share.
 
 ### Related
 - Coupon

@@ -1,18 +1,17 @@
 # Your First Workout
 
 ## What to Expect
-F3 workouts are boot-camp style workouts held outdoors. They typically last 45 minutes to an hour.
+An F3 workout is a group workout held outdoors. It lasts 45 to 60 minutes.
 
-- **Arrival:** Arrive a few minutes early. Look for the shovel flag or a group of guys gathering in the parking lot.
-- **The Gloom:** We often workout early in the morning, "in the gloom," before the rest of the world wakes up.
-- **The Thang:** The workout itself. It will vary depending on the leader (the "Q"), but usually involves bodyweight exercises (pushups, burpees, squats) and running.
-- **FNG:** If you are new, you are an "FNG" (Friendly New Guy). You will be welcomed warmly.
-- **Naming:** At the end of your first workout, during the Circle of Trust, you will be given an F3 nickname by the group. This is your handle for all F3 activities.
+- **Show up:** Get there five minutes before the start time on the Workouts page. You do not need to sign up or tell anyone you are coming.
+- **Say hello:** Tell the group your first name and that it is your first time. A first-timer is called an FNG, short for Friendly New Guy.
+- **Warm up:** The man leading that day is called the Q. He starts with a short disclaimer (you take part at your own risk, so go at your own pace) and then leads a warm-up.
+- **Work out:** Mostly bodyweight exercises such as push-ups and squats, with some running. Some days are a run or a ruck, which is a walk with a weighted pack. You can swap any exercise for an easier one.
+- **Close out:** Everyone circles up and says his name, and someone shares a short reflection or prayer. This is called the Circle of Trust. Then the group gives you your F3 name, a nickname that sticks.
 
 ## What to Bring
-- Workout clothes appropriate for the weather.
-- Workout gloves (optional, but recommended for pavement work).
+- Clothes and shoes that can get wet and muddy.
 - Water.
-- A positive attitude.
-- Mat is Optional is but recommended
-- Kettlebell or Cinderblock is Optional but recommended
+- Work gloves if you want them, for the pavement.
+
+You do not need to bring any equipment. If a workout uses cinder blocks, there are usually extras to share.

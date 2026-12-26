@@ -1,6 +1,6 @@
 ---
-title: What if I have an injury?
-category: Fitness
+title: "What if I have an injury?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -23,7 +23,7 @@ aliases:
 What if I have an injury?
 
 ### Answer
-Safety is the #1 priority. Modify any exercise that causes pain. Know your limits.
+Tell the man leading before the workout starts, then skip or swap any exercise that hurts. Nobody will push you past what your body can do. If it's serious, check with your doctor first.
 
 ### Related
 - Modify

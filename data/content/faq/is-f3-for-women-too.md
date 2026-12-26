@@ -1,6 +1,6 @@
 ---
-title: Is F3 for women too?
-category: Culture
+title: "Is F3 for women too?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -11,13 +11,14 @@ aliases:
   - Girls
   - Woman
   - FiA
+  - Men only
 ---
 
 ### Question
 Is F3 for women too?
 
 ### Answer
-F3 is for men only. Our sister organization, FiA (Females in Action), is for women. We believe men lead differently in a male-only space.
+No, F3 workouts are for men. Women have a sister group, FiA (Females in Action), with free workouts of its own.
 
 ### Related
 - 

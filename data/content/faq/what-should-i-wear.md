@@ -1,6 +1,6 @@
 ---
-title: What should I wear?
-category: Fitness
+title: "What should I wear?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -17,7 +17,7 @@ aliases:
 What should I wear?
 
 ### Answer
-Standard athletic gear (wicking shirts, shorts/tights). In winter, dress in layers. Durable running shoes are key. Bring gloves—we spend a lot of time on the ground.
+Workout clothes for the weather and shoes you can run in. Expect to get wet and dirty. Dress in layers in winter, and bring gloves if you have them.
 
 ### Related
 - The Gloom

@@ -1,6 +1,6 @@
 ---
-title: Is there a leader I can talk to?
-category: Leadership
+title: "Is there a leader I can talk to?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -13,7 +13,7 @@ aliases:
 Is there a leader I can talk to?
 
 ### Answer
-Every AO has a Site Q. You can reach them on Slack, through the Contact page, or by email at f3marietta@gmail.com. We are here to help you get started.
+Yes. Use the Contact page or email f3marietta@gmail.com, and one of the men who leads the group will get back to you. You can also ask anyone at a workout.
 
 ### Related
 - Site Q

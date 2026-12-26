@@ -1,6 +1,6 @@
 ---
-title: Can I bring a friend?
-category: Culture
+title: "Can I bring a friend?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -16,7 +16,7 @@ aliases:
 Can I bring a friend?
 
 ### Answer
-Absolutely. Bringing a friend is called an 'EH' (Emotional Headlock). It's the best way to grow the AO.
+Yes, please do. He doesn't need to sign up either. An invite from a friend is how a lot of us started.
 
 ### Related
 - Sad Clown

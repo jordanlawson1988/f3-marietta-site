@@ -1,6 +1,6 @@
 ---
-title: Is it a religious group?
-category: Culture
+title: "Is it a religious group?"
+category: About F3
 tags:
   - Faith
 aliases:
@@ -14,7 +14,7 @@ aliases:
 Is it a religious group?
 
 ### Answer
-F3 is not a religious organization, but it is open to all men. 'Faith' simply means belief in something bigger than yourself. We have men of all faiths and no faith.
+No. F3 is not tied to any church or religion, and men of every faith and of none come. The Faith in the name means believing in something bigger than yourself.
 
 ### Related
 - SkyQ

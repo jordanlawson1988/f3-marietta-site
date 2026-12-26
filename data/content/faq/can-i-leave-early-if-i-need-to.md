@@ -1,6 +1,6 @@
 ---
-title: Can I leave early if I need to?
-category: Culture
+title: "Can I leave early if I need to?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -16,7 +16,7 @@ aliases:
 Can I leave early if I need to?
 
 ### Answer
-Yes. If you need to 'bolt' for work, just let the Q know or slip away quietly. Try to stay for the COT if possible.
+Yes. Tell the man leading, or just slip out. Stay for the closing circle if you can. It only takes a few minutes.
 
 ### Related
 - COT
