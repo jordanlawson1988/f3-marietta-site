@@ -15,7 +15,7 @@ export function FngFunnelWidget({
   data,
   title = "From FNG callout to committed PAX",
   eyebrow = "fng funnel · post-callout",
-  subtitle = "Tracks FNGs called out in range → ever posted again → posted 3+ → has Q'd a workout.",
+  subtitle = "Of the first-timers in this period: how many came back, came 3 or more times, and have led a workout.",
   fngsHref,
 }: Props) {
   if (data.calledOut === 0) {

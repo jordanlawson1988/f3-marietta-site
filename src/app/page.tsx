@@ -1,13 +1,11 @@
 import { HomeHero } from "@/components/home/HomeHero";
 import { AskSection } from "@/components/home/AskSection";
 import { ThreeFsSection } from "@/components/home/ThreeFsSection";
-import { CreedPrinciplesSection } from "@/components/home/CreedPrinciplesSection";
+import { CreedSection } from "@/components/home/CreedSection";
 import { WorkoutsPreviewSection } from "@/components/home/WorkoutsPreviewSection";
 import { BackblastsPreviewSection } from "@/components/home/BackblastsPreviewSection";
 import { BeatdownCTASection } from "@/components/home/BeatdownCTASection";
 import { ImpactSection } from "@/components/home/ImpactSection";
-import { JoinCTASection } from "@/components/home/JoinCTASection";
-import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
 import { getWeeklyPaxCount } from "@/lib/stats/getWeeklyPaxCount";
 import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 
@@ -31,14 +29,12 @@ export default async function Home() {
     <>
       <HomeHero weeklyPax={weeklyPax} photo={heroPhoto} />
       <AskSection />
-      <MarqueeRibbon />
       <ThreeFsSection />
-      <CreedPrinciplesSection />
+      <CreedSection />
       <WorkoutsPreviewSection />
       <BackblastsPreviewSection />
       <BeatdownCTASection />
       <ImpactSection />
-      <JoinCTASection />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { getSql } from '@/lib/db';
 import { SCHEDULE_START_TIMES_CACHE_SECONDS, SCHEDULE_START_TIMES_TAG } from '@/lib/workouts/getScheduleStartTimes';
-import { aoAnchorId, dayName, formatStartTime } from '@/lib/workouts/scheduleDisplay';
+import { aoAnchorId, aoCardId, dayName, formatStartTime } from '@/lib/workouts/scheduleDisplay';
 import type { SearchDoc } from '@/lib/search/types';
 
 /**
@@ -53,7 +53,7 @@ export function workoutDocs(rows: WorkoutRow[]): SearchDoc[] {
       kind: 'workout' as const,
       title: `${w.ao_name} · ${day} ${start}`,
       text: `${w.ao_name} is a ${w.workout_type} workout every ${day}, ${time}, at ${place}. Region: ${w.region_name}. Free, outdoors, rain or shine.`,
-      url: `/workouts#${anchor}`,
+      url: `/workouts#${aoCardId(w.ao_name)}`,
       keywords: [w.ao_name, day, w.workout_type, w.region_name],
     };
   });

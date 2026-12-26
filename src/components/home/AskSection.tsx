@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2, Search } from "lucide-react";
-import { EyebrowLabel } from "@/components/ui/brand/EyebrowLabel";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import {
   MAX_SEARCH_QUERY_LENGTH,
@@ -142,18 +141,12 @@ export function AskSection() {
     <section id="ask" aria-labelledby="ask-heading" className="relative bg-bone-2 border-b border-line-soft py-16 md:py-20">
       <div className="max-w-[1320px] mx-auto px-7 grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 lg:gap-16">
         <div>
-          <EyebrowLabel variant="muted" withRule>§ Ask F3 Marietta</EyebrowLabel>
           <h2
             id="ask-heading"
-            className="mt-5 font-display font-bold uppercase leading-[.9] text-[clamp(38px,5vw,64px)] tracking-[-.01em] text-ink"
+            className="font-display font-bold uppercase leading-[.9] text-[clamp(38px,5vw,64px)] tracking-[-.01em] text-ink"
           >
             Got a<br />question?
           </h2>
-          <p className="mt-5 max-w-md text-[16px] leading-[1.6] text-muted">
-            Workouts, times, what to bring, what a Merkin is. Answers come from our glossary, FAQ, live schedule and
-            recent backblasts, with Claude filling in what they don&apos;t cover. Questions are saved, without your name,
-            to improve the answers.
-          </p>
         </div>
 
         <div className="min-w-0">
@@ -200,6 +193,11 @@ export function AskSection() {
               </button>
             ))}
           </div>
+          {/* The one line of explanation: where answers come from, and that
+              the question is kept. The examples above show what to ask. */}
+          <p className="mt-4 text-[13px] leading-[1.5] text-muted" data-testid="ask-note">
+            Answers come from our FAQ, schedule and backblasts, with AI for the rest. Questions are saved without your name.
+          </p>
 
           {asked && (
             <div className="mt-8" data-testid="ask-results">

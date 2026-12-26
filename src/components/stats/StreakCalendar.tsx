@@ -29,7 +29,7 @@ export function StreakCalendar({
   data,
   title = "Last 12 weeks of posts",
   eyebrow = "streak calendar · weekly",
-  subtitle = "Each cell = one ISO week. Darker = more posts. Empty cells break the streak.",
+  subtitle = "One square per week. Darker means more workouts. An empty square breaks the streak.",
 }: Props) {
   if (data.length === 0 || data.every((c) => c.posts === 0)) {
     return (

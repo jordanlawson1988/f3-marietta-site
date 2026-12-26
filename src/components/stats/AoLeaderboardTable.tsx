@@ -16,7 +16,7 @@ export function AoLeaderboardTable({
   aoHref,
   title = "AO scoreboard",
   eyebrow = "ao leaderboard · in range",
-  subtitle = "Posts, PAX, Q rotation, FNGs, and average head count per AO. Click a row to drill in.",
+  subtitle = "Click a row for that location's page.",
 }: Props) {
   // Sort by raw post count desc — what users expect from "the scoreboard"
   // now that the composite health score isn't shown.

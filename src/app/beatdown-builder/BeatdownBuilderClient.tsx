@@ -142,16 +142,12 @@ export default function BeatdownBuilderClient({ aos, famousBeatdowns }: Props) {
   return (
     <main className="mx-auto max-w-[1320px] px-5 py-10 sm:px-7 md:py-14">
       <header className="mb-9">
-        <span className="inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[.2em] text-steel">
-          <span aria-hidden="true" className="h-px w-7 bg-steel" />§ For the Q
-        </span>
-        <h1 className="mt-5 font-display text-[clamp(40px,7vw,80px)] font-bold uppercase leading-[.88] tracking-[-.01em]">
+        <h1 className="font-display text-[clamp(40px,7vw,80px)] font-bold uppercase leading-[.88] tracking-[-.01em]">
           Build a beatdown<span className="text-steel">.</span>
         </h1>
         <p className="mt-5 max-w-[640px] text-[17px] leading-relaxed text-muted">
-          Every draft is written against what this region has actually done — recent backblasts at
-          your AO, the Exicon, and the famous BD library. You can see what it read and what has been
-          running, and edit every line of the draft.
+          Every draft is written from what this region has actually done: recent backblasts at your
+          AO, the Exicon and well-known F3 beatdowns. You can edit every line.
         </p>
       </header>
 

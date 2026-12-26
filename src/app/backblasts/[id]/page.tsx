@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSql } from "@/lib/db";
 import { PageHeader } from "@/components/ui/brand/PageHeader";
-import { CTABand } from "@/components/ui/brand/CTABand";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { extractFirstImageUrl } from "@/lib/backblast/getBackblastsPaginated";
 import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
@@ -71,7 +70,7 @@ export default async function BackblastDetail({ params }: { params: Params }) {
   return (
     <>
       <PageHeader
-        eyebrow={`${formatDate(evt.event_date)} · ${evt.ao_display_name ?? "F3 Marietta"}${summary.qName ? ` · Q · ${summary.qName}` : ""}`}
+        eyebrow={`${formatDate(evt.event_date)} · ${evt.ao_display_name ?? "F3 Marietta"}`}
         variant="ink"
         title={summary.title ?? "Backblast"}
         backgroundImage={getBackblastImage(evt.id, extractFirstImageUrl(evt.content_json))}
@@ -100,26 +99,13 @@ export default async function BackblastDetail({ params }: { params: Params }) {
       <section className="bg-bone-2 py-10 border-t border-line-soft">
         <div className="max-w-[820px] mx-auto px-7 flex items-center justify-between font-display font-semibold uppercase tracking-[.1em] text-[14px]">
           <Link href="/backblasts" className="text-ink hover:text-steel">
-            ← Back to reports
+            ← All backblasts
           </Link>
           <Link href="/workouts" className="text-steel">
-            Post tomorrow →
+            Find a workout →
           </Link>
         </div>
       </section>
-
-      <CTABand
-        variant="steel"
-        title={
-          <>
-            Every post
-            <br />
-            leaves a record.
-          </>
-        }
-        kicker={<>Come to a workout. Write the next one.</>}
-        primary={{ label: "Find a Workout", href: "/workouts" }}
-      />
     </>
   );
 }

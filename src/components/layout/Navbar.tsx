@@ -8,45 +8,7 @@ import { isNavActive } from "@/lib/navActive";
 import { Menu, X, ChevronDown, Facebook, Instagram } from "lucide-react";
 import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { SOCIAL_LINKS } from "@/lib/socialLinks";
-
-// ---------------------------------------------------------------------------
-// Nav structure — flat items + grouped dropdowns
-// ---------------------------------------------------------------------------
-
-type NavLink = { name: string; href: string };
-type NavDropdown = { name: string; children: NavLink[] };
-type NavItem = NavLink | NavDropdown;
-
-function isDropdown(item: NavItem): item is NavDropdown {
-  return "children" in item;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { name: "Home", href: "/" },
-  {
-    name: "About",
-    children: [
-      { name: "About F3", href: "/about" },
-      { name: "New Here", href: "/new-here" },
-    ],
-  },
-  { name: "Workouts", href: "/workouts" },
-  { name: "Backblasts", href: "/backblasts" },
-  { name: "Stats", href: "/stats" },
-  {
-    name: "Resources",
-    children: [
-      { name: "F3 Terms", href: "/glossary" },
-      { name: "FAQ", href: "/faq" },
-      { name: "Beatdown Builder", href: "/beatdown-builder" },
-    ],
-  },
-  { name: "Contact", href: "/contact" },
-];
-
-const FLAT_LINKS: NavLink[] = NAV_ITEMS.flatMap((item) =>
-  isDropdown(item) ? item.children : [item]
-);
+import { NAV_ITEMS, isDropdown, type NavDropdown } from "@/lib/constants/navigation";
 
 const MENU_SOCIALS = [
   { id: "facebook", label: "Facebook", href: SOCIAL_LINKS.facebook, Icon: Facebook },

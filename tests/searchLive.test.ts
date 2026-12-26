@@ -24,7 +24,8 @@ test('each schedule row becomes a workout document that links to its card', () =
   assert.equal(docs.length, 4);
   const g = docs.find((d) => d.id === 'workout:ao-germantown-sat')!;
   assert.equal(g.kind, 'workout');
-  assert.equal(g.url, '/workouts#ao-germantown-sat');
+  // The card is per AO: one card lists every day the AO meets.
+  assert.equal(g.url, '/workouts#ao-germantown');
   assert.match(g.title, /Germantown · Saturday 5:30am/);
   assert.match(g.text, /Running/);
   assert.match(g.text, /Laurel Park, 151 Manget St, Marietta, GA/);

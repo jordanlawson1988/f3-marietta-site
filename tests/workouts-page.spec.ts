@@ -1,19 +1,21 @@
 import { test, expect } from "@playwright/test";
 
 /**
- * /workouts lists one card per schedule row (AO x day).
+ * /workouts lists one card per AO, with every day that AO meets.
  *
  *   1. The header kicker used to be hardcoded ("Saturdays start at 06:00")
  *      and drifted from the schedule. It is now built from the same rows as
  *      the cards, so every time it names has to be on a card.
- *   2. Every card used to get id="ao-<slug>", so an AO that meets twice a
- *      week put the same id on two cards. Ids are now per AO and day.
+ *   2. A card per schedule row put the same id, name and address on two
+ *      cards for an AO that meets twice a week. One card, one id.
+ *   3. The nearby regions are most of the list and not what most visitors
+ *      came for, so they stay shut until asked for.
  *
  * Nothing here names an AO or a time: the schedule lives in the database.
  */
 
 const TIME = String.raw`\d{1,2}:\d{2}[ap]m`;
-const KICKER_WEEKDAYS = new RegExp(`Weekdays kick off at (${TIME})`);
+const KICKER_WEEKDAYS = new RegExp(`Weekdays start at (${TIME})`);
 const KICKER_SATURDAYS = new RegExp(`Saturdays at (${TIME})`);
 
 test.describe("/workouts page", () => {
@@ -48,5 +50,44 @@ test.describe("/workouts page", () => {
         .map(([id, n]) => `${id} x${n}`);
     });
     expect(duplicates).toEqual([]);
+  });
+
+  test("an AO is one card, however many days it meets", async ({ page }) => {
+    await page.goto("/workouts");
+    const home = page.locator('section[aria-labelledby="region-f3-marietta"]');
+    const names = await home.locator("article h3").allTextContents();
+    expect(names.length).toBeGreaterThan(0);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  test("nearby regions stay shut until asked for", async ({ page }) => {
+    await page.goto("/workouts");
+    const nearby = page.getByTestId("nearby-regions");
+    await expect(nearby).toBeHidden();
+    await page.getByRole("button", { name: /^Show \d+ nearby locations$/ }).click();
+    await expect(nearby).toBeVisible();
+    await expect(nearby.locator("article").first()).toBeVisible();
+    await page.getByRole("button", { name: "Hide nearby regions" }).click();
+    await expect(nearby).toBeHidden();
+  });
+
+  test("a search opens the nearby regions, since the answer may be there", async ({ page }) => {
+    await page.goto("/workouts");
+    const nearby = page.getByTestId("nearby-regions");
+    const firstNearby = (await nearby.locator("article h3").first().textContent()) ?? "";
+    test.skip(!firstNearby, "no nearby regions in this database");
+    await page.getByRole("searchbox").fill(firstNearby);
+    await expect(nearby).toBeVisible();
+    await expect(nearby.locator("article h3").first()).toHaveText(firstNearby);
+  });
+
+  test("a search that only F3 Marietta answers shows no empty nearby heading", async ({ page }) => {
+    await page.goto("/workouts");
+    const home = page.locator('section[aria-labelledby="region-f3-marietta"]');
+    const name = (await home.locator("article h3").first().textContent()) ?? "";
+    await page.getByRole("searchbox").fill(name);
+    await expect(home.locator("article h3").first()).toHaveText(name);
+    const nearby = page.getByTestId("nearby-regions");
+    if ((await nearby.locator("article").count()) === 0) await expect(nearby).toBeHidden();
   });
 });
