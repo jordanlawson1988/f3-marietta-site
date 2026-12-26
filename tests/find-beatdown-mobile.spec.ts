@@ -19,10 +19,10 @@ import { test, expect, devices } from "@playwright/test";
  */
 
 const TIME = String.raw`\d{1,2}:\d{2}[ap]m`;
-// buildKicker() output: "Weekdays kick off at 5:30am, Saturdays at 5:30am."
+// scheduleKickerIntro() output: "Weekdays start at 5:30am, Saturdays at 6:00am."
 // A day group with more than one start time prints a range, "6:00am–6:30am";
 // the capture is the earliest.
-const KICKER_WEEKDAYS = new RegExp(`Weekdays kick off at (${TIME})`);
+const KICKER_WEEKDAYS = new RegExp(`Weekdays start at (${TIME})`);
 const KICKER_SATURDAYS = new RegExp(`Saturdays at (${TIME})`);
 
 const PHONES = ["iPhone SE", "iPhone 14"] as const;
@@ -91,21 +91,20 @@ for (const phoneName of PHONES) {
     await ctx.close();
   });
 
-  test(`Find Your Beatdown on ${phoneName}: Sat filter shows Saturday cards at the kicker's start time`, async ({
+  test(`/workouts on ${phoneName}: Sat filter shows Saturday cards at the kicker's start time`, async ({
     browser,
   }) => {
+    // The day filter lives on /workouts; the home page lists Marietta's
+    // few workouts without one.
     const ctx = await browser.newContext({ ...devices[phoneName] });
     const page = await ctx.newPage();
-    await page.goto("/");
-    const section = page.locator("section#workouts");
-    const kicker =
-      (await section.locator(":scope > div > :first-child").textContent()) ?? "";
+    await page.goto("/workouts");
+    const kicker = (await page.locator("h1 ~ p").first().textContent()) ?? "";
     const satStart = kicker.match(KICKER_SATURDAYS)?.[1];
     expect(satStart, "kicker should name a Saturday start time").toBeTruthy();
 
-    await section.scrollIntoViewIfNeeded();
-    await page.click('section#workouts button:has-text("Sat")');
-    const cards = section.locator("article");
+    await page.getByRole("button", { name: "Sat", exact: true }).click();
+    const cards = page.locator("article");
     await expect(cards.first()).toBeVisible();
     // Only Saturday cards are left once the filter applies...
     await expect(cards.filter({ hasNotText: "SAT" })).toHaveCount(0);

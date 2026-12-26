@@ -108,24 +108,23 @@ export default async function StatsQsPage({
         </p>
       </div>
 
-      <FilterBar aoOptions={aoOptions} />
+      <FilterBar aoOptions={aoOptions} collapsed />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <KpiTile label="distinct Qs" value={totalQs} />
+        <KpiTile label="men who led" value={totalQs} />
         <KpiTile label="workouts led" value={totalWorkoutsLed} />
         <KpiTile
-          label="avg led / Q"
+          label="avg led each"
           value={avgWorkoutsPerQ}
-          caption="distribution evenness"
         />
-        <KpiTile label="top Q" value={topQName} featured />
+        <KpiTile label="led the most" value={topQName} featured />
       </div>
 
       <QLeaderboardTable
         data={qLeaderboard}
         paxHref={paxSlugHref}
         title="Q leaderboard"
-        subtitle="Every PAX who Q'd at least one workout in this range. Drill into a PAX to see their full profile."
+        subtitle="Every man who led a workout in this period. Click a name for his page."
       />
 
       <div className="mt-4">

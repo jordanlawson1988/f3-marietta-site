@@ -7,6 +7,7 @@ import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
 import { CTABand } from "@/components/ui/brand/CTABand";
 import { FAQList, type FAQEntry } from "@/components/ui/FAQList";
+import { FEATURED_FAQ_SLUGS } from "@/lib/constants/faqFeatured";
 
 function loadFAQEntries(): FAQEntry[] {
   const faqDir = path.join(process.cwd(), "data", "content", "faq");
@@ -36,9 +37,9 @@ function loadFAQEntries(): FAQEntry[] {
 }
 
 export const metadata: Metadata = {
-  title: "FAQ — F3 Marietta",
+  title: "FAQ",
   description:
-    "Frequently asked questions about F3 Marietta workouts, culture, and how to get started.",
+    "What men ask before a first F3 Marietta workout: cost, fitness level, what to bring and what happens.",
 };
 
 // Hero photo comes from the shared daily data cache; the page itself only
@@ -52,30 +53,23 @@ export default async function FAQPage() {
   return (
     <>
       <PageHeader
-        eyebrow="§ Questions"
         variant="ink"
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
-        title={<>Frequently<br />Asked.</>}
-        kicker={
-          <>
-            {entries.length} answers to the questions every FNG (and their 2.0) asks.
-          </>
-        }
+        title={<>Common<br />Questions.</>}
+        kicker={<>What men ask before a first workout. Search for anything else.</>}
       />
 
       <section className="bg-bone py-14">
         <div className="max-w-[1320px] mx-auto px-7">
-          <FAQList entries={entries} />
+          <FAQList entries={entries} featured={FEATURED_FAQ_SLUGS} />
         </div>
       </section>
 
       <CTABand
         variant="bone"
-        title={<>Still have questions?</>}
-        kicker={<>Best way to find out is to show up. We&apos;ll explain the rest.</>}
-        primary={{ label: "Find a Workout", href: "/workouts" }}
-        secondary={{ label: "Contact Us", href: "/contact" }}
+        title={<>Still have a question?</>}
+        primary={{ label: "Contact Us", href: "/contact" }}
       />
     </>
   );

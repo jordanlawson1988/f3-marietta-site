@@ -132,13 +132,13 @@ export default async function StatsFngsPage({
       <StatsNav current="/stats/fngs" filterSuffix={linkSuffix} scope="customer" />
 
       <div className="mb-6 p-5 border border-line-soft bg-bone-2/60">
-        <MonoTag>// 5-second read</MonoTag>
-        <p className="font-display font-medium text-[20px] leading-tight tracking-[-.01em] text-ink mt-2">
+        <p className="font-display font-medium text-[20px] leading-tight tracking-[-.01em] text-ink">
           {insight}
         </p>
       </div>
 
       <FilterBar
+        collapsed
         aoOptions={aoOptions}
         showAoFilter={aoOptions.length > 0}
         showTopN={false}
@@ -146,12 +146,12 @@ export default async function StatsFngsPage({
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <KpiTile
-          label="fngs in range"
+          label="first-timers"
           value={finalEntries.length}
           delta={{ prior: null, label: deltaLabel }}
         />
-        <KpiTile label="fngs all-time" value={data.totalAllTime} />
-        <KpiTile label="aos with new fngs" value={aoCount} />
+        <KpiTile label="first-timers, all time" value={data.totalAllTime} />
+        <KpiTile label="locations they came to" value={aoCount} />
         <KpiTile
           label="return rate"
           value={
@@ -159,7 +159,7 @@ export default async function StatsFngsPage({
               ? "—"
               : `${Math.round((funnel.returned / funnel.calledOut) * 100)}%`
           }
-          caption="of FNGs called out, ever posted again"
+          caption="of first-timers came back"
         />
       </div>
 
@@ -168,8 +168,8 @@ export default async function StatsFngsPage({
           <TrendChart
             data={monthly}
             title="New FNGs by month"
-            eyebrow="fng inflow · monthly"
-            subtitle="Counts each FNG only once, on the month of their first callout."
+            eyebrow="monthly"
+            subtitle="Each man is counted once, in the month of his first workout."
           />
         </div>
         <div className="md:col-span-5">

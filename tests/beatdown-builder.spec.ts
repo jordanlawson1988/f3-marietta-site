@@ -369,6 +369,6 @@ test.describe('The Ledger', () => {
     await page.goto('/beatdown-builder/ledger');
     await expect(page.getByRole('heading', { name: /Knowledge v34/ })).toBeVisible();
     await expect(page.getByText('Blind', { exact: true })).toBeVisible();
-    await expect(page.getByText(/generation has dropped it entirely/)).toBeVisible();
+    await expect(page.getByText(/the builder has stopped using it/)).toBeVisible();
   });
 });

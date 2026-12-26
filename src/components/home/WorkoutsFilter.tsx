@@ -1,15 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { AOCard } from "@/components/ui/AOCard";
+import { groupWorkoutsByAo, type AoGroup } from "@/lib/workouts/scheduleDisplay";
 import type { WorkoutWithRegion } from "@/types/workout";
 
-type Props = {
-  workouts: WorkoutWithRegion[];
-  /** Limit applied to Marietta cards only — nearby regions are summarized on overflow. */
-  limit?: number;
-};
+type Props = { workouts: WorkoutWithRegion[] };
 
 const DAYS: Array<{ key: number | "all"; label: string }> = [
   { key: "all", label: "All" },
@@ -21,58 +17,68 @@ const DAYS: Array<{ key: number | "all"; label: string }> = [
   { key: 6, label: "Sat" },
 ];
 
-type Bucket = {
-  marietta: WorkoutWithRegion[];
-  others: WorkoutWithRegion[];
-};
+type Group = AoGroup<WorkoutWithRegion>;
 
-function bucketByRegion(list: WorkoutWithRegion[]): Bucket {
-  const marietta: WorkoutWithRegion[] = [];
-  const others: WorkoutWithRegion[] = [];
-  for (const w of list) {
-    if (w.region_slug === "marietta") marietta.push(w);
-    else others.push(w);
-  }
-  return { marietta, others };
-}
-
-export function WorkoutsFilter({ workouts, limit }: Props) {
+/**
+ * The /workouts list: F3 Marietta's own workouts, then the nearby regions'
+ * behind one button. Nearby is most of the list and not what most visitors
+ * came for, so it stays shut until someone asks: by the button, by a search,
+ * by picking a day Marietta does not meet, or by a link to one of its cards.
+ */
+export function WorkoutsFilter({ workouts }: Props) {
   const [activeDay, setActiveDay] = useState<number | "all">("all");
   const [search, setSearch] = useState("");
+  const [nearbyOpen, setNearbyOpen] = useState(false);
 
-  const { marietta, others } = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const base = activeDay === "all" ? workouts : workouts.filter((w) => w.day_of_week === activeDay);
-    const searched = needle
-      ? base.filter(
-          (w) =>
-            w.ao_name.toLowerCase().includes(needle) ||
-            (w.location_name ?? "").toLowerCase().includes(needle) ||
-            w.address.toLowerCase().includes(needle) ||
-            w.region_name.toLowerCase().includes(needle)
-        )
-      : base;
+  // Card ids are fixed here, before any filter, so a link to a card works
+  // whatever is filtered. Marietta goes first and keeps the plain id.
+  const { home, nearby } = useMemo(() => {
+    const home = groupWorkoutsByAo(workouts.filter((w) => w.region_slug === "marietta"));
+    const nearby = groupWorkoutsByAo(
+      workouts.filter((w) => w.region_slug !== "marietta"),
+      home.map((g) => g.id),
+    );
+    return { home, nearby };
+  }, [workouts]);
 
-    const bucketed = bucketByRegion(searched);
-    // Apply preview limit to Marietta cards only — nearby regions still surface with a teaser.
-    const mariettaList = limit ? bucketed.marietta.slice(0, limit) : bucketed.marietta;
-    const othersList = limit ? bucketed.others.slice(0, limit) : bucketed.others;
-    return { marietta: mariettaList, others: othersList };
-  }, [workouts, activeDay, search, limit]);
+  // A link straight to a nearby card (from search) opens the nearby list.
+  useEffect(() => {
+    const openForHash = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id || !nearby.some((g) => g.id === id)) return;
+      setNearbyOpen(true);
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+    };
+    openForHash();
+    window.addEventListener("hashchange", openForHash);
+    return () => window.removeEventListener("hashchange", openForHash);
+  }, [nearby]);
 
-  const hasResults = marietta.length + others.length > 0;
-  const otherRegionNames = Array.from(new Set(others.map((w) => w.region_name))).sort();
+  const needle = search.trim().toLowerCase();
+  const matches = (g: Group) =>
+    (activeDay === "all" || g.sessions.some((s) => s.day_of_week === activeDay)) &&
+    (!needle ||
+      [g.first.ao_name, g.first.location_name ?? "", g.first.address, g.first.region_name].some((field) =>
+        field.toLowerCase().includes(needle),
+      ));
+
+  const homeShown = home.filter(matches);
+  const nearbyMatching = nearby.filter(matches);
+  // Open when asked for, when searching, or when Marietta has nothing that
+  // day. Never open on nothing: that would be a heading with no cards.
+  const showNearby = nearbyMatching.length > 0 && (nearbyOpen || needle !== "" || homeShown.length === 0);
 
   return (
     <div>
-      {/* Filters */}
       <div className="flex flex-wrap gap-2 items-center mb-8">
         {DAYS.map((d) => {
           const isOn = d.key === activeDay;
           return (
             <button
               key={String(d.key)}
+              type="button"
               onClick={() => setActiveDay(d.key)}
+              aria-pressed={isOn}
               className={`px-4 py-2 border font-mono text-[11px] tracking-[.12em] uppercase transition-colors ${
                 isOn ? "bg-ink text-bone border-ink" : "bg-transparent text-ink border-line-soft hover:border-ink"
               }`}
@@ -81,7 +87,7 @@ export function WorkoutsFilter({ workouts, limit }: Props) {
             </button>
           );
         })}
-        <div className="relative ml-auto min-w-[240px]">
+        <div className="relative w-full sm:w-auto sm:ml-auto sm:min-w-[280px]">
           <svg viewBox="0 0 20 20" className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted" fill="currentColor" aria-hidden="true">
             <path d="M13.5 12a5 5 0 1 0-1.5 1.5l3 3a1 1 0 0 0 1.5-1.5l-3-3zM9 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" />
           </svg>
@@ -89,53 +95,43 @@ export function WorkoutsFilter({ workouts, limit }: Props) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search AOs"
+            placeholder="Search name or address"
+            aria-label="Search workouts by name or address"
             className="w-full pl-9 pr-4 py-2 border border-line-soft bg-transparent font-mono text-[12px] tracking-[.08em] uppercase focus:outline-none focus:border-ink"
           />
         </div>
       </div>
 
-      {!hasResults ? (
+      {homeShown.length + nearbyMatching.length === 0 ? (
         <div className="py-16 text-center text-muted font-mono text-[12px] tracking-[.15em] uppercase">
-          No posts match · try another day
+          No workouts match. Try another day.
         </div>
       ) : (
         <>
-          {/* Marietta Region group */}
-          {marietta.length > 0 && (
-            <RegionGroup
-              heading="Marietta Region"
-              sublabel="The home region · core AOs"
-              tone="primary"
-              workouts={marietta}
-            />
+          {homeShown.length > 0 ? (
+            <RegionGroup heading="F3 Marietta" tone="primary" groups={homeShown} />
+          ) : (
+            <p className="mb-10 text-[15px] text-muted" data-testid="no-home-workouts">
+              F3 Marietta has no workout that day. These nearby regions do.
+            </p>
           )}
 
-          {/* Other Regions group */}
-          {others.length > 0 && (
-            <div className={marietta.length > 0 ? "mt-16" : ""}>
-              <RegionGroup
-                heading="Nearby Regions"
-                sublabel={
-                  otherRegionNames.length > 0
-                    ? `F3 AOs within striking distance · ${otherRegionNames.join(" · ")}`
-                    : "F3 AOs within striking distance"
-                }
-                tone="secondary"
-                workouts={others}
-              />
-            </div>
-          )}
+          {/* Kept in the page while shut, so a link to a nearby card still
+              has a card to point at. */}
+          <div hidden={!showNearby} className={homeShown.length > 0 ? "mt-16" : ""} data-testid="nearby-regions">
+            <RegionGroup heading="Nearby regions" tone="secondary" groups={nearbyMatching} />
+          </div>
 
-          {/* Preview-mode teaser when we've trimmed others via limit */}
-          {limit && (others.length === limit || marietta.length === limit) && (
+          {nearbyMatching.length > 0 && !needle && homeShown.length > 0 && (
             <div className="mt-10 flex justify-center">
-              <Link
-                href="/workouts"
-                className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[.15em] uppercase text-muted hover:text-ink transition-colors"
+              <button
+                type="button"
+                onClick={() => setNearbyOpen((open) => !open)}
+                aria-expanded={showNearby}
+                className="min-h-[44px] px-5 border border-line-soft font-mono text-[11px] tracking-[.15em] uppercase text-ink hover:border-ink transition-colors"
               >
-                See the full regional map <span aria-hidden="true">→</span>
-              </Link>
+                {showNearby ? "Hide nearby regions" : `Show ${nearbyMatching.length} nearby locations`}
+              </button>
             </div>
           )}
         </>
@@ -146,37 +142,19 @@ export function WorkoutsFilter({ workouts, limit }: Props) {
 
 type RegionGroupProps = {
   heading: string;
-  sublabel: string;
   tone: "primary" | "secondary";
-  workouts: WorkoutWithRegion[];
+  groups: Group[];
 };
 
-function RegionGroup({ heading, sublabel, tone, workouts }: RegionGroupProps) {
-  const toneAccent = tone === "primary" ? "bg-steel text-bone" : "bg-ink/8 text-ink";
-  const toneRule = tone === "primary" ? "bg-steel" : "bg-ink/20";
-  // An AO that meets twice a week is two cards and one AO.
-  const aoCount = new Set(workouts.map((w) => w.ao_name)).size;
-
+function RegionGroup({ heading, tone, groups }: RegionGroupProps) {
+  const headingId = `region-${heading.replace(/\s+/g, "-").toLowerCase()}`;
   return (
-    <section aria-labelledby={`region-${heading.replace(/\s+/g, "-").toLowerCase()}`}>
-      <header className="flex flex-wrap items-end gap-4 mb-6 pb-4 border-b border-line-soft">
-        <div className="flex items-center gap-3">
-          <span className={`inline-block h-[10px] w-[10px] ${toneRule}`} aria-hidden="true" />
-          <h3
-            id={`region-${heading.replace(/\s+/g, "-").toLowerCase()}`}
-            className="font-display font-bold uppercase text-[22px] md:text-[26px] tracking-[-.01em]"
-          >
-            {heading}
-          </h3>
-          <span
-            className={`px-2 py-0.5 text-[10px] font-mono tracking-[.15em] uppercase ${toneAccent}`}
-          >
-            {aoCount} AO{aoCount === 1 ? "" : "s"}
-          </span>
-        </div>
-        <p className="font-mono text-[11px] tracking-[.12em] uppercase text-muted ml-auto">
-          {sublabel}
-        </p>
+    <section aria-labelledby={headingId}>
+      <header className="flex items-center gap-3 mb-6 pb-4 border-b border-line-soft">
+        <span className={`inline-block h-[10px] w-[10px] ${tone === "primary" ? "bg-steel" : "bg-ink/20"}`} aria-hidden="true" />
+        <h2 id={headingId} className="font-display font-bold uppercase text-[22px] md:text-[26px] tracking-[-.01em]">
+          {heading}
+        </h2>
       </header>
 
       {/* minmax min must stay BELOW the smallest realistic grid container
@@ -184,14 +162,9 @@ function RegionGroup({ heading, sublabel, tone, workouts }: RegionGroupProps) {
           On a 320px-class phone (iPhone SE) the available grid is ~260px;
           using a 260px floor keeps cards from overflowing horizontally
           (body has overflow-x:hidden, so overflow == invisible content). */}
-      <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
-        {workouts.map((w) => (
-          <AOCard
-            key={w.id}
-            workout={w}
-            regionLabel={tone === "secondary" ? w.region_name.toUpperCase() : undefined}
-            status={w.is_active ? "active" : "launch"}
-          />
+      <div className="grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+        {groups.map((g) => (
+          <AOCard key={g.id} ao={g} regionLabel={tone === "secondary" ? g.first.region_name.toUpperCase() : undefined} />
         ))}
       </div>
     </section>

@@ -140,11 +140,11 @@ export default async function StatsAoPage({
 
       <InsightHeadline sentence={insight} />
 
-      <FilterBar showAoFilter={false} showTopN={true} />
+      <FilterBar showAoFilter={false} showTopN={true} collapsed />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
         <KpiTile
-          label="total posts"
+          label="workouts"
           value={stats.totalPosts}
           spark={trendSpark}
           delta={
@@ -154,7 +154,7 @@ export default async function StatsAoPage({
           }
         />
         <KpiTile
-          label="unique pax"
+          label="men"
           value={stats.uniquePax}
           delta={
             compareSet
@@ -163,7 +163,7 @@ export default async function StatsAoPage({
           }
         />
         <KpiTile
-          label="new fngs"
+          label="first-timers"
           value={stats.newFngs}
           delta={
             compareSet
@@ -172,7 +172,7 @@ export default async function StatsAoPage({
           }
         />
         <KpiTile
-          label="avg headcount"
+          label="avg turnout"
           value={stats.avgHeadcount ?? "—"}
           caption="per workout"
           delta={
@@ -212,32 +212,14 @@ export default async function StatsAoPage({
             buckets={TIME_BUCKETS}
             alwaysShowBuckets={CANONICAL_BUCKETS}
             title={`When ${match.ao_display_name} typically posts`}
-            subtitle={
-              heatmap.total > 0 ? (
-                <>
-                  Day-of-week × scheduled start time for this AO.{" "}
-                  {heatmap.withTime}/{heatmap.total} posts placed.
-                </>
-              ) : (
-                <>Day-of-week × scheduled start time for this AO.</>
-              )
-            }
-            footnote={
-              heatmap.unscheduledAos.length > 0 ? (
-                <>
-                  // {heatmap.unscheduledAos[0].ao} has no{" "}
-                  <code>workout_schedule</code> entry — add one to surface its
-                  posts in the grid.
-                </>
-              ) : null
-            }
+            subtitle="By day of the week and start time."
           />
         </div>
         <div className="md:col-span-5">
           <QRotationCard
             data={qStats}
             diversity={myHealth?.qDiversity ?? null}
-            subtitle="Distribution of Qs leading workouts at this AO."
+            subtitle="Who has led workouts here."
           />
         </div>
       </div>
@@ -248,7 +230,7 @@ export default async function StatsAoPage({
           topN={topNParam === "all" ? undefined : parseInt(topNParam, 10) || 20}
           paxHref={paxHref}
           title="Who's posting most at this AO"
-          subtitle="Click a PAX to see their region-wide pattern."
+          subtitle="Click a name for his page."
         />
       </div>
 

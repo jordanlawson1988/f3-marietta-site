@@ -8,19 +8,18 @@ import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
 
 export async function BackblastsPreviewSection() {
   const [{ rows }, schedule] = await Promise.all([
-    getBackblastsPaginated({ page: 1, pageSize: 6 }),
+    getBackblastsPaginated({ page: 1, pageSize: 3 }),
     getScheduleStartTimes(),
   ]);
   const [feature, ...rest] = rows;
 
   return (
-    <section id="reports" className="bg-bone py-28">
+    <section id="reports" className="bg-bone py-20">
       <div className="max-w-[1320px] mx-auto px-7">
         <ScrollReveal>
           <SectionHead
-            eyebrow="§ 03 · From the Gloom"
             h2={<>Backblasts.</>}
-            kicker={<>Every post produces a record. Here are the most recent backblasts from across the region.</>}
+            kicker={<>A backblast is the short report written after each workout: who led it (the Q) and who came (the PAX).</>}
           />
         </ScrollReveal>
 
@@ -37,7 +36,7 @@ export async function BackblastsPreviewSection() {
           </div>
         ) : (
           <div className="py-16 text-center text-muted font-mono text-[12px] tracking-[.15em] uppercase">
-            Backblasts loading · check back soon
+            No backblasts yet. Check back soon.
           </div>
         )}
 
@@ -46,7 +45,7 @@ export async function BackblastsPreviewSection() {
             href="/backblasts"
             className="inline-flex items-center gap-2 font-display font-semibold uppercase tracking-[.1em] text-[14px] text-steel hover:gap-3 transition-all"
           >
-            All reports <span aria-hidden="true">→</span>
+            All backblasts <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>

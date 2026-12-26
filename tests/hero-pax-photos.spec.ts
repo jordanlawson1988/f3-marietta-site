@@ -43,7 +43,7 @@ test.describe("Hero PAX photos", () => {
   });
 
   test("formerly static pages still render with a hero header", async ({ page }) => {
-    for (const path of ["/faq", "/contact", "/glossary", "/fng"]) {
+    for (const path of ["/faq", "/contact", "/glossary", "/new-here"]) {
       await page.goto(path);
       const header = page.getByTestId("page-header");
       await expect(header).toBeVisible();

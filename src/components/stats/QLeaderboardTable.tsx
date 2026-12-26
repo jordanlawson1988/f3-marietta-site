@@ -15,7 +15,7 @@ export function QLeaderboardTable({
   paxHref,
   title = "Who's carrying the Q this period",
   eyebrow = "q leaderboard · in range",
-  subtitle = "Each row = times this PAX Q'd a workout. AOs = unique sites they led.",
+  subtitle = "How many workouts each man led, and at how many locations.",
 }: Props) {
   if (data.length === 0) {
     return (

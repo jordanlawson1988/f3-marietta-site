@@ -37,20 +37,20 @@ export const metadata: Metadata = {
     template: "%s | F3 Marietta",
   },
   description:
-    "F3 Marietta is a region of F3 Nation in Marietta, GA. Free, peer-led workouts for men.",
+    "Free outdoor workouts for men in Marietta, GA, led by the men themselves. F3 Marietta is a region of F3 Nation.",
   openGraph: {
     type: "website",
     locale: "en_US",
     siteName: "F3 Marietta",
     title: "F3 Marietta | Fitness, Fellowship, Faith",
     description:
-      "Free, peer-led outdoor workouts for men in Marietta, GA. No sign-up required — just show up.",
+      "Free outdoor workouts for men in Marietta, GA, led by the men themselves. No sign-up. Just show up.",
     images: [
       {
         url: "/images/MariettaHomePage.jpeg",
         width: 1200,
         height: 630,
-        alt: "F3 Marietta — Fitness, Fellowship, Faith",
+        alt: "F3 Marietta: Fitness, Fellowship, Faith",
       },
     ],
   },
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "F3 Marietta | Fitness, Fellowship, Faith",
     description:
-      "Free, peer-led outdoor workouts for men in Marietta, GA. No sign-up required — just show up.",
+      "Free outdoor workouts for men in Marietta, GA, led by the men themselves. No sign-up. Just show up.",
     images: ["/images/MariettaHomePage.jpeg"],
   },
 };

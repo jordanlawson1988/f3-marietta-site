@@ -15,7 +15,6 @@ import {
   type BeatdownFocus,
   type BeatdownTheme,
 } from '@/types/beatdown';
-import { BEATDOWN_MODEL_LABEL } from '@/lib/constants/aiModels';
 
 interface AoOption {
   id: string;
@@ -94,9 +93,6 @@ export default function BeatdownForm({
     <form onSubmit={submit} className="border-[1.5px] border-ink bg-bone-2 p-5 md:p-8">
       <div className="flex items-baseline justify-between border-b-[1.5px] border-ink pb-3">
         <h2 className="font-display font-bold uppercase tracking-[.02em] text-[22px]">The Brief</h2>
-        <span className="font-mono text-[10px] uppercase tracking-[.18em] text-muted">
-          Step 01 · What you want
-        </span>
       </div>
 
       <Field label="AO">
@@ -112,8 +108,8 @@ export default function BeatdownForm({
           <Chip selected={aoId === ''} onClick={() => onAoChange('')} label="No specific AO" />
         </div>
         <Hint>
-          Pick an AO to ground the beatdown in its terrain and recent history. Leave it off for a
-          CSAUP or a portable build.
+          Pick an AO and the plan will fit its ground and what has run there lately. Leave it off
+          for a plan that works anywhere.
         </Hint>
       </Field>
 
@@ -237,7 +233,7 @@ export default function BeatdownForm({
         />
         <div className="mt-1.5 flex justify-between">
           <span className="font-mono text-[10px] uppercase tracking-[.16em] text-muted">
-            Passed to the model verbatim
+            Sent to the AI as you wrote it
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[.16em] text-muted">
             {qNotes.length}/1,000
@@ -254,7 +250,7 @@ export default function BeatdownForm({
         {!disabled && <span aria-hidden="true">→</span>}
       </button>
       <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[.16em] text-muted">
-        Informed by the {USAGE_WINDOW_LABEL} · {BEATDOWN_MODEL_LABEL}
+        Uses the {USAGE_WINDOW_LABEL} of backblasts
       </p>
     </form>
   );

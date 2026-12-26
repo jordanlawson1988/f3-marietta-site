@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { getRecentBackblastPhotosWithMeta } from "@/lib/backblast/getRecentBackblastPhotos";
-import { EyebrowLabel } from "@/components/ui/brand/EyebrowLabel";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
 import { TopoBackground } from "@/components/ui/brand/TopoBackground";
@@ -38,15 +37,8 @@ export async function PaxMosaic() {
         <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
             <div>
-              <EyebrowLabel variant="steel" withRule>
-                § This Week in the Gloom
-              </EyebrowLabel>
-              <h2 className="mt-4 font-display font-bold uppercase leading-[.92] text-[clamp(34px,4.6vw,60px)] tracking-[-.01em]">
-                Real men.<br />
-                <span className="font-serif italic text-steel normal-case tracking-normal">
-                  Real
-                </span>{" "}
-                muster.
+              <h2 className="font-display font-bold uppercase leading-[.92] text-[clamp(34px,4.6vw,60px)] tracking-[-.01em]">
+                Recent workouts.
               </h2>
             </div>
           </div>
@@ -65,8 +57,8 @@ export async function PaxMosaic() {
                     src={p.url}
                     alt={
                       stamp
-                        ? `F3 Marietta PAX in the gloom on ${stamp}`
-                        : "F3 Marietta PAX in the gloom"
+                        ? `F3 Marietta men after a workout on ${stamp}`
+                        : "F3 Marietta men after a workout"
                     }
                     fill
                     sizes="(min-width: 768px) 33vw, 50vw"
@@ -79,7 +71,7 @@ export async function PaxMosaic() {
                   />
                   {stamp && (
                     <figcaption className="absolute bottom-3 left-3 right-3">
-                      <MonoTag variant="bone">§ {stamp}</MonoTag>
+                      <MonoTag variant="bone">{stamp}</MonoTag>
                     </figcaption>
                   )}
                 </figure>

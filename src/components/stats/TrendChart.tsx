@@ -48,7 +48,7 @@ export function TrendChart({
           </span>
         </div>
         <p className="font-mono text-[10px] tracking-[.15em] uppercase text-muted mt-3">
-          // expand the range to see the trend line
+          Pick a longer date range to see a trend.
         </p>
       </ChartCard>
     );

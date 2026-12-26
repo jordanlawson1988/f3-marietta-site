@@ -40,20 +40,11 @@ export async function BrotherhoodGallery() {
   return (
     <section
       data-testid="about-brotherhood-gallery"
-      className="bg-bone-2 py-24"
+      className="bg-bone-2 py-20"
     >
       <div className="max-w-[1320px] mx-auto px-7">
         <ScrollReveal>
-          <SectionHead
-            eyebrow="§ 02 · The Brotherhood"
-            h2={<>Faces of the gloom.</>}
-            kicker={
-              <>
-                F3 Exists to Invigorate Male Community Leadership through
-                small, local workout groups.
-              </>
-            }
-          />
+          <SectionHead h2={<>The men of F3 Marietta.</>} align="left" />
         </ScrollReveal>
 
         <ScrollReveal delayMs={140}>
@@ -78,11 +69,8 @@ export async function BrotherhoodGallery() {
               <figcaption className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
                 <div>
                   <MonoTag variant="bone">
-                    § {hero.aoName ?? "Marietta"}
+                    {hero.aoName ?? "Marietta"}
                   </MonoTag>
-                  <div className="mt-1 font-display font-bold uppercase text-bone text-[clamp(22px,2.4vw,32px)] leading-[1] tracking-[-.005em]">
-                    The Gloom Doesn&apos;t Care.
-                  </div>
                 </div>
                 {hero.eventDate && (
                   <span className="font-mono text-[10px] tracking-[.22em] uppercase text-bone/60 hidden sm:inline">
@@ -118,7 +106,7 @@ export async function BrotherhoodGallery() {
                     />
                     <figcaption className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                       <MonoTag variant="bone">
-                        § {p.aoName ?? "Marietta"}
+                        {p.aoName ?? "Marietta"}
                       </MonoTag>
                       {stamp && (
                         <span className="font-mono text-[10px] tracking-[.2em] uppercase text-bone/50">
@@ -136,13 +124,13 @@ export async function BrotherhoodGallery() {
         <ScrollReveal delayMs={220}>
           <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-line-soft pt-6">
             <p className="font-display uppercase text-[15px] tracking-[.06em] text-ink/80">
-              Every photo: a real beatdown. Every face: a real HIM.
+              Every photo is from a real workout.
             </p>
             <Link
               href="/backblasts"
               className="font-mono text-[11px] tracking-[.2em] uppercase text-steel hover:text-steel-2 transition-colors inline-flex items-center gap-2"
             >
-              See every backblast →
+              See all backblasts →
             </Link>
           </div>
         </ScrollReveal>

@@ -1,7 +1,7 @@
 import { test, expect, devices } from "@playwright/test";
 
 /**
- * The TopBar "Next Muster" pill must:
+ * The TopBar "Next workout" link must:
  *   1. Render as a <a> link (not just text).
  *   2. Point to /workouts#ao-{slug} of an AO that actually exists in the
  *      schedule.
@@ -17,7 +17,7 @@ import { test, expect, devices } from "@playwright/test";
 test.describe("Next Muster link in TopBar", () => {
   test("renders as a link to a real AO anchor on /workouts", async ({ page }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: /next muster:/i });
+    const link = page.getByRole("link", { name: /next workout:/i });
     await expect(link).toBeVisible();
     const href = await link.getAttribute("href");
     expect(href, "href must point to /workouts#ao-…").toMatch(
@@ -27,7 +27,7 @@ test.describe("Next Muster link in TopBar", () => {
 
   test("link text includes day + time + AO name", async ({ page }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: /next muster:/i });
+    const link = page.getByRole("link", { name: /next workout:/i });
     const text = (await link.textContent()) ?? "";
     // Day code (3 letters) + 12-hour time + an AO word.
     expect(text).toMatch(/(MON|TUE|WED|THU|FRI|SAT|SUN)/);
@@ -38,7 +38,7 @@ test.describe("Next Muster link in TopBar", () => {
     page,
   }) => {
     await page.goto("/");
-    const link = page.getByRole("link", { name: /next muster:/i });
+    const link = page.getByRole("link", { name: /next workout:/i });
     const href = (await link.getAttribute("href"))!;
     const anchor = href.replace(/^\/workouts#/, "");
     const day = ((await link.textContent()) ?? "").match(
@@ -51,8 +51,8 @@ test.describe("Next Muster link in TopBar", () => {
     await link.click();
     await page.waitForURL(`**${href}`);
     await page.waitForLoadState("networkidle");
-    // Exactly one card: an AO that meets twice a week has a card per day,
-    // and the link has to land on the day it names, not on the first one.
+    // Exactly one card: an AO has one card however many days it meets, and
+    // that card lists the day the link names.
     const targetCard = page.locator(`[id="${anchor}"]`);
     await expect(targetCard, `#${anchor} should be one card on /workouts`).toHaveCount(1);
     await expect(targetCard).toContainText(day!);
@@ -68,7 +68,7 @@ test.describe("Next Muster link on iPhone 14", () => {
     const ctx = await browser.newContext({ ...devices["iPhone 14"] });
     const page = await ctx.newPage();
     await page.goto("/");
-    const link = page.getByRole("link", { name: /next muster:/i });
+    const link = page.getByRole("link", { name: /next workout:/i });
     await expect(link).toBeVisible();
     const box = await link.boundingBox();
     // Single-line height bound at this font-size; the bar pre-fix wrapped

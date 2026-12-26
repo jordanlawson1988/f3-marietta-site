@@ -79,16 +79,9 @@ function DeltaBadge({
   current: number;
   delta: KpiDelta;
 }) {
-  if (delta.prior === null) {
-    return (
-      <span
-        className="font-mono text-[10px] tracking-[.12em] uppercase text-muted"
-        title="No prior-period data to compare"
-      >
-        — {delta.label}
-      </span>
-    );
-  }
+  // Nothing to compare against: say nothing. Every tile used to read
+  // "— vs last mo" with compare switched off.
+  if (delta.prior === null) return null;
   const pct = deltaPct(current, delta.prior);
   if (pct === null) {
     return (

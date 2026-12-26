@@ -6,13 +6,12 @@ import { SectionHead } from "@/components/ui/brand/SectionHead";
 import { CTABand } from "@/components/ui/brand/CTABand";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
-import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
 import { PaxMosaic } from "@/components/about/PaxMosaic";
 import { BrotherhoodGallery } from "@/components/about/BrotherhoodGallery";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "F3 Marietta history, mission, leadership, and the men in the gloom.",
+  description: "What F3 is, what it stands for, and how F3 Marietta started.",
 };
 
 // Both photo galleries pull recent backblasts from the DB. Fresh photos
@@ -22,10 +21,9 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 const TIMELINE = [
-  { date: "JUN 2024", title: "Battlefield Launch", body: "The Battlefield stands up at Marietta High School. First muster, 6 PAX." },
-  { date: "SEP 2024", title: "The Last Stand", body: "A second AO opens. The region is forming." },
-  { date: "DEC 2025", title: "Region Launch", body: "F3 Marietta is recognized as an official F3 Nation region." },
-  { date: "TODAY",   title: "Forging On",    body: "New PAX every week. New AOs on the horizon." },
+  { date: "JUN 2024", title: "The Battlefield opens", body: "Our first workout, at Marietta High School. Six men show up." },
+  { date: "SEP 2024", title: "A second location", body: "The Last Stand opens." },
+  { date: "DEC 2025", title: "An official region", body: "F3 Nation recognizes F3 Marietta as a region." },
 ];
 
 export default async function AboutPage() {
@@ -33,47 +31,29 @@ export default async function AboutPage() {
   return (
     <>
       <PageHeader
-        eyebrow="§ F3 Marietta"
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         variant="ink"
-        title={<>Men. Marietta.<br />Since 2024.</>}
-        kicker={<>A growing community of men dedicated to becoming better leaders in our families, workplaces, and community.</>}
+        title={<>About<br />F3 Marietta.</>}
+        kicker={
+          <>
+            F3 is a national network of free workouts for men, led by the men themselves. Its mission is to build
+            small workout groups that make men better leaders at home, at work and in their community.
+          </>
+        }
       />
-
-      <section className="bg-bone py-24">
-        <div className="max-w-[1320px] mx-auto px-7">
-          <ScrollReveal>
-            <SectionHead
-              eyebrow="§ 01 · The Mission"
-              h2={<>Plant. Grow.<br />Serve.</>}
-              kicker={
-                <>
-                  F3 is a national network of free, peer-led workouts for men. Our mission is to plant, grow, and serve small workout groups for men for the invigoration of male community leadership.
-                </>
-              }
-            />
-          </ScrollReveal>
-        </div>
-      </section>
 
       {/* Real PAX photos pulled from the most-recent backblasts. Hidden if
           the database doesn't have enough real photos to render honestly. */}
       <PaxMosaic />
 
-      {/* Editorial 3-photo gallery. Lives between the mission statement
-          and the timeline so the abstract framing ("plant/grow/serve")
-          gets immediately grounded in real faces and real beatdowns. */}
+      {/* Editorial 3-photo gallery, between the mission and the timeline. */}
       <BrotherhoodGallery />
 
-      <section className="bg-bone py-24">
+      <section className="bg-bone py-20">
         <div className="max-w-[1320px] mx-auto px-7">
           <ScrollReveal>
-            <SectionHead
-              eyebrow="§ 03 · The Record"
-              h2={<>A short history.</>}
-              align="left"
-            />
+            <SectionHead h2={<>A short history.</>} align="left" />
           </ScrollReveal>
           <ol className="relative border-l border-line-soft ml-2">
             {TIMELINE.map((t, i) => (
@@ -93,14 +73,10 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <MarqueeRibbon />
-
       <CTABand
         variant="steel"
-        title={<>Your First<br />Post.</>}
-        kicker={<>Find a workout, grab a buddy, and show up. We&apos;ll do the rest.</>}
+        title={<>Work out<br />with us.</>}
         primary={{ label: "Find a Workout", href: "/workouts" }}
-        secondary={{ label: "What to Expect", href: "/what-to-expect" }}
       />
     </>
   );

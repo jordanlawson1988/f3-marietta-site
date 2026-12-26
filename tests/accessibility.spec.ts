@@ -61,7 +61,7 @@ test.describe('Accessibility - Links', () => {
         }
 
         // Check that navigation links have visible text (desktop nav or opened mobile menu)
-        const navLinks = page.getByRole('link').filter({ hasText: /Home|About|Workouts|Backblasts|New Here|Contact/i });
+        const navLinks = page.getByRole('link').filter({ hasText: /About|Workouts|Backblasts|New Here|Contact/i });
         const count = await navLinks.count();
 
         // Page should have navigation links
@@ -112,10 +112,7 @@ test.describe('A11y redesign', () => {
         '/backblasts',
         '/new-here',
         '/contact',
-        '/fng',
         '/glossary',
-        '/community',
-        '/what-to-expect',
         '/beatdown-builder',
         '/beatdown-builder/ledger',
     ];

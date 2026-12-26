@@ -1,5 +1,5 @@
 import { getSql } from "@/lib/db";
-import { aoAnchorId, dayCode, formatStartTime, slugifyAo } from "@/lib/workouts/scheduleDisplay";
+import { aoCardId, dayCode, formatStartTime, slugifyAo } from "@/lib/workouts/scheduleDisplay";
 
 const WEEKDAY_TO_ISO: Record<string, number> = {
   Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7,
@@ -157,7 +157,7 @@ export async function getNextMarietteMuster(): Promise<NextMuster> {
       combinedLabel: `${dayLabel} ${timeLabel}`,
       aoName: next.ao_name,
       aoSlug,
-      href: `/workouts#${aoAnchorId(next.ao_name, next.day_of_week)}`,
+      href: `/workouts#${aoCardId(next.ao_name)}`,
       isFallback: false,
     };
   } catch (err) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/ui/brand/PageHeader";
 import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
@@ -11,7 +12,7 @@ import type { WorkoutWithRegion } from "@/types/workout";
 
 export const metadata: Metadata = {
   title: "Workouts",
-  description: "All F3 Marietta AOs and workout times. Rain or shine, free of charge.",
+  description: "Where and when F3 Marietta works out. Free, outdoors, rain or shine.",
 };
 
 // ISR safety net. Primary refresh path is on-demand: admin workout/region
@@ -40,41 +41,31 @@ export default async function WorkoutsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="§ Posts of Assembly"
         variant="ink"
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         title={<>Find Your<br />Beatdown.</>}
-        kicker={`${scheduleKickerIntro(flat)}Pick a day. Pick a post. Fall in.`}
+        kicker={`${scheduleKickerIntro(flat)}Pick one and show up. You do not need to sign up.`}
       />
 
-      <section className="bg-bone py-20">
+      <section className="bg-bone py-16">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-7">
           <ScrollReveal>
             <WorkoutsFilter workouts={flat} />
           </ScrollReveal>
-          <div className="mt-20 border border-line-soft bg-bone-2 p-10 text-center">
-            <div className="font-mono text-[11px] tracking-[.15em] uppercase text-ink-2">// Don&apos;t see your AO?</div>
-            <h3 className="mt-3 font-display font-bold uppercase text-[28px] tracking-[-.01em]">
-              The region is growing.
-            </h3>
-            <p className="mt-3 text-[15px] text-ink-2 max-w-xl mx-auto">
-              Interested in planting an AO in your part of Marietta? Send us a note — we&apos;ll help you stand it up.
-            </p>
-            <div className="mt-5">
-              <a href="/contact" className="inline-block font-display font-bold uppercase tracking-[.1em] text-[14px] text-steel-2">
-                Contact Us →
-              </a>
-            </div>
-          </div>
+          <p className="mt-12 text-center text-[15px] text-muted">
+            Nothing close to you?{" "}
+            <Link href="/contact" className="text-steel underline underline-offset-4 hover:text-ink">Email us</Link>{" "}
+            and we will help you start a workout.
+          </p>
         </div>
       </section>
 
       <CTABand
         variant="ink"
-        title={<>First Post.</>}
-        kicker={<>Arrive five minutes early. Tell us your name. Fall in.</>}
-        primary={{ label: "What to Expect", href: "/what-to-expect" }}
+        title={<>First time?</>}
+        kicker={<>Here is how a first workout goes.</>}
+        primary={{ label: "New Here", href: "/new-here" }}
       />
     </>
   );

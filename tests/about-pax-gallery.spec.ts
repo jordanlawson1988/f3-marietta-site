@@ -14,29 +14,22 @@ test.describe("About page — PAX photo galleries", () => {
 
   test("page core renders regardless of photo availability", async ({ page }) => {
     await expect(
-      page.getByRole("heading", { level: 1, name: /men\.\s*marietta/i })
+      page.getByRole("heading", { level: 1, name: /About\s*F3 Marietta/i })
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /plant\.\s*grow\.\s*serve\./i })
-    ).toBeVisible();
+    // The mission is in the header, once. It used to be stated three times.
+    await expect(page.getByTestId("page-header")).toContainText(/Its mission is/i);
     await expect(
       page.getByRole("heading", { name: /a short history/i })
     ).toBeVisible();
   });
 
-  test("section numbering is monotonic when the brotherhood gallery renders", async ({ page }) => {
-    // The eyebrow markers on the page should still read § 01, then § 03 if
-    // the brotherhood gallery is hidden, OR § 01 → § 02 → § 03 if visible.
+  test("sections are headed in plain words, with no numbered labels", async ({ page }) => {
     const brotherhood = page.getByTestId("about-brotherhood-gallery");
     if (await brotherhood.isVisible().catch(() => false)) {
-      await expect(brotherhood.getByText(/§ 02 · The Brotherhood/i)).toBeVisible();
-      await expect(page.getByText(/§ 03 · The Record/i)).toBeVisible();
-    } else {
-      // Hidden gallery — record should still read as § 03 (page renumbers
-      // statically regardless of gallery presence so visitors don't see
-      // gaps).
-      await expect(page.getByText(/§ 03 · The Record/i)).toBeVisible();
+      await expect(brotherhood.getByRole("heading", { name: /The men of F3 Marietta/i })).toBeVisible();
     }
+    await expect(page.getByRole("heading", { name: /A short history/i })).toBeVisible();
+    await expect(page.getByText(/§/)).toHaveCount(0);
   });
 
   test("PaxMosaic, when rendered, contains real Slack photos with alt text", async ({ page }) => {
@@ -80,7 +73,7 @@ test.describe("About page — PAX photo galleries", () => {
 
     // Closing CTA points back to the backblasts archive.
     await expect(
-      gallery.getByRole("link", { name: /see every backblast/i })
+      gallery.getByRole("link", { name: /see all backblasts/i })
     ).toBeVisible();
   });
 });

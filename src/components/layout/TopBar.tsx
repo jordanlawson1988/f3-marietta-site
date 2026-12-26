@@ -12,18 +12,18 @@ export async function TopBar() {
             :target, so the AO card would never get its highlight ring. */}
         <a
           href={muster.href}
-          aria-label={`Next muster: ${muster.combinedLabel} at ${muster.aoName}`}
+          aria-label={`Next workout: ${muster.combinedLabel} at ${muster.aoName}`}
           className="flex items-center min-w-0 hover:opacity-100 transition-opacity"
         >
           <PulseDot variant="rust" className="mr-2 shrink-0" />
           {/* Mobile: tight muster + AO line so the bar never wraps. */}
           <span className="opacity-70 hover:opacity-100 transition-opacity hidden sm:inline truncate">
-            Next Muster {muster.combinedLabel} ·{" "}
+            Next workout: {muster.combinedLabel},{" "}
             <span className="text-bone">{muster.aoName}</span>
             <span aria-hidden="true" className="ml-1.5">→</span>
           </span>
           <span className="opacity-70 hover:opacity-100 transition-opacity sm:hidden truncate">
-            Next · {muster.combinedLabel} ·{" "}
+            Next: {muster.combinedLabel},{" "}
             <span className="text-bone">{aoLabelCompact}</span>
             <span aria-hidden="true" className="ml-1">→</span>
           </span>

@@ -42,7 +42,7 @@ test.describe("mobile global nav", () => {
     await expect(page.locator('button[aria-label="Open F3 AMA assistant"]')).toBeHidden();
 
     // Overlay nav links visible and large
-    const homeLink = page.locator('#mobile-menu-panel a:has-text("Home")');
+    const homeLink = page.locator('#mobile-menu-panel a:has-text("New Here")');
     await expect(homeLink).toBeVisible();
     const homeBox = await homeLink.boundingBox();
     expect(homeBox?.height).toBeGreaterThanOrEqual(44);
@@ -65,7 +65,7 @@ test.describe("mobile global nav", () => {
     // Mobile shows the link as "Next · MON 5:30am · The Battlefield →".
     // Locate via the link role rather than literal text so future copy
     // tweaks don't fragility-break this regression guard.
-    const musterLink = page.getByRole("link", { name: /next muster:/i });
+    const musterLink = page.getByRole("link", { name: /next workout:/i });
     await expect(musterLink).toBeVisible();
     const box = await musterLink.boundingBox();
     // 44px is the rough single-line height bound at this font-size. The

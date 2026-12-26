@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { SectionHead } from "@/components/ui/brand/SectionHead";
-import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { parseTimeRange, defaultTimeRange } from "@/lib/stats/timeRange";
 import { nameToSlug } from "@/lib/stats/slugify";
 import { rangeParam } from "@/lib/stats/rangeParam";
@@ -116,8 +115,7 @@ export default async function StatsPage({
   return (
     <section className="max-w-[1320px] mx-auto px-7 py-16">
       <SectionHead as="h1"
-        eyebrow={<MonoTag>// region BI</MonoTag>}
-        h2="The pulse of F3 Marietta"
+        h2="F3 Marietta stats"
         kicker={
           <div className="flex items-center gap-4 flex-wrap">
             <span>
@@ -138,11 +136,11 @@ export default async function StatsPage({
 
       <InsightHeadline sentence={insight} />
 
-      <FilterBar aoOptions={aoOptions} />
+      <FilterBar aoOptions={aoOptions} collapsed />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <KpiTile
-          label="total posts"
+          label="workouts"
           value={stats.totalPosts}
           spark={trendSpark}
           delta={
@@ -152,7 +150,7 @@ export default async function StatsPage({
           }
         />
         <KpiTile
-          label="unique pax"
+          label="men"
           value={stats.uniquePax}
           delta={
             compareSet
@@ -161,10 +159,9 @@ export default async function StatsPage({
           }
         />
         <KpiTile
-          label="new fngs"
+          label="first-timers"
           value={stats.newFngs}
           href={fngsHref}
-          caption="tap for roster"
           delta={
             compareSet
               ? { prior: compareSet.newFngs.prior, label: compareSet.newFngs.label }
@@ -172,7 +169,7 @@ export default async function StatsPage({
           }
         />
         <KpiTile
-          label="avg headcount"
+          label="avg turnout"
           value={stats.avgHeadcount ?? "—"}
           caption="per workout"
           delta={
@@ -196,7 +193,7 @@ export default async function StatsPage({
               )}
             </>
           }
-          subtitle="Monthly backblast counts. Peak annotated when ≥20% above median."
+          subtitle="Workouts logged each month."
         />
       </div>
 
@@ -206,31 +203,8 @@ export default async function StatsPage({
             data={heatmap.cells}
             buckets={TIME_BUCKETS}
             alwaysShowBuckets={CANONICAL_BUCKETS}
-            title="When the region posts"
-            subtitle={
-              heatmap.total > 0 ? (
-                <>
-                  Day-of-week × scheduled start time.{" "}
-                  {heatmap.withTime}/{heatmap.total} posts placed (
-                  {Math.round((heatmap.withTime / heatmap.total) * 100)}%).
-                </>
-              ) : (
-                <>Day-of-week × scheduled start time.</>
-              )
-            }
-            footnote={
-              heatmap.unscheduledAos.length > 0 ? (
-                <>
-                  // unscheduled (no <code>workout_schedule</code> entry):{" "}
-                  {heatmap.unscheduledAos
-                    .slice(0, 4)
-                    .map((u) => `${u.ao} (${u.posts})`)
-                    .join(" · ")}
-                  {heatmap.unscheduledAos.length > 4 &&
-                    ` · +${heatmap.unscheduledAos.length - 4} more`}
-                </>
-              ) : null
-            }
+            title="When workouts happen"
+            subtitle="By day of the week and start time."
           />
         </div>
         <div className="md:col-span-5">
@@ -259,7 +233,7 @@ export default async function StatsPage({
             data={stats.topPax}
             topN={topNParam === "all" ? undefined : parseInt(topNParam, 10) || 20}
             paxHref={paxHref}
-            subtitle="Posts logged in range. Top-N controlled by filter."
+            subtitle="Workouts attended in this period."
           />
         </div>
       </div>

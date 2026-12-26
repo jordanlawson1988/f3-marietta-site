@@ -23,6 +23,12 @@ type Props = {
   showTopN?: boolean;
   /** show the compare-period toggle (default: true on overview, false on drill pages) */
   showCompare?: boolean;
+  /**
+   * Start shut, behind one "Filters" button that names the range in use.
+   * The public stats pages do: the first number sat 1.4 phone screens down,
+   * under 18 filter buttons. The admin pages keep the filters open.
+   */
+  collapsed?: boolean;
 };
 
 function todayIso(): string {
@@ -46,6 +52,7 @@ export function FilterBar({
   showAoFilter = true,
   showTopN = true,
   showCompare = true,
+  collapsed = false,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -70,6 +77,7 @@ export function FilterBar({
   const [toInput, setToInput] = useState<string>(currentTo || todayIso());
   const [customError, setCustomError] = useState<string>("");
   const [aoSearch, setAoSearch] = useState<string>("");
+  const [open, setOpen] = useState<boolean>(!collapsed);
 
   useEffect(() => {
     if (isCustomActive) {
@@ -160,19 +168,49 @@ export function FilterBar({
       )
     : aoOptions;
 
+  if (!open) {
+    const rangeLabel = isCustomActive ? `${currentFrom} to ${currentTo}` : TIME_RANGE_LABELS[currentRange] ?? TIME_RANGE_LABELS["current-month"];
+    return (
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          data-testid="stats-filters-toggle"
+          className="min-h-[44px] px-4 border border-line-soft font-mono text-[11px] tracking-[.12em] uppercase text-ink hover:border-ink transition-colors"
+        >
+          Filters: {rangeLabel}
+          {selectedSlugs.length > 0 ? `, ${selectedSlugs.length} selected` : ""}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <ClipFrame padding="p-5" className="mb-6">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <MonoTag>// filters</MonoTag>
-        {hasActiveFilter && (
-          <button
-            type="button"
-            onClick={resetAll}
-            className="font-mono text-[10px] tracking-[.15em] uppercase text-muted hover:text-ink underline underline-offset-4"
-          >
-            reset all
-          </button>
-        )}
+        <MonoTag>Filters</MonoTag>
+        <div className="flex items-center gap-4">
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetAll}
+              className="font-mono text-[10px] tracking-[.15em] uppercase text-muted hover:text-ink underline underline-offset-4"
+            >
+              reset all
+            </button>
+          )}
+          {collapsed && (
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-expanded
+              className="font-mono text-[10px] tracking-[.15em] uppercase text-muted hover:text-ink underline underline-offset-4"
+            >
+              hide
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 font-mono text-xs">
@@ -237,9 +275,6 @@ export function FilterBar({
               </button>
             );
           })}
-          <span className="ml-auto text-muted text-[10px] tracking-[.15em] uppercase">
-            // KPI deltas + trend overlay
-          </span>
         </div>
       )}
 
@@ -247,7 +282,7 @@ export function FilterBar({
         <div className="mt-4 pt-4 border-t border-black/10">
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <span className="font-mono text-[11px] tracking-[.15em] uppercase text-muted">
-              // ao filter
+              Location
               {selectedSlugs.length > 0
                 ? ` · ${selectedSlugs.length} selected`
                 : ""}
@@ -354,7 +389,7 @@ export function FilterBar({
               {customError}
             </span>
           )}
-          <span className="text-muted ml-auto">// up to a 2-year span</span>
+          <span className="text-muted ml-auto">Up to 2 years.</span>
         </div>
       )}
     </ClipFrame>

@@ -3,8 +3,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/brand/PageHeader";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
 import { BackblastListItem } from "@/components/ui/BackblastListItem";
-import { MonoTag } from "@/components/ui/brand/MonoTag";
-import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
 import { BackblastSearch } from "./BackblastSearch";
 import { getBackblastsPaginated, getAOList } from "@/lib/backblast/getBackblastsPaginated";
 import { getScheduleStartTimes } from "@/lib/workouts/getScheduleStartTimes";
@@ -12,7 +10,7 @@ import { getBackblastImage } from "@/lib/backblast/getBackblastImage";
 
 export const metadata: Metadata = {
   title: "Backblasts",
-  description: "Reports from the gloom. Every workout leaves a record.",
+  description: "A report from every F3 Marietta workout: who led it, who came and what they did.",
 };
 
 type SP = Promise<{ page?: string; ao?: string; search?: string }>;
@@ -23,7 +21,7 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
   const ao = sp.ao ?? undefined;
   const search = sp.search ?? undefined;
 
-  const [{ rows, total, totalPages, pageSize }, aos, schedule] = await Promise.all([
+  const [{ rows, total, totalPages }, aos, schedule] = await Promise.all([
     getBackblastsPaginated({ page, pageSize: 12, ao, search }),
     getAOList(),
     getScheduleStartTimes(),
@@ -32,10 +30,9 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
   return (
     <>
       <PageHeader
-        eyebrow="§ Field Reports"
         variant="ink"
-        title={<>From the<br />Gloom.</>}
-        kicker={<>Every post produces a backblast.</>}
+        title={<>Backblasts.</>}
+        kicker={<>A backblast is the report written after each workout: who led it (the Q), who came (the PAX) and what they did.</>}
         backgroundImage={getBackblastImage(rows[0]?.id, rows[0]?.image_url)}
       />
 
@@ -47,8 +44,7 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
           </div>
 
           {/* AO filter pills */}
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <MonoTag className="mr-3">// Filter by AO</MonoTag>
+          <nav aria-label="Filter by workout location" className="flex flex-wrap items-center gap-2 mb-4">
             <Link
               href={`/backblasts${search ? `?search=${encodeURIComponent(search)}` : ""}`}
               className={`px-4 py-2 border font-mono text-[11px] tracking-[.12em] uppercase transition-colors ${
@@ -68,11 +64,11 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
                 {name}
               </Link>
             ))}
-          </div>
+          </nav>
 
           {/* Result count */}
           <p className="font-mono text-[11px] tracking-[.1em] uppercase text-muted mb-10">
-            {total} report{total !== 1 ? "s" : ""}
+            {total} backblast{total !== 1 ? "s" : ""}
             {search ? ` matching "${search}"` : ""}
             {ao ? ` at ${ao}` : ""}
           </p>
@@ -102,7 +98,7 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
           )}
 
           <nav className="mt-12 flex items-center justify-between font-mono text-[11px] tracking-[.15em] uppercase text-muted">
-            <span>{`Page ${page} of ${Math.max(totalPages, 1)} · ${pageSize} per page`}</span>
+            <span>{`Page ${page} of ${Math.max(totalPages, 1)}`}</span>
             <div className="flex gap-3">
               {page > 1 && (
                 <Link href={`/backblasts?${new URLSearchParams({ ...(ao ? { ao } : {}), ...(search ? { search } : {}), page: String(page - 1) }).toString()}`} className="text-steel">
@@ -118,8 +114,6 @@ export default async function BackblastsPage({ searchParams }: { searchParams: S
           </nav>
         </div>
       </section>
-
-      <MarqueeRibbon />
     </>
   );
 }

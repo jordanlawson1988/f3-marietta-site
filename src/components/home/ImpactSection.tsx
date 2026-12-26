@@ -3,7 +3,6 @@ import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
 import { GENERIC_BACKBLAST_FALLBACK } from "@/lib/backblast/getBackblastImage";
 import { ChamferButton } from "@/components/ui/brand/ChamferButton";
-import { EyebrowLabel } from "@/components/ui/brand/EyebrowLabel";
 import { HeroPhotoBackdrop } from "@/components/ui/brand/HeroPhotoBackdrop";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ScrollReveal } from "@/components/ui/brand/ScrollReveal";
@@ -15,31 +14,30 @@ export async function ImpactSection() {
     getHeroPhotoForSlot("impact"),
   ]);
   const tiles = [
-    { num: stats.uniqueHim, label: "Unique HIM Posted" },
-    { num: stats.workoutsLed, label: "Workouts Led" },
-    { num: stats.activeAOs, label: "Active AOs" },
-    { num: stats.fngsThisYear, label: "FNGs This Year" },
+    { num: stats.uniqueHim, label: "Men have worked out with us" },
+    { num: stats.workoutsLed, label: "Workouts held" },
+    { num: stats.activeAOs, label: "Locations" },
+    { num: stats.fngsThisYear, label: "First-timers this year" },
   ];
 
   return (
-    <section className="relative bg-ink text-bone py-28 overflow-hidden">
+    <section id="new" className="relative bg-ink text-bone py-24 overflow-hidden">
       {/* Second-biggest PAX group of the quarter. The copy anchors left, so
           the gradient keeps the men visible on the right. */}
       <HeroPhotoBackdrop src={photo?.url ?? GENERIC_BACKBLAST_FALLBACK} />
       {!photo && <TopoBackground variant="dark" />}
       <div className="relative z-10 max-w-[1320px] mx-auto px-7 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
         <ScrollReveal>
-          <EyebrowLabel variant="steel" withRule>§ 04 · Impact</EyebrowLabel>
-          <h2 className="mt-5 font-display font-bold uppercase leading-[.86] text-[clamp(46px,7vw,96px)] tracking-[-.01em]">
-            Built in Marietta.
+          <h2 className="font-display font-bold uppercase leading-[.86] text-[clamp(46px,7vw,96px)] tracking-[-.01em]">
+            Just
             <br />
-            <span className="font-serif italic text-steel normal-case tracking-normal">Forged</span> in the gloom.
+            <span className="font-serif italic text-steel normal-case tracking-normal">show up.</span>
           </h2>
           <p className="mt-8 max-w-md text-[16px] leading-[1.6] text-bone/85">
-            We launched The Battlefield at Marietta High School in June 2024. The region launched in December 2025. We&apos;re just getting started.
+            No sign-up and no fee. Get there five minutes early and tell us your name.
           </p>
           <div className="mt-8">
-            <ChamferButton href="/new-here" variant="steel" size="lg">Your First Post</ChamferButton>
+            <ChamferButton href="/new-here" variant="steel" size="lg">Your First Workout</ChamferButton>
           </div>
           {photo && (
             <MonoTag variant="bone" className="block mt-8 text-[10px] tracking-[.2em]" data-testid="hero-stamp">
