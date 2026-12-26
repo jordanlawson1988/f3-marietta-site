@@ -112,7 +112,7 @@ export function DayTimeHeatmap({
         </table>
       </div>
       <p className="font-mono text-[10px] tracking-[.15em] uppercase text-muted mt-3">
-        // darker = denser · F3 culture is pre-dawn — empty 7a+ slots are expected
+        Darker means more workouts.
       </p>
       {footnote && (
         <p className="font-mono text-[10px] text-muted mt-2 leading-relaxed">

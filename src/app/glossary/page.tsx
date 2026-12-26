@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/brand/PageHeader";
 import { getHeroPhotoForSlot } from "@/lib/backblast/getHeroPhotos";
 import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
-import { CTABand } from "@/components/ui/brand/CTABand";
 import { GlossaryList } from "@/components/ui/GlossaryList";
 
 export const metadata: Metadata = {
-  title: "F3 Terms — Lexicon & Exicon",
-  description: "F3 Lexicon and Exicon — terms, exercises, abbreviations, and inside jokes used across F3 Nation and F3 Marietta.",
+  title: "F3 Terms",
+  description: "The words and exercise names used at F3 workouts: the F3 Lexicon and Exicon, plus a few of our own.",
 };
 
 // Hero photo comes from the shared daily data cache; the page itself only
@@ -19,12 +18,11 @@ export default async function GlossaryPage() {
   return (
     <>
       <PageHeader
-        eyebrow="§ F3 Terms"
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
         variant="ink"
-        title={<>The Lexicon<br />&amp; Exicon.</>}
-        kicker={<>F3 Nation&apos;s terms and exercises, plus a few of our own.</>}
+        title={<>F3 Terms.</>}
+        kicker={<>The words and exercise names you will hear at a workout. Search for one, or pick a letter.</>}
       />
 
       <section className="bg-bone py-14">
@@ -32,13 +30,6 @@ export default async function GlossaryPage() {
           <GlossaryList />
         </div>
       </section>
-
-      <CTABand
-        variant="bone"
-        title={<>Still curious?</>}
-        kicker={<>The whole point is to show up. The words will come.</>}
-        primary={{ label: "Find a Workout", href: "/workouts" }}
-      />
     </>
   );
 }

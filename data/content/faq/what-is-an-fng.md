@@ -1,17 +1,18 @@
 ---
-title: What is an FNG?
-category: Term
+title: "What is an FNG?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
   - Friendly New Guy
+  - First-timer
 ---
 
 ### Question
 What is an FNG?
 
 ### Answer
-FNG stands for 'Friendly New Guy': a man at his first workout. You hold the title until the PAX name you at Name-a-rama, at the end of that workout.
+A first-timer. It stands for Friendly New Guy, and you are one until the group gives you a nickname at the end of your first workout.
 
 ### Related
 - Name-a-rama

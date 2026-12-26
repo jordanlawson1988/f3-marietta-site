@@ -1,16 +1,17 @@
 ---
-title: Who is the 'Nantan'?
-category: Leadership
+title: "Who is the Nantan?"
+category: "Words you'll hear"
 tags:
   - FNG
-aliases: []
+aliases:
+  - Region leader
 ---
 
 ### Question
-Who is the 'Nantan'?
+Who is the Nantan?
 
 ### Answer
-The symbolic leader of the local F3 Region (like Marietta). He protects the culture.
+The leader of an F3 region, such as F3 Marietta. He is a volunteer like everyone else, and he looks after the group's culture.
 
 ### Related
 - Nantan

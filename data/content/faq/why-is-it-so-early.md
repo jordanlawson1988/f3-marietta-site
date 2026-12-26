@@ -1,6 +1,6 @@
 ---
-title: Why is it so early?
-category: Culture
+title: "Why is it so early?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -15,7 +15,7 @@ aliases:
 Why is it so early?
 
 ### Answer
-We work out early so we can be better men, husbands, and fathers before the day's demands begin. The 'Gloom' is where the magic happens.
+So it's done before work and family need you. Nothing else is on the calendar at that hour, which makes it easier to keep coming.
 
 ### Related
 - Fartsack

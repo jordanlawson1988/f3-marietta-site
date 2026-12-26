@@ -17,8 +17,8 @@ type Props = {
 
 const CUSTOMER_TABS: Tab[] = [
   { label: "Overview", path: "/stats" },
-  { label: "FNGs", path: "/stats/fngs" },
-  { label: "Qs", path: "/stats/qs" },
+  { label: "First-timers", path: "/stats/fngs" },
+  { label: "Leaders", path: "/stats/qs" },
 ];
 
 const ADMIN_TABS: Tab[] = [
@@ -31,7 +31,7 @@ export function StatsNav({ current, filterSuffix = "", scope = "customer" }: Pro
   const tabs = scope === "admin" ? ADMIN_TABS : CUSTOMER_TABS;
   return (
     <nav
-      aria-label="BI section navigation"
+      aria-label="Stats pages"
       className="flex flex-wrap items-center gap-2 mb-6 -mt-4"
     >
       {tabs.map((t) => {

@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { EyebrowLabel } from "./EyebrowLabel";
 
 type Props = {
-  eyebrow: ReactNode;
+  /** Small label above the heading. Leave it out when the heading says it. */
+  eyebrow?: ReactNode;
   h2: ReactNode;
   kicker?: ReactNode;
   align?: "left" | "center" | "split";
@@ -21,8 +22,8 @@ export function SectionHead({ eyebrow, h2, kicker, align = "split", id, variant 
     return (
       <div id={id} className={`grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-8 md:gap-16 mb-14 ${className}`}>
         <div>
-          <EyebrowLabel variant={eyebrowVariant} withRule>{eyebrow}</EyebrowLabel>
-          <Heading className="mt-5 font-display font-bold uppercase leading-[.9] text-[clamp(42px,6vw,88px)] tracking-[-.01em]">
+          {eyebrow && <EyebrowLabel variant={eyebrowVariant} withRule>{eyebrow}</EyebrowLabel>}
+          <Heading className={`${eyebrow ? "mt-5 " : ""}font-display font-bold uppercase leading-[.9] text-[clamp(42px,6vw,88px)] tracking-[-.01em]`}>
             {h2}
           </Heading>
         </div>
@@ -38,7 +39,7 @@ export function SectionHead({ eyebrow, h2, kicker, align = "split", id, variant 
   const alignClass = align === "center" ? "text-center items-center" : "items-start";
   return (
     <div id={id} className={`flex flex-col gap-5 mb-14 ${alignClass} ${className}`}>
-      <EyebrowLabel variant={eyebrowVariant} withRule>{eyebrow}</EyebrowLabel>
+      {eyebrow && <EyebrowLabel variant={eyebrowVariant} withRule>{eyebrow}</EyebrowLabel>}
       <Heading className="font-display font-bold uppercase leading-[.9] text-[clamp(42px,6vw,88px)] tracking-[-.01em]">
         {h2}
       </Heading>

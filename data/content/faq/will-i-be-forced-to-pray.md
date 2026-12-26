@@ -1,6 +1,6 @@
 ---
-title: Will I be forced to pray?
-category: Culture
+title: "Will I be forced to pray?"
+category: At the workout
 tags:
   - Faith
 aliases:
@@ -13,7 +13,7 @@ aliases:
 Will I be forced to pray?
 
 ### Answer
-No. While many COTs end in a prayer, it is not required for you to participate or lead one. We are open to all beliefs.
+No. Most workouts close with a short prayer or a moment of reflection. Join in or stand quietly, whichever you prefer.
 
 ### Related
 - SkyQ

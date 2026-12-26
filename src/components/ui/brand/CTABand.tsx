@@ -54,7 +54,7 @@ export function CTABand({
       {backgroundImage && <HeroPhotoBackdrop src={backgroundImage} tone={tone} anchor="right" />}
       {variant !== "bone" && variant !== "gradient" && !backgroundImage && <TopoBackground variant="dark" />}
       {watermark && <div className="pointer-events-none absolute inset-0 opacity-[.06] select-none" aria-hidden="true">{watermark}</div>}
-      <div className="relative z-10 max-w-[1320px] mx-auto px-7 py-24 md:py-28 grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-10 items-end">
+      <div className="relative z-10 max-w-[1320px] mx-auto px-7 py-16 md:py-20 grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-10 items-end">
         <h2 className="font-display font-bold uppercase leading-[.86] text-[clamp(48px,8vw,140px)] tracking-[-.01em]">
           {title}
         </h2>

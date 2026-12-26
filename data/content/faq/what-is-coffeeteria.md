@@ -1,6 +1,6 @@
 ---
-title: What is 'Coffeeteria'?
-category: Culture
+title: "What is Coffeeteria?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
@@ -8,10 +8,10 @@ aliases:
 ---
 
 ### Question
-What is 'Coffeeteria'?
+What is Coffeeteria?
 
 ### Answer
-Meeting for coffee immediately after the workout to talk and build fellowship. Where the real life-sharing happens.
+Coffee after the workout. Whoever has time heads to a nearby coffee shop to talk. It's optional, and first-timers are welcome.
 
 ### Related
 - Second F

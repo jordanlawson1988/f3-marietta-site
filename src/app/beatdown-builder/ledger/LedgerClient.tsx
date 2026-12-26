@@ -45,17 +45,13 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
   return (
     <main className="mx-auto max-w-[1320px] px-5 py-10 sm:px-7 md:py-14">
       <header className="mb-9">
-        <span className="inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[.2em] text-steel-2">
-          <span aria-hidden="true" className="h-px w-7 bg-steel" />§ What the builder knows
-        </span>
-        <h1 className="mt-5 font-display text-[clamp(40px,7vw,72px)] font-bold uppercase leading-[.9] tracking-[-.01em]">
+        <h1 className="font-display text-[clamp(40px,7vw,72px)] font-bold uppercase leading-[.9] tracking-[-.01em]">
           The{' '}
           <span className="font-serif normal-case italic tracking-normal text-steel">Ledger</span>
         </h1>
         <p className="mt-5 max-w-[640px] text-[17px] leading-relaxed text-muted">
-          Every Exicon exercise the region has used in the {USAGE_WINDOW_LABEL}, most used to least
-          used, and a few good ones that have not run. The builder reads this before it writes a
-          line. Nothing on it is off limits.
+          Every exercise the region has used in the {USAGE_WINDOW_LABEL}, most used first, plus a few
+          good ones that have not run. The builder reads this before it writes.
         </p>
         <Link
           href="/beatdown-builder"
@@ -95,12 +91,12 @@ export default function LedgerClient({ aos }: { aos: AoCoverage[] }) {
               className={`mt-3 max-w-xl text-[15px] leading-relaxed ${stale ? 'text-muted' : 'text-bone/80'}`}
             >
               {intel === null
-                ? 'Loading the archive analysis…'
+                ? 'Loading…'
                 : intel.knowledge_version === null
-                  ? 'No archive analysis on file. Generation is running on raw backblasts until the reconcile cron builds one.'
+                  ? 'No summary of past workouts has been built yet. Until one is, drafts are written from the raw backblasts.'
                   : stale
-                    ? 'Past the 14-day freshness window, so generation has dropped it entirely. Drafts are running without AO intel — check the reconcile cron.'
-                    : 'Rebuilt by the daily reconcile cron. Every AO below is drawing on a current intel block.'}
+                    ? 'This summary is more than 14 days old, so the builder has stopped using it. Drafts are written without it until it is rebuilt.'
+                    : 'Up to date. It is rebuilt when new backblasts come in, at most once a week.'}
             </p>
           </div>
           <dl className="flex flex-wrap gap-8">

@@ -1,18 +1,17 @@
 ---
-title: Do I need to be a 'HIM'?
-category: Leadership
+title: "What is a HIM?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
-  - Men only
-  - Who can join
+  - High Impact Man
 ---
 
 ### Question
-Do I need to be a 'HIM'?
+What is a HIM?
 
 ### Answer
-A HIM is just a man who wants to make a difference. You don't start as one; you grow into one. It's a journey, not a destination.
+It stands for High Impact Man: a man who shows up for his family and his community. Nobody starts as one. It's what F3 tries to help men become.
 
 ### Related
 - QSource

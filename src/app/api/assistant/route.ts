@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
         if (await isPublicAiPaused()) {
             warnBudgetPaused("assistant", requestId);
             return NextResponse.json(
-                { error: "service_unavailable", message: "The AI assistant is resting for now. The FAQ and Glossary pages have most answers." },
+                { error: "service_unavailable", message: "The AI assistant is resting for now. The FAQ and F3 Terms pages have most answers." },
                 { status: 503 }
             );
         }

@@ -38,7 +38,8 @@ export function HomeHero({ weeklyPax, photo }: Props) {
           variant="ink"
           className="!border-t-0 !px-0"
           left={<MonoTag variant="bone">Marietta Region · F3 Nation</MonoTag>}
-          right={<MonoTag variant="bone">{`Muster Log · ${weeklyPax} ${weeklyPax === 1 ? "man" : "men"} posted this week`}</MonoTag>}
+          // Nothing to say on a Monday before the first workout: a "0 men" tag reads as a dead region.
+          right={weeklyPax > 0 ? <MonoTag variant="bone">{`${weeklyPax} ${weeklyPax === 1 ? "man" : "men"} worked out this week`}</MonoTag> : undefined}
         />
       </div>
 
@@ -55,7 +56,7 @@ export function HomeHero({ weeklyPax, photo }: Props) {
             <span className="block overflow-hidden"><span className="inline-block text-bone/55" style={{ animation: "word-rise .9s .3s cubic-bezier(.2,.8,.2,1) both" }}>potential.</span></span>
           </h1>
           <p className="mt-8 max-w-[540px] text-[18px] leading-[1.55] text-bone/82">
-            Free, peer-led workouts for men in Marietta, GA. We start in the gloom, rain or shine — and we finish as better husbands, fathers, friends, and leaders.
+            Free outdoor workouts for men in Marietta, GA. We meet before sunrise, rain or shine, and go home better husbands, fathers, friends and leaders.
           </p>
           <div className="mt-9 flex flex-wrap gap-3.5">
             <ChamferButton href="/workouts" variant="steel" size="lg">Find a Workout</ChamferButton>

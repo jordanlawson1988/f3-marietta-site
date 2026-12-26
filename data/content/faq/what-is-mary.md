@@ -1,16 +1,18 @@
 ---
-title: What is 'Mary'?
-category: Term
+title: "What is Mary?"
+category: "Words you'll hear"
 tags:
   - FNG
-aliases: []
+aliases:
+  - Abs
+  - Core
 ---
 
 ### Question
-What is 'Mary'?
+What is Mary?
 
 ### Answer
-The final 5-10 minutes of the workout, usually focused on core/abs. Ends right before the COT.
+The last five to ten minutes of a workout, spent on core exercises.
 
 ### Related
 - COT

@@ -2,15 +2,13 @@ import { test, expect } from "@playwright/test";
 import { CONTACT_EMAIL } from "../src/lib/constants/contact";
 
 const PAGES = [
-  { path: "/about", title: /Men\. Marietta\./i },
+  { path: "/about", title: /About/i },
   { path: "/workouts", title: /Find Your/i },
-  { path: "/backblasts", title: /From the/i },
+  { path: "/backblasts", title: /Backblasts/i },
   { path: "/new-here", title: /Your First/i },
-  { path: "/contact", title: /Find us\./i },
-  { path: "/fng", title: /Friendly/i },
-  { path: "/glossary", title: /Lexicon/i },
-  { path: "/community", title: /Fellowship/i },
-  { path: "/what-to-expect", title: /First/i },
+  { path: "/contact", title: /Contact Us/i },
+  { path: "/glossary", title: /F3 Terms/i },
+  { path: "/faq", title: /Common/i },
 ];
 
 test.describe("Public sub-pages smoke", () => {
@@ -47,15 +45,92 @@ test.describe("Contact page", () => {
   });
 });
 
-test.describe("Community page", () => {
-  test("lists no events: the three it used to show were placeholder copy", async ({ page }) => {
-    await page.goto("/community");
+test.describe("Merged pages", () => {
+  // FNGs and What to Expect said what New Here says; Community said what
+  // About says. Their addresses still work.
+  for (const [from, to] of [["/fng", "/new-here"], ["/what-to-expect", "/new-here"], ["/community", "/about"]]) {
+    test(`${from} lands on ${to}`, async ({ page }) => {
+      await page.goto(from);
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    });
+  }
+});
+
+test.describe("New Here page", () => {
+  test("walks a first-timer through the workout and names no clock time", async ({ page }) => {
+    await page.goto("/new-here");
     const main = page.locator("body");
-    for (const invented of ["Habitat", "Build Day", "Coffeeteria · Kennesaw", "Convergence", "on the books"]) {
-      await expect(main).not.toContainText(invented);
-    }
-    // What is left: the header and the way to ask.
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Fellowship");
-    await expect(page.getByRole("link", { name: "Contact Us" })).toHaveAttribute("href", "/contact");
+    await expect(page.locator("ol > li")).toHaveCount(5);
+    await expect(main).toContainText("Friendly New Guy");
+    await expect(main).toContainText("at your own risk");
+    await expect(main).toContainText("F3 name");
+    await expect(page.getByRole("heading", { name: "What to bring" })).toBeVisible();
+    // The start time is on the Workouts page, read from the schedule. This
+    // page said "arrive at 05:25 for 05:30" while Saturday starts at 6:00.
+    await expect(page.locator("ol").getByRole("link", { name: "Workouts page" })).toHaveAttribute("href", "/workouts");
+    expect(await page.locator("ol").innerText()).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+});
+
+test.describe("FAQ page", () => {
+  test("opens on the first-timer questions and can show the rest", async ({ page }) => {
+    await page.goto("/faq");
+    // The menu and the chat button have aria-expanded buttons of their own.
+    const questions = page.getByTestId("faq-list").locator("button[aria-expanded]").filter({ hasNotText: /^Show / });
+    await expect(questions).toHaveCount(12);
+    await expect(page.locator("#what-is-coffeeteria")).toHaveCount(0);
+
+    // An answer is hidden until its question is opened.
+    const first = page.locator("#what-happens-at-my-first-workout");
+    await expect(first.getByTestId("faq-answer")).toBeHidden();
+    await first.getByRole("button").click();
+    await expect(first.getByTestId("faq-answer")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Show all \d+ questions$/ }).click();
+    await expect(page.locator("#what-is-coffeeteria")).toBeVisible();
+  });
+
+  test("search looks through every question, not only the ones shown", async ({ page }) => {
+    await page.goto("/faq");
+    await page.getByRole("searchbox").fill("coffeeteria");
+    await expect(page.locator("#what-is-coffeeteria")).toBeVisible();
+    await expect(page.getByTestId("faq-count")).toContainText(/\d+ matched/);
+  });
+
+  test("the full list is grouped the way a newcomer looks for it, with term definitions last", async ({ page }) => {
+    await page.goto("/faq");
+    await page.getByRole("button", { name: /^Show all \d+ questions$/ }).click();
+    const groups = page.getByTestId("faq-group");
+    await expect(groups.locator("h2")).toHaveText([
+      "Before you come",
+      "At the workout",
+      "About F3",
+      "Getting more involved",
+      "Words you'll hear",
+    ]);
+    // Each group leads with the questions the page opens on.
+    await expect(groups.first().locator("button[aria-expanded]").first()).toHaveText(/What happens at my first workout\?/);
+    await expect(groups.last().getByRole("link", { name: /All F3 terms/ })).toHaveAttribute("href", "/glossary");
+  });
+
+  test("a page an answer names is a link to that page", async ({ page }) => {
+    await page.goto("/faq");
+    const row = page.locator("#do-i-need-to-sign-up");
+    await row.getByRole("button").click();
+    await expect(row.getByTestId("faq-answer").getByRole("link", { name: "Workouts page" })).toHaveAttribute("href", "/workouts");
+  });
+
+  test("the opening answers read without F3 shorthand", async ({ page }) => {
+    await page.goto("/faq");
+    const answers = await page.getByTestId("faq-answer").allTextContents();
+    expect(answers).toHaveLength(12);
+    for (const answer of answers) expect(answer).not.toMatch(/\bAOs?\b|\bPAX\b|\bCOT\b|\bthe Six\b|\bGloom\b|\bposts?\b/);
+  });
+
+  test("a link to a question that is not on the opening list still opens it", async ({ page }) => {
+    await page.goto("/faq#is-f3-for-women-too");
+    await expect(page.locator("#is-f3-for-women-too button")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#is-f3-for-women-too").getByTestId("faq-answer")).toBeVisible();
   });
 });

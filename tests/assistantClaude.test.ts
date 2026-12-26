@@ -62,7 +62,7 @@ test("answers: trimmed text, the canned reply when empty or refused, partial tex
 });
 
 test("the canned reply is unchanged", () => {
-  assert.equal(ASSISTANT_NO_ANSWER, "Couldn't generate an answer. Check the Glossary page or ask in Slack.");
+  assert.equal(ASSISTANT_NO_ANSWER, "Couldn't come up with an answer. Try the FAQ or the F3 Terms page, or ask us through the Contact page.");
 });
 
 test("the FAQ rides in the cached block, after the persona and before the retrieved context", () => {

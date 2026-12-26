@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "F3 Marietta Workout Flyer",
-  description: "Printable schedule of every active F3 Marietta AO. Free. Outdoor. Peer-led.",
+  description: "A printable schedule of F3 Marietta's workouts.",
 };
 
 const DAYS: Array<{ idx: number; label: string; short: string }> = [
@@ -112,7 +112,7 @@ export default async function FlyerPage() {
 
       <div className="no-print py-6 text-center">
         <p className="font-mono text-[11px] tracking-[.18em] uppercase text-[var(--muted)]">
-          // Use your browser&apos;s Print &middot; choose &quot;Save as PDF&quot; for digital share
+          To print or save as a PDF, press Cmd+P or Ctrl+P.
         </p>
       </div>
 
@@ -130,7 +130,7 @@ export default async function FlyerPage() {
               />
               <div className="leading-none min-w-0">
                 <p className="font-mono text-[10px] tracking-[.22em] uppercase text-[var(--muted)] mb-2">
-                  // F3 Nation &middot; Marietta Region
+                  A region of F3 Nation
                 </p>
                 <h1 className="font-display font-bold uppercase tracking-[-.01em] text-[36px] sm:text-[clamp(40px,5vw,52px)] leading-none">
                   F3 Marietta
@@ -144,7 +144,7 @@ export default async function FlyerPage() {
             <div className="self-start sm:self-auto">
               <div className="inline-block border-[2px] border-[var(--ink)] px-3 py-2">
                 <p className="font-mono text-[9px] tracking-[.22em] uppercase text-[var(--muted)]">
-                  // Active AOs
+                  Locations
                 </p>
                 <p className="font-display font-bold text-[36px] sm:text-[44px] leading-none mt-1">
                   {totalActiveAos}
@@ -160,7 +160,7 @@ export default async function FlyerPage() {
             { tag: "Cost", value: "Free" },
             { tag: "Where", value: "Outdoors" },
             { tag: "Who", value: "Open to All Men" },
-            { tag: "Led By", value: "Peer-Led" },
+            { tag: "Led By", value: "The Men" },
           ].map((stat) => (
             <div
               key={stat.tag}
@@ -182,9 +182,6 @@ export default async function FlyerPage() {
             <h2 className="font-display font-bold uppercase tracking-[-.005em] text-[22px] sm:text-[26px] leading-none">
               The Schedule
             </h2>
-            <p className="font-mono text-[10px] tracking-[.18em] uppercase text-[var(--muted)]">
-              // gloom &middot; 0530 weekdays &middot; 0600 saturdays
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
@@ -193,9 +190,6 @@ export default async function FlyerPage() {
                 <div className="flex items-baseline gap-2 mb-1.5 pb-1 border-b border-[var(--line-soft)]">
                   <span className="font-display font-bold uppercase tracking-[.04em] text-[15px] text-[var(--ink)]">
                     {d.label}
-                  </span>
-                  <span className="font-mono text-[9px] tracking-[.18em] uppercase text-[var(--muted)] ml-auto">
-                    {d.primary.length} post{d.primary.length === 1 ? "" : "s"}
                   </span>
                 </div>
                 <ul className="space-y-2">
@@ -242,7 +236,7 @@ export default async function FlyerPage() {
               { label: "Bootcamp", color: "var(--rust)" },
               { label: "Run", color: "var(--steel)" },
               { label: "Ruck", color: "var(--olive)" },
-              { label: "CSAUP / Convergence", color: "var(--brass)" },
+              { label: "Special event", color: "var(--brass)" },
             ].map((t) => (
               <div key={t.label} className="flex items-center gap-2">
                 <span
@@ -262,11 +256,10 @@ export default async function FlyerPage() {
         <footer className="mt-6 pt-4 border-t-[3px] border-[var(--ink)] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <h3 className="font-display font-bold uppercase tracking-[-.005em] text-[20px] sm:text-[22px] leading-none">
-              First Post Free.
+              Always Free.
             </h3>
             <p className="mt-1.5 font-mono text-[10px] tracking-[.14em] uppercase text-[var(--ink-2)] max-w-[4.4in]">
-              Show up five minutes early &middot; tell the PAX your name &middot;
-              fall in. Rain or shine, free of charge, every week.
+              Show up five minutes early and tell us your name. Rain or shine, every week.
             </p>
           </div>
           <div className="sm:text-right shrink-0">
@@ -283,11 +276,6 @@ export default async function FlyerPage() {
         </footer>
       </article>
 
-      <div className="no-print py-8 text-center">
-        <p className="font-mono text-[11px] tracking-[.18em] uppercase text-[var(--muted)]">
-          Cmd+P / Ctrl+P → Save as PDF
-        </p>
-      </div>
     </main>
   );
 }

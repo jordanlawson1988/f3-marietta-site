@@ -1,17 +1,19 @@
 ---
-title: What is a 'Backblast'?
-category: Term
+title: "What is a backblast?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
   - Summary
+  - Recap
+  - Report
 ---
 
 ### Question
-What is a 'Backblast'?
+What is a backblast?
 
 ### Answer
-A summary of who was there and what we did, usually posted on Slack or the website. Keeps the PAX connected.
+The short report written after each workout: who led it, who came and what they did. You can read them on the Backblasts page.
 
 ### Related
 - Post

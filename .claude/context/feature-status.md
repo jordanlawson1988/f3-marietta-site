@@ -40,9 +40,8 @@
 - `/glossary` — Lexicon/Exicon search
 - `/contact` — Contact form
 - `/new-here` — New PAX guide
-- `/fng` — FNG (Friendly New Guy) info
-- `/what-to-expect` — What to expect at a workout
-- `/community` — Community info
+- `/fng`, `/what-to-expect` — folded into `/new-here` on 2026-12-26; both redirect there (next.config.ts)
+- `/community` — removed 2026-12-26; redirects to `/about`
 
 ### Admin Pages (12)
 - `/admin` — Region Ops. dashboard

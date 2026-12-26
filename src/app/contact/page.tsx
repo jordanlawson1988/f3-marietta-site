@@ -5,12 +5,11 @@ import { formatHeroStamp } from "@/lib/backblast/rankHeroPhotos";
 import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { MonoTag } from "@/components/ui/brand/MonoTag";
 import { ClipFrame } from "@/components/ui/brand/ClipFrame";
-import { MarqueeRibbon } from "@/components/layout/MarqueeRibbon";
 import { CONTACT_EMAIL } from "@/lib/constants/contact";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Reach F3 Marietta leadership for FNG questions, media inquiries, or AO plant interest.",
+  description: "Email F3 Marietta with a question about a first workout, a media request, or to start a workout near you.",
 };
 
 // Hero photo comes from the shared daily data cache; the page itself only
@@ -22,22 +21,20 @@ export default async function ContactPage() {
   return (
     <>
       <PageHeader
-        eyebrow="§ Connect"
         variant="ink"
         backgroundImage={heroPhoto?.url}
         backgroundStamp={heroPhoto ? formatHeroStamp(heroPhoto) : undefined}
-        title={<>Find us.<br />Fall in.</>}
-        kicker={<>Questions about posting, planting an AO, or joining the region? Reach out — we read everything.</>}
+        title={<>Contact Us.</>}
+        kicker={<>Have a question about a first workout, or want to start a workout near you? Email us.</>}
       />
 
       <section className="bg-bone py-20">
         <div className="max-w-[1320px] mx-auto px-7 grid grid-cols-1 lg:grid-cols-2 gap-12">
           <div>
-            <MonoTag>// Direct Line</MonoTag>
-            <div className="mt-5">
+            <div>
               <ClipFrame padding="p-7" className="flex items-center justify-between flex-wrap gap-3">
                 <div className="min-w-0">
-                  <MonoTag>Region Inbox</MonoTag>
+                  <MonoTag>Email</MonoTag>
                   <div
                     data-testid="contact-email"
                     className="mt-1 font-display font-bold uppercase tracking-[.02em] text-[22px] break-all"
@@ -56,15 +53,15 @@ export default async function ContactPage() {
             encType="text/plain"
             className="bg-bone-2 border border-line-soft p-8"
           >
-            <MonoTag variant="ink">// Send a Message</MonoTag>
+            <MonoTag variant="ink">Send a Message</MonoTag>
             <div className="mt-6 grid gap-5">
               <label className="block">
                 <span className="block font-mono text-[11px] tracking-[.15em] uppercase text-ink-2 mb-2">Topic</span>
                 <select name="topic" className="w-full border border-line-soft bg-transparent px-3 py-2 font-mono text-[13px] tracking-[.05em] uppercase focus:outline-none focus:border-ink">
                   <option>General</option>
-                  <option>FNG Inquiry</option>
+                  <option>First workout</option>
                   <option>Media</option>
-                  <option>Plant an AO</option>
+                  <option>Start a workout near me</option>
                 </select>
               </label>
               <label className="block">
@@ -86,8 +83,6 @@ export default async function ContactPage() {
           </form>
         </div>
       </section>
-
-      <MarqueeRibbon />
     </>
   );
 }

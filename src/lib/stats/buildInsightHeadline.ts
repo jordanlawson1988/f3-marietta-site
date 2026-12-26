@@ -8,9 +8,8 @@ type Args = {
 };
 
 /**
- * Produce a one-sentence "5-second takeaway" for the current page filter.
- * Falls back gracefully when no compare data is available — never returns
- * an empty string.
+ * The page in one plain sentence or two, for the current filter. Never
+ * empty, with or without compare data.
  */
 export function buildInsightHeadline({
   stats,
@@ -19,39 +18,35 @@ export function buildInsightHeadline({
   aoName,
 }: Args): string {
   const who = scope === "ao" && aoName ? aoName : "F3 Marietta";
-  const posts = stats.totalPosts;
-  const pax = stats.uniquePax;
-  const fngs = stats.newFngs;
+  const workouts = stats.totalPosts;
+  const men = stats.uniquePax;
+  const firstTimers = stats.newFngs;
 
-  if (posts === 0) {
-    return `No backblasts logged for ${who} in ${rangeLabel.toLowerCase()}.`;
+  if (workouts === 0) {
+    return `${who} has no workouts logged for ${rangeLabel.toLowerCase()}.`;
   }
 
   const c = stats.compare;
-  let postsClause = `${posts.toLocaleString()} backblast${posts === 1 ? "" : "s"}`;
+  let held = `${workouts.toLocaleString()} workout${workouts === 1 ? "" : "s"}`;
   if (c && c.totalPosts.prior !== null) {
-    const delta = c.totalPosts.prior;
-    if (delta === 0) {
-      postsClause = `${postsClause} (new vs ${c.totalPosts.label})`;
+    const prior = c.totalPosts.prior;
+    if (prior === 0) {
+      held = `${held} (new ${c.totalPosts.label})`;
     } else {
-      const pct = Math.round(((posts - delta) / delta) * 100);
-      const sign = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
-      const abs = Math.abs(pct);
-      postsClause = `${postsClause} (${sign} ${abs}% ${c.totalPosts.label})`;
+      const pct = Math.round(((workouts - prior) / prior) * 100);
+      const direction = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+      held = `${held} (${direction} ${Math.abs(pct)}% ${c.totalPosts.label})`;
     }
   }
 
-  const paxClause = `${pax.toLocaleString()} unique PAX`;
-  let fngClause = "";
-  if (fngs > 0) {
-    fngClause = ` and ${fngs} FNG${fngs === 1 ? "" : "s"} on the books`;
-  }
-
-  let leadClause = "";
+  let most = "";
   if (scope === "region" && stats.byAo.length > 0) {
     const top = stats.byAo[0];
-    leadClause = `, led by ${top.ao} with ${top.count} post${top.count === 1 ? "" : "s"}`;
+    most = `, the most at ${top.ao} with ${top.count}`;
   }
 
-  return `${who} posted ${postsClause}${leadClause}, drawing ${paxClause}${fngClause}.`;
+  const came = `${men.toLocaleString()} ${men === 1 ? "man" : "men"} came`;
+  const firsts = firstTimers > 0 ? `, ${firstTimers} for the first time` : "";
+
+  return `${who} held ${held}${most}. ${came}${firsts}.`;
 }

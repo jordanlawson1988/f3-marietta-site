@@ -1,6 +1,6 @@
 ---
-title: Do I have to talk in the circle?
-category: Culture
+title: "Do I have to talk in the circle?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -16,7 +16,7 @@ aliases:
 Do I have to talk in the circle?
 
 ### Answer
-No. You can participate as much or as little as you're comfortable with. We respect every man's boundaries.
+Only a little. Each man says his name, and on your first day the group asks a few questions so it can pick your nickname. Sharing anything more is up to you.
 
 ### Related
 - COT

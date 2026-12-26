@@ -119,16 +119,16 @@ export default async function StatsPaxPage({
         </p>
       </div>
 
-      <FilterBar showAoFilter={false} showTopN={false} />
+      <FilterBar showAoFilter={false} showTopN={false} collapsed />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
         <KpiTile
-          label="total posts"
+          label="workouts"
           value={stats.totalPosts}
           spark={trendSpark}
           delta={{ prior: null, label: deltaLabel }}
         />
-        <KpiTile label="aos visited" value={stats.aosVisited} />
+        <KpiTile label="locations" value={stats.aosVisited} />
         <KpiTile
           label="first seen"
           value={stats.firstSeenMonth ?? "—"}
@@ -137,12 +137,12 @@ export default async function StatsPaxPage({
         <KpiTile
           label="longest streak"
           value={`${stats.longestStreak} wk`}
-          caption="consecutive ISO weeks"
+          caption="weeks in a row"
         />
         <KpiTile
-          label="q'd workouts"
+          label="workouts led"
           value={stats.qdWorkouts.length}
-          caption="led a beatdown"
+          caption="as the Q"
           featured
         />
       </div>
@@ -158,7 +158,7 @@ export default async function StatsPaxPage({
           <TrendChart
             data={stats.postsOverTime}
             title={`Posts over time for ${stats.paxLabel}`}
-            subtitle="Backblasts per month in the active range."
+            subtitle="Workouts attended each month."
           />
         </div>
         <div className="md:col-span-5">
@@ -166,7 +166,7 @@ export default async function StatsPaxPage({
             data={stats.byAo}
             aoHref={aoHref}
             title={`Where ${stats.paxLabel} posts`}
-            subtitle="Posts split by AO during this range."
+            subtitle="Workouts by location in this period."
           />
         </div>
       </div>

@@ -1,17 +1,18 @@
 ---
-title: How long is a workout?
-category: Fitness
+title: "How long is a workout?"
+category: Before you come
 tags:
   - FNG
 aliases:
   - Duration
+  - Length
 ---
 
 ### Question
 How long is a workout?
 
 ### Answer
-Most weekday workouts are 45 minutes. Saturdays are often 60 minutes. Starts and ends on time.
+45 to 60 minutes, depending on the location. Each one starts and ends on time, so you can plan your morning around it.
 
 ### Related
 - Q

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-const NAV_LINKS = ["Home", "About", "Workouts", "Backblasts", "New Here", "Contact"];
+// The logo is the link home; the menu starts with the page for a first-timer.
+const NAV_LINKS = ["New Here", "Workouts", "Backblasts", "Stats", "About", "Contact"];
 
 test.describe("Navigation (redesign)", () => {
   test("desktop nav shows all links", async ({ page }) => {
@@ -24,7 +25,7 @@ test.describe("Navigation (redesign)", () => {
 
   test("top bar renders on every page", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /Next muster/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Next workout/i })).toBeVisible();
     // The bar carries the next workout and nothing else.
     await expect(page.getByText(/Gloom Status/i)).toHaveCount(0);
   });

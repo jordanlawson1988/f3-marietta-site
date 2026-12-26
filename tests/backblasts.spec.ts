@@ -3,8 +3,8 @@ import { test, expect } from "@playwright/test";
 test.describe("Backblasts page (redesign)", () => {
   test("header + list render", async ({ page }) => {
     await page.goto("/backblasts");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/From the/i);
-    await expect(page.getByText(/Filter by AO/i)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Backblasts/i);
+    await expect(page.getByRole("navigation", { name: /Filter by workout location/i })).toBeVisible();
   });
 
   test("AO filter chip set renders", async ({ page }) => {

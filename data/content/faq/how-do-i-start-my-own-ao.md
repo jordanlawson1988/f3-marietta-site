@@ -1,17 +1,19 @@
 ---
-title: How do I start my own AO?
-category: Leadership
+title: "How do I start a new workout location?"
+category: Getting more involved
 tags:
   - FNG
 aliases:
   - New site
+  - Start an AO
+  - AO
 ---
 
 ### Question
-How do I start my own AO?
+How do I start a new workout location?
 
 ### Answer
-Talk to your Nantan or Site Q. We are always looking to plant new AOs. F3 grows through 'expansion.'
+Talk to the region's leader or the man who runs your location, or write to us through the Contact page. We are always looking to start new ones.
 
 ### Related
 - Nantan
