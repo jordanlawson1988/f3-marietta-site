@@ -50,7 +50,7 @@ export const SITE_PAGES: Omit<SearchDoc, 'kind'>[] = [
   {
     id: 'page:faq',
     title: 'FAQ',
-    text: 'Frequently asked questions about F3 Marietta workouts, culture, and how to get started.',
+    text: 'What men ask before a first F3 Marietta workout: cost, fitness level, what to bring and what happens.',
     url: '/faq',
     keywords: ['questions', 'answers'],
   },

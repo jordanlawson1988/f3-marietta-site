@@ -1,6 +1,6 @@
 ---
-title: Do you meet on holidays?
-category: Culture
+title: "Do you meet on holidays?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -16,7 +16,7 @@ aliases:
 Do you meet on holidays?
 
 ### Answer
-Yes. We often have 'Convergences' where multiple AOs meet for a big holiday workout. Holidays are some of our best workouts.
+Usually, yes. On big holidays several locations often combine into one larger workout, so the place or time can change. Ask through the Contact page if you want to be sure.
 
 ### Related
 - AO

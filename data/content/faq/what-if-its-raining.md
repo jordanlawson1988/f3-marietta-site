@@ -1,6 +1,6 @@
 ---
-title: What if it's raining?
-category: Fitness
+title: "What if it's raining?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -11,7 +11,7 @@ aliases:
 What if it's raining?
 
 ### Answer
-We work out in the rain, heat, and cold. We only cancel for lightning/dangerous conditions. Rain is just 'liquid sunshine.'
+We still meet. Workouts go on in rain, heat and cold. We cancel only for lightning or other dangerous conditions.
 
 ### Related
 - The Gloom

@@ -1,6 +1,6 @@
 ---
-title: What if I don't have a cinder block?
-category: Fitness
+title: "What if I don't have a cinder block?"
+category: At the workout
 tags:
   - FNG
 aliases:
@@ -11,7 +11,7 @@ aliases:
 What if I don't have a cinder block?
 
 ### Answer
-Don't worry. If the Q plans to use blocks, there are usually extras or you can share. The PAX will take care of you.
+You don't need one. Some workouts use a cinder block as a weight, and there are usually extras, or you can share.
 
 ### Related
 - Coupon

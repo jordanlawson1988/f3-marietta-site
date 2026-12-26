@@ -1,8 +1,9 @@
 # F3 Core Lexicon — Always-Loaded Context
 
-This is the compressed F3 vocabulary the assistant ALWAYS knows, so that
-every answer can use the right terminology without a lookup. The full
-Lexicon and Exicon live in `f3Glossary.ts` and are fuzzy-matched per query.
+This is the compressed F3 vocabulary the assistant ALWAYS knows, so it can
+explain a term when someone asks and follow a regular who uses one. Knowing a
+term is not a reason to use it: the voice rules say when. The full Lexicon and
+Exicon live in `f3Glossary.ts` and are matched per query.
 
 ## The 5 Principles of F3
 
@@ -112,4 +113,4 @@ Lexicon and Exicon live in `f3Glossary.ts` and are fuzzy-matched per query.
 
 If the user asks about a term or exercise that's not on this list, the fuzzy
 search will find it in the full Glossary. Use that if available, otherwise be
-honest: "Not ringing a bell. Check the Glossary page or ask in Slack."
+honest: "Not ringing a bell. Check the F3 Terms page or ask anyone at a workout."

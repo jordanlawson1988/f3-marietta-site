@@ -1,16 +1,16 @@
 ---
-title: What is 'The Gloom'?
-category: Term
+title: "What is the Gloom?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases: []
 ---
 
 ### Question
-What is 'The Gloom'?
+What is the Gloom?
 
 ### Answer
-The pre-dawn hours before the sun comes up. It's where the strongest bonds are formed.
+The dark before sunrise, when most F3 workouts happen.
 
 ### Related
 - Fartsack

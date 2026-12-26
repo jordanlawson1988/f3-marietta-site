@@ -1,6 +1,6 @@
 ---
-title: What is the 'Second F'?
-category: Culture
+title: "What is the Second F?"
+category: "Words you'll hear"
 tags:
   - FNG
 aliases:
@@ -8,10 +8,10 @@ aliases:
 ---
 
 ### Question
-What is the 'Second F'?
+What is the Second F?
 
 ### Answer
-The fellowship that happens outside the workout, like grabbing coffee or lunch. It's where 'guys' become 'brothers.'
+Fellowship, the second of the three F's. It's the friendships built outside the workout, over coffee or lunch.
 
 ### Related
 - Second F

@@ -1,34 +1,20 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-
-export interface FAQEntry {
-  slug: string;
-  question: string;
-  answer: string;
-  category: string;
-}
-
-/** Category names as the files spell them, where the page says it differently. */
-const CATEGORY_LABELS: Record<string, string> = { Term: "F3 terms" };
-
-function groupByCategory(entries: FAQEntry[]): Record<string, FAQEntry[]> {
-  const groups: Record<string, FAQEntry[]> = {};
-  for (const entry of entries) {
-    const cat = entry.category || "General";
-    if (!groups[cat]) groups[cat] = [];
-    groups[cat].push(entry);
-  }
-  return groups;
-}
+import Link from "next/link";
+import { FAQ_TERMS_CATEGORY } from "@/lib/constants/faqCategories";
+import { splitPageLinks } from "@/lib/faq/pageLinks";
+import type { FAQEntry, FaqGroup } from "@/lib/faq/types";
 
 type Props = {
   entries: FAQEntry[];
+  /** The full list as "show all" lays it out (groupFaqEntries). */
+  groups: FaqGroup[];
   /** Slugs the page opens on, in order. The rest show on search or "show all". */
   featured?: readonly string[];
 };
 
-export function FAQList({ entries, featured = [] }: Props) {
+export function FAQList({ entries, groups, featured = [] }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -45,8 +31,6 @@ export function FAQList({ entries, featured = [] }: Props) {
   );
 
   const everything = showAll || featuredEntries.length === 0;
-  const groups = useMemo(() => groupByCategory(entries), [entries]);
-  const categories = useMemo(() => Object.keys(groups).sort((a, b) => a.localeCompare(b)), [groups]);
 
   const toggle = (slug: string) => setOpenSlug((prev) => (prev === slug ? null : slug));
 
@@ -91,7 +75,15 @@ export function FAQList({ entries, featured = [] }: Props) {
             {/* In the page either way, hidden while shut: a screen reader
                 then reads only the answers a sighted reader has opened. */}
             <p hidden={!isOpen} className="pb-5 text-[15px] leading-[1.65] text-ink/80 max-w-2xl" data-testid="faq-answer">
-              {faq.answer}
+              {splitPageLinks(faq.answer).map((part, i) =>
+                typeof part === "string" ? (
+                  part
+                ) : (
+                  <Link key={i} href={part.href} className="text-steel underline underline-offset-4 hover:text-ink">
+                    {part.text}
+                  </Link>
+                ),
+              )}
             </p>
           </div>
         );
@@ -150,13 +142,19 @@ export function FAQList({ entries, featured = [] }: Props) {
           </>
         )
       ) : everything ? (
-        categories.map((cat) => (
-          <div key={cat} className="mb-12">
-            <h2 className="font-mono text-[11px] tracking-[.15em] uppercase text-muted mb-4">
-              {CATEGORY_LABELS[cat] ?? cat}
-            </h2>
-            {rows(groups[cat])}
-          </div>
+        groups.map((group) => (
+          <section key={group.category} className="mb-12" data-testid="faq-group">
+            <h2 className="font-mono text-[11px] tracking-[.15em] uppercase text-muted mb-4">{group.category}</h2>
+            {rows(group.entries)}
+            {group.category === FAQ_TERMS_CATEGORY && (
+              <Link
+                href="/glossary"
+                className="mt-5 inline-flex min-h-[44px] items-center font-mono text-[11px] tracking-[.15em] uppercase text-ink underline underline-offset-4 hover:text-steel"
+              >
+                All F3 terms &rarr;
+              </Link>
+            )}
+          </section>
         ))
       ) : (
         rows(featuredEntries)

@@ -1,6 +1,6 @@
 ---
-title: Do I need to join Slack?
-category: Culture
+title: "Do I need to join Slack?"
+category: Getting more involved
 tags:
   - FNG
 aliases:
@@ -11,7 +11,7 @@ aliases:
 Do I need to join Slack?
 
 ### Answer
-No. You can post without it. Slack is where the region talks between workouts: it's where the 'Second F' lives online, the digital locker room.
+No. You can come to every workout without it. Slack is the messaging app the group uses between workouts. Ask at a workout if you want an invite.
 
 ### Related
 - Second F

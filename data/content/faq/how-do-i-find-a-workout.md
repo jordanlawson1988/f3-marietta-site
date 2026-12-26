@@ -1,6 +1,6 @@
 ---
-title: How do I find a workout?
-category: Culture
+title: "How do I find a workout?"
+category: Before you come
 tags:
   - FNG
 aliases:
@@ -16,7 +16,7 @@ aliases:
 How do I find a workout?
 
 ### Answer
-Check the F3 Marietta website or the national F3 map for the AO nearest you. Every AO has a designated 'Site Q.'
+The Workouts page lists every location with its days, start time and a map link. Pick the one closest to you and show up. Outside Marietta, the F3 Nation map shows workouts across the country.
 
 ### Related
 - AO

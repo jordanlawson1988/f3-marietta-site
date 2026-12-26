@@ -1,6 +1,6 @@
 ---
-title: Is it competitive?
-category: Culture
+title: "Is it competitive?"
+category: About F3
 tags:
   - FNG
 aliases:
@@ -11,7 +11,7 @@ aliases:
 Is it competitive?
 
 ### Answer
-We compete against ourselves, not each other. We push each other to get better. Iron sharpens iron.
+No. Nobody keeps score. The men push each other to work hard, and the group waits for whoever is last.
 
 ### Related
 - HIM

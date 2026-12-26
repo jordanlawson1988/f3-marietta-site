@@ -7,8 +7,8 @@ import {
 } from '@/lib/claude';
 import { CLAUDE_TASKS } from '@/lib/constants/aiModels';
 
-/** Shown when the model gives no usable answer. Wording unchanged from before the migration. */
-export const ASSISTANT_NO_ANSWER = "Couldn't generate an answer. Check the Glossary page or ask in Slack.";
+/** Shown when the model gives no usable answer. It names pages as the menu does. */
+export const ASSISTANT_NO_ANSWER = "Couldn't come up with an answer. Try the FAQ or the F3 Terms page, or ask us through the Contact page.";
 
 /** A person is waiting on the widget: bound the whole call, one retry for a fast failure. */
 export const ASSISTANT_DEADLINE_MS = 25_000;

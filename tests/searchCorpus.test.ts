@@ -87,6 +87,10 @@ const GOLDEN: [query: string, expectedId: string, within: number][] = [
   ['printable flyer', 'page:flyer', 3],
   ['what is the circle of trust', 'faq:what-is-the-circle-of-trust', 3],
   ['what is a coupon', 'faq:what-is-a-coupon', 3],
+  ['What is a HIM?', 'faq:do-i-need-to-be-a-him', 3],
+  ['what is a him', 'faq:do-i-need-to-be-a-him', 3],
+  ['HIM', 'lexicon:him', 3],
+  ['How do I lead a workout?', 'faq:how-do-i-become-a-q', 2],
 ];
 
 for (const [query, expectedId, within] of GOLDEN) {

@@ -13,6 +13,12 @@
  * before changing CLAUDE_TASKS.siteSearch). EVAL_ANSWERS=1 prints each answer.
  * It spends real money from the account's monthly limit: the summary line
  * says how much.
+ *
+ * The second summary line scores how readable the answers are to a man who
+ * has never been: their length, and the F3 words they use without explaining
+ * (tests/fixtures/insiderTerms.ts). A word the question itself used does not
+ * count. Citing the right entry was 55 of 55 before the FAQ was reworded in
+ * plain language (2026-12-26); this line is what that rewrite moved.
  */
 import { getAssistantPersona } from '../data/f3Knowledge';
 import { estimateCostUsd } from '../src/lib/ai/usageLog';
@@ -28,6 +34,7 @@ import {
 } from '../src/lib/search/answer';
 import { searchKnowledge } from '../src/lib/search/searchKnowledge';
 import { getFaqDocs } from '../src/lib/search/staticCorpus';
+import { untaughtInsiderTerms, wordCount } from '../tests/fixtures/insiderTerms';
 import { HELD_OUT_PARAPHRASES, TUNED_PARAPHRASES, type Paraphrase } from '../tests/fixtures/searchParaphrases';
 
 const TODAY = 'Thursday, December 24, 2026';
@@ -101,6 +108,17 @@ async function run(name: string, set: Paraphrase[]) {
     console.log(`${mark} found=${r.found ? 'y' : 'n'} ${r.basis.padEnd(9)} ${r.question.padEnd(54)} ${r.ids.slice(0, 2).join(', ')}`);
     if (SHOW_ANSWERS && r.answer) console.log(`       ${r.answer.replace(/\s+/g, ' ')}`);
   }
+  const answered = rows.filter((r) => r.answer);
+  const insider = answered.map((r) => untaughtInsiderTerms(r.answer, r.question));
+  const words = answered.map((r) => wordCount(r.answer));
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const tally = new Map<string, number>();
+  for (const terms of insider) for (const t of terms) tally.set(t, (tally.get(t) ?? 0) + 1);
+  const worst = [...tally]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([t, n]) => `${t} ${n}`)
+    .join(', ');
   const n = rows.length;
   const found = rows.filter((r) => r.found).length;
   const cited = rows.filter((r) => r.cited).length;
@@ -111,6 +129,11 @@ async function run(name: string, set: Paraphrase[]) {
   console.log(
     `${name}: model ${MODEL} (${EFFORT}); search found it ${found}/${n}; answered from the knowledge base citing it ${cited}/${n}; ` +
       `errors ${errors}; median ${(median / 1000).toFixed(1)}s; cost $${cost.toFixed(3)}`,
+  );
+  console.log(
+    `${name} readability: ${mean(words).toFixed(0)} words an answer; ` +
+      `${insider.filter((t) => t.length === 0).length}/${answered.length} answers use no unexplained F3 word; ` +
+      `${mean(insider.map((t) => t.length)).toFixed(1)} such words an answer${worst ? ` (${worst})` : ''}`,
   );
 }
 

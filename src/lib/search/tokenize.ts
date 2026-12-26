@@ -15,9 +15,17 @@ const STOPWORDS = new Set(
   ).split(' '),
 );
 
+/**
+ * "HIM" (High Impact Man) in capitals is an F3 word; "him" is a filler word
+ * and a stopword. Without this the term could not be found by its own name:
+ * "What is a HIM?" searched for nothing.
+ */
+const HIM_TOKEN = 'f3him';
+
 /** Strips accents, folds smart quotes and drops apostrophes so "Q’d" and "Q'd" both read "qd". */
 function normalize(text: string): string {
   return text
+    .replace(/\bHIMs?\b/g, HIM_TOKEN)
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -161,6 +169,9 @@ export function expandQuery(query: string): QueryTerm[] {
   const rawWords = normalize(query).split(/[^a-z0-9]+/).filter(Boolean).map(stem);
   const terms = new Map<string, number>();
   for (const token of tokenize(query)) terms.set(token, 1);
+  // "what is a him", typed in lowercase: nothing else in the question, so it
+  // is the term he means.
+  if (terms.size === 0 && rawWords.includes('him')) terms.set(HIM_TOKEN, 1);
   for (const word of rawWords) {
     for (const phrase of SYNONYMS[word] ?? []) {
       for (const token of tokenize(phrase)) {

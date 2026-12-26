@@ -1,18 +1,19 @@
 ---
-title: What if I can't keep up?
-category: Fitness
+title: "What if I can't keep up?"
+category: Before you come
 tags:
   - FNG
 aliases:
   - Modify
   - Slow
+  - Left behind
 ---
 
 ### Question
 What if I can't keep up?
 
 ### Answer
-We always 'pick up the Six.' If you can't do an exercise, you 'modify' it until you can. Leave no man behind.
+Go at your own pace. If an exercise is too much, do an easier version or fewer of them. When the group runs, the faster men circle back for whoever is last, so everyone finishes together.
 
 ### Related
 - The Six

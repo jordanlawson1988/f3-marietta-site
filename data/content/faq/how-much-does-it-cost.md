@@ -1,18 +1,20 @@
 ---
-title: How much does it cost?
-category: Culture
+title: "How much does it cost?"
+category: Before you come
 tags:
   - FNG
 aliases:
   - Fees
   - Dues
+  - Free
+  - Price
 ---
 
 ### Question
 How much does it cost?
 
 ### Answer
-F3 is 100% free. We have no dues, no fees, and no contracts. Ever. The only 'cost' is your sweat and time.
+Nothing. There are no dues, no fees and no contract. The men take turns leading and we meet outdoors, so there is no instructor or gym to pay for.
 
 ### Related
 - First F
