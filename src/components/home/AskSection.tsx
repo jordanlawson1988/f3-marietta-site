@@ -180,27 +180,10 @@ export function AskSection() {
             </button>
           </form>
 
-          <div className="mt-4 flex flex-wrap gap-2" aria-label="Example questions">
-            {SEARCH_EXAMPLES.map((example) => (
-              <button
-                key={example}
-                type="button"
-                onClick={() => onExample(example)}
-                disabled={busy}
-                className="min-h-[44px] px-3.5 py-2 border border-line-soft bg-bone text-[14px] text-ink/80 hover:border-steel hover:text-steel transition-colors disabled:opacity-50 text-left"
-              >
-                {example}
-              </button>
-            ))}
-          </div>
-          {/* The one line of explanation: where answers come from, and that
-              the question is kept. The examples above show what to ask. */}
-          <p className="mt-4 text-[13px] leading-[1.5] text-muted" data-testid="ask-note">
-            Answers come from our FAQ, schedule and backblasts, with AI for the rest. Questions are saved without your name.
-          </p>
-
+          {/* The answer goes where the question was asked: straight under the
+              search box. The examples and the note move below it. */}
           {asked && (
-            <div className="mt-8" data-testid="ask-results">
+            <div className="mt-5" data-testid="ask-results">
               <div aria-live="polite" aria-busy={answerStatus === "loading"}>
                 {answerStatus === "loading" && (
                   <div className="border border-line-soft bg-bone p-6" data-testid="ask-answer-loading">
@@ -298,6 +281,25 @@ export function AskSection() {
               )}
             </div>
           )}
+
+          <div className={`${asked ? "mt-10" : "mt-4"} flex flex-wrap gap-2`} aria-label="Example questions">
+            {SEARCH_EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => onExample(example)}
+                disabled={busy}
+                className="min-h-[44px] px-3.5 py-2 border border-line-soft bg-bone text-[14px] text-ink/80 hover:border-steel hover:text-steel transition-colors disabled:opacity-50 text-left"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+          {/* The one line of explanation: where answers come from, and that
+              the question is kept. The examples above it show what to ask. */}
+          <p className="mt-4 text-[13px] leading-[1.5] text-muted" data-testid="ask-note">
+            Answers come from our FAQ, schedule and backblasts, with AI for the rest. Questions are saved without your name.
+          </p>
         </div>
       </div>
     </section>

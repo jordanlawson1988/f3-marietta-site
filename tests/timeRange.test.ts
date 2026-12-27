@@ -7,7 +7,6 @@ import {
   serializeTimeRange,
   monthsInRange,
   defaultTimeRange,
-  type TimeRangeSlug,
 } from "../src/lib/stats/timeRange";
 
 const NOW = new Date("2026-05-15T12:00:00-04:00");

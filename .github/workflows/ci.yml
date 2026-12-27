@@ -27,7 +27,6 @@ jobs:
       # the database. The page loaders all degrade to empty on failure, so this
       # job passes without the secret — it just prerenders emptier pages.
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      OPENAI_API_KEY: "sk-placeholder"
       SLACK_BOT_TOKEN: "xoxb-placeholder"
       SLACK_SIGNING_SECRET: "placeholder"
 
@@ -57,7 +56,6 @@ jobs:
       # The branch accumulates those signups run over run. Reset it from parent
       # in the Neon console when it drifts far enough to matter.
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      OPENAI_API_KEY: "sk-placeholder"
       SLACK_BOT_TOKEN: "xoxb-placeholder"
       SLACK_SIGNING_SECRET: "placeholder"
       # ADMIN_EMAIL / ADMIN_PASSWORD are deliberately NOT set. Without them the

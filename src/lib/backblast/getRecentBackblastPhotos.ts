@@ -9,26 +9,11 @@ export interface RecentBackblastPhoto {
 }
 
 /**
- * Pull recent backblast photos from Slack (via content_json image blocks).
- * Used to dynamically pipe fresh PAX-in-the-gloom photography into hero
- * sections (ImpactSection background, JoinCTASection background, etc.)
- * so the site feels alive as new backblasts post.
- *
- * Ordered newest-first. Returns only records that actually have a photo —
- * backblasts without an attached image are skipped. If none are found
- * (cold database), returns an empty array and callers fall back to their
- * local region-photo pool.
- */
-export async function getRecentBackblastPhotos(limit = 6): Promise<string[]> {
-  const photos = await getRecentBackblastPhotosWithMeta(limit);
-  return photos.map((p) => p.url);
-}
-
-/**
- * Same source query as getRecentBackblastPhotos but preserves the event_date
- * so callers can stamp documentary date overlays on photo galleries.
- * eventDate is a YYYY-MM-DD string (or null if the event predates the
- * date-extraction fallback); the driver itself returns a Date object.
+ * Recent backblast photos from Slack (the image blocks in content_json),
+ * newest first, each with its event date and AO so galleries can stamp
+ * them. Backblasts without a photo are skipped, so a cold database gives
+ * an empty array. eventDate is a YYYY-MM-DD string (or null if the event
+ * predates the date-extraction fallback); the driver itself returns a Date.
  */
 export async function getRecentBackblastPhotosWithMeta(
   limit = 6,

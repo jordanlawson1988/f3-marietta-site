@@ -21,6 +21,45 @@ test.describe('Home page search', () => {
     await expect(page.locator('#ask').getByRole('button', { name: /^Ask/ })).toBeDisabled();
   });
 
+  // The answer belongs where the question was asked: straight under the
+  // search box, with the example questions and the note pushed below it.
+  for (const width of [390, 1280]) {
+    test(`the answer shows right under the search box, above the examples (${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.route('**/api/search/answer', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ answer: 'F3 started in Charlotte in 2011.', basis: 'general', sources: [], model: 'claude-sonnet-5-6' }),
+        }),
+      );
+      const ask = page.locator('#ask');
+      const form = ask.getByRole('search');
+      // The first example: on a phone the others wrap onto the rows below it.
+      const example = ask.getByRole('button', { name: 'What should I bring to my first workout?' });
+      const bottom = async (l: import('@playwright/test').Locator) => {
+        const box = (await l.boundingBox())!;
+        return box.y + box.height;
+      };
+      const top = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!.y;
+
+      // Before a question, the examples are what sits under the search box.
+      expect((await top(example)) - (await bottom(form))).toBeLessThan(40);
+
+      await askBox(page).fill('When did F3 start?');
+      await ask.getByRole('button', { name: /^Ask/ }).click();
+      const answer = page.getByTestId('ask-answer');
+      await expect(answer).toBeVisible();
+
+      const gap = (await top(answer)) - (await bottom(form));
+      expect(gap, 'nothing sits between the search box and the answer').toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(40);
+      const results = page.getByTestId('ask-results');
+      expect(await top(example), 'examples come after the answer and the results').toBeGreaterThan(await bottom(results));
+      expect(await top(page.getByTestId('ask-note'))).toBeGreaterThan(await bottom(results));
+    });
+  }
+
   test('an exact term is answered from the glossary, with results that link to it', async ({ page }) => {
     await page.getByRole('button', { name: 'What is a Merkin?' }).click();
     const answer = page.getByTestId('ask-answer');

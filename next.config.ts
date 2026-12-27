@@ -7,10 +7,6 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "img.youtube.com",
-      },
-      {
         // Slackblast bot hosts uploaded backblast photos here.
         protocol: "https",
         hostname: "storage.googleapis.com",

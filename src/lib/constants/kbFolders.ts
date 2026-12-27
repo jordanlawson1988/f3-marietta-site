@@ -2,7 +2,7 @@
  * Which knowledge-base folders under data/content feed which index. Declared
  * once: the glossary sync (scripts/syncGlossary.ts) and the knowledge search
  * (src/lib/search/staticCorpus.ts) both read these, and a test checks that
- * every folder with content is in exactly one list.
+ * every folder is in exactly one list.
  */
 
 /** Merged into f3Glossary.ts as Lexicon entries. */
@@ -17,6 +17,3 @@ export const SEARCH_ONLY_FOLDERS = {
   gear: 'guide',
   'famous-beatdowns': 'guide',
 } as const;
-
-/** Folders that hold only a README describing the format, so far. */
-export const PLACEHOLDER_FOLDERS = ['culture', 'events', 'regions', 'stories'] as const;

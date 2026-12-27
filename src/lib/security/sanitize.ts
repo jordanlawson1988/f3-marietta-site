@@ -34,17 +34,3 @@ export function escapeHtml(text: string): string {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 }
-
-/**
- * Escape characters that have special meaning in PostgREST ilike/or filters.
- * Prevents user input from breaking `.or()` filter syntax.
- */
-export function escapePostgrestFilter(input: string): string {
-    return input
-        .replace(/\\/g, '\\\\')
-        .replace(/%/g, '\\%')
-        .replace(/_/g, '\\_')
-        .replace(/\(/g, '\\(')
-        .replace(/\)/g, '\\)')
-        .replace(/,/g, '\\,');
-}

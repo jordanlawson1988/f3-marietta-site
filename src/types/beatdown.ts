@@ -51,14 +51,6 @@ export interface BeatdownDraft {
   sections: BeatdownSections;
 }
 
-export interface BeatdownRecord extends BeatdownDraft {
-  short_id: string;
-  inputs: BeatdownInputs;
-  generation_model: string;
-  generation_ms: number;
-  created_at: string;
-}
-
 /**
  * Per-AO analysis produced by the knowledge pipeline. The first three
  * fields are the original contract; the optional fields were added to the
@@ -71,14 +63,6 @@ export interface AoIntel {
   voice_samples: string[];
   crowd_pleasers?: string[];
   recent_trends?: string[];
-}
-
-export interface MariettaBdKnowledge {
-  id: number;
-  generated_at: string;
-  source_event_count: number;
-  content: string;
-  per_ao_summary: Record<string, AoIntel>;
 }
 
 export const FOCUS_OPTIONS: { value: BeatdownFocus; label: string }[] = [

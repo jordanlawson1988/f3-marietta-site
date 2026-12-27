@@ -6,14 +6,12 @@
 
 | Issue | Severity | Notes |
 |-------|----------|-------|
-| `@supabase/supabase-js` in devDependencies | **Low** | Leftover from Supabase-to-Neon migration. Unused in runtime code. Should be removed. |
 | `/stats/*` pages are `force-dynamic` | **Low** | Every crawler hit runs live Neon queries (searchParams-driven filters make plain ISR unsuitable). Candidate: `unstable_cache` on the query layer with a 15-min TTL. Fixed 2026-07-16 for the bigger wake sources (Slack triage, ISR intervals); stats left as follow-up. |
 | README.md references Supabase setup | **Low** | Entire "Backblasts Feature Setup" section references Supabase. Should be rewritten for Neon + Better Auth. |
 | `f3-automation/` legacy directory | **Resolved** | Removed; the automation project was consolidated into the admin dashboard. |
 | No unit test framework | **Medium** | Only Playwright E2E tests exist. Pure functions (glossary search, Slack normalization, rate limiter) have no fast-feedback tests. |
 | Backblasts child record upsert is sequential | **Low** | Attendees, Qs, and blocks are inserted one-by-one in loops. Could use batch inserts for better performance on large events. |
 | No input validation library | **Low** | API routes do ad-hoc validation. No Zod or similar schema validation. Acceptable for current complexity. |
-| OpenAI API key required for build | **Low** | CI uses placeholder `"sk-placeholder"` for OpenAI key. Build doesn't actually call OpenAI but the env var must exist. |
 
 ## Known Footguns
 
@@ -53,7 +51,6 @@
 - Playwright 1.57.0 (E2E tests)
 
 ### Dev-only (removable)
-- `@supabase/supabase-js` 2.99.3 — **unused, leftover from migration**
 
 ## Infrastructure
 

@@ -42,11 +42,6 @@ export const INSIDER_TERMS: ReadonlyArray<readonly [name: string, pattern: RegEx
   ['Sad Clown', /\bsad clowns?\b/i],
 ];
 
-/** The names of the insider terms a text uses, each once. */
-export function insiderTermsIn(text: string): string[] {
-  return INSIDER_TERMS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
-}
-
 /** Words that mark a sentence as explaining the term it uses. */
 const TEACHES = /\b(?:called|call|short for|stands for|known as|means|name for|word for)\b/i;
 
