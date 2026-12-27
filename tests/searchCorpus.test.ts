@@ -5,7 +5,6 @@ import path from 'node:path';
 import {
   GLOSSARY_EXICON_FOLDERS,
   GLOSSARY_LEXICON_FOLDERS,
-  PLACEHOLDER_FOLDERS,
   SEARCH_ONLY_FOLDERS,
 } from '../src/lib/constants/kbFolders';
 import { SEARCH_SOURCE_KINDS } from '../src/lib/constants/searchSources';
@@ -15,20 +14,15 @@ import { HELD_OUT_PARAPHRASES, TUNED_PARAPHRASES } from './fixtures/searchParaph
 
 const KB = path.join(process.cwd(), 'data', 'content');
 
-test('every knowledge-base folder with content is searchable, through exactly one index', () => {
+test('every knowledge-base folder is searchable, through exactly one index', () => {
   const listed = [
     ...GLOSSARY_LEXICON_FOLDERS,
     ...GLOSSARY_EXICON_FOLDERS,
     ...Object.keys(SEARCH_ONLY_FOLDERS),
-    ...PLACEHOLDER_FOLDERS,
   ];
   assert.equal(new Set(listed).size, listed.length, 'a folder is listed twice');
   const folders = fs.readdirSync(KB, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   assert.deepEqual([...folders].sort(), [...listed].sort());
-  for (const folder of PLACEHOLDER_FOLDERS) {
-    const md = fs.readdirSync(path.join(KB, folder)).filter((f) => f.endsWith('.md') && f !== 'README.md');
-    assert.deepEqual(md, [], `${folder} has content now: move it to SEARCH_ONLY_FOLDERS`);
-  }
 });
 
 test('the corpus has the glossary, the FAQ, the gear guides, the famous beatdowns and the site pages', () => {

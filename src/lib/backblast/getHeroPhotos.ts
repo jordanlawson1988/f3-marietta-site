@@ -25,7 +25,7 @@ async function queryHeroPhotoRows(): Promise<HeroPhotoRow[]> {
   const sql = getSql();
   // Marietta scoping mirrors getWeeklyPaxCount: a backblast counts when its
   // Slack channel is an enabled ao_channels row. The NOT IN subquery is the
-  // same Slackblast double-post dedupe used by getRecentBackblastPhotos.
+  // same Slackblast double-post dedupe used by getRecentBackblastPhotosWithMeta.
   // event_date is cast to text in SQL so the driver's Date parsing never
   // leaks into the ranking or the stamp formatter.
   const rows = await sql`

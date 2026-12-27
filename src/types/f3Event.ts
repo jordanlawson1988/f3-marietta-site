@@ -48,51 +48,6 @@ export interface SlackUser {
 }
 
 /**
- * Event attendee (PAX member)
- */
-export interface F3EventAttendee {
-    id: string;
-    event_id: string;
-    attendee_external_id: number | null;  // F3 Nation app ID
-    attendee_slack_user_id: string | null;
-    created_at: string;
-}
-
-/**
- * Event Q (leader)
- */
-export interface F3EventQ {
-    id: string;
-    event_id: string;
-    q_external_id: number | null;  // F3 Nation app ID
-    q_slack_user_id: string | null;
-    created_at: string;
-}
-
-/**
- * Slack message block
- */
-export interface SlackMessageBlock {
-    id: string;
-    event_id: string;
-    block_index: number;
-    block_type: string | null;
-    block_id: string | null;
-    block_json: Record<string, unknown> | null;
-}
-
-/**
- * Slack block element
- */
-export interface SlackBlockElement {
-    id: string;
-    block_row_id: string;
-    element_index: number;
-    element_type: string | null;
-    element_json: Record<string, unknown> | null;
-}
-
-/**
  * Normalized event result from parsing
  */
 export interface NormalizedEvent {
@@ -152,23 +107,6 @@ export interface SlackEventMetadata {
         attendees?: number[];     // External IDs for preblast
         qs?: number[];            // External IDs for preblast
         event_instance_id?: string;
-        [key: string]: unknown;
-    };
-}
-
-/**
- * Slack API user response shape
- */
-export interface SlackApiUser {
-    id: string;
-    team_id: string;
-    name: string;
-    deleted: boolean;
-    is_bot: boolean;
-    profile: {
-        display_name?: string;
-        real_name?: string;
-        image_48?: string;
         [key: string]: unknown;
     };
 }

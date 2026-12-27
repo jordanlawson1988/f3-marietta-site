@@ -8,5 +8,3 @@ export const SOCIAL_LINKS = {
   instagram: "https://www.instagram.com/f3marietta",
   x: "https://x.com/F3MariettaGA",
 } as const;
-
-export type SocialPlatform = keyof typeof SOCIAL_LINKS;

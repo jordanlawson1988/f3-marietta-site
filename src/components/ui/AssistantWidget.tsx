@@ -7,7 +7,7 @@ import { ChamferButton } from "@/components/ui/brand/ChamferButton";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
-import { Send, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { AssistantResponse } from "@/types/assistant";
 import { EXAMPLE_QUESTIONS } from "@/types/assistant";
 
