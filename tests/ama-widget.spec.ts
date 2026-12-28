@@ -152,8 +152,8 @@ test.describe('AMA Widget Knowledge Base Priority', () => {
 
     test('should fill input when clicking example question', async ({ page }) => {
         // The four example questions are a random draw on mount, and only some
-        // of them are glossary terms. The others go to Gemini, and the route
-        // answers 503 wherever GOOGLE_AI_API_KEY is unset (CI, most local
+        // of them are glossary terms. The others go to Claude, and the route
+        // answers 503 wherever ANTHROPIC_API_KEY is unset (CI, most local
         // runs), so this spec passed or failed on the shuffle. Stub the
         // endpoint: what is under test is the click, not the answer.
         await page.route('**/api/assistant', (route) =>

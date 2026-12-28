@@ -59,10 +59,10 @@
 | Hosting | Vercel (Hobby plan) |
 | Database | Neon serverless Postgres (free tier) |
 | Auth | Better Auth (sessions in Neon, email/password) |
-| AI (Public) | OpenAI `gpt-4o-mini` (AI assistant) |
-| AI (Automation) | Anthropic Claude `claude-sonnet-5-6` (captions, newsletters) |
+| AI (Public) | Anthropic Claude: `claude-haiku-5-5` (AMA assistant), `claude-sonnet-5-6` (home-page search answers) |
+| AI (Automation) | Anthropic Claude: `claude-sonnet-5-6` (captions, newsletters), `claude-opus-5-5` (Beatdown Builder, knowledge rebuild) |
 | Slack | Events API webhook + Web API for user lookup |
-| Email | Resend (contact form) |
+| Email | None. The contact form opens the visitor's own mail app (Resend was removed 2026-12-25) |
 | Media | Vercel Blob (draft images) |
 | DNS | Custom domain: f3marietta.com |
 | CI/CD | GitHub Actions (lint + build + Playwright on Chromium) |
