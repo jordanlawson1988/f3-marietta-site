@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { paintBeforeReactRenders } from "./fixtures/earlyAnimationFrame";
 
 /**
  * /workouts lists one card per AO, with every day that AO meets.
@@ -79,6 +80,18 @@ test.describe("/workouts page", () => {
     await page.getByRole("searchbox").fill(firstNearby);
     await expect(nearby).toBeVisible();
     await expect(nearby.locator("article h3").first()).toHaveText(firstNearby);
+  });
+
+  test("a link to a nearby card lands on it even when the browser paints before the nearby list has opened", async ({ page }) => {
+    await page.goto("/workouts");
+    const cards = page.getByTestId("nearby-regions").locator("article");
+    test.skip((await cards.count()) === 0, "no nearby regions in this database");
+    const id = await cards.last().getAttribute("id");
+    // A fresh load, not a hash change on the page that is already open.
+    await page.goto("about:blank");
+    await paintBeforeReactRenders(page);
+    await page.goto(`/workouts#${id}`);
+    await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
   });
 
   test("a search that only F3 Marietta answers shows no empty nearby heading", async ({ page }) => {

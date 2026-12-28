@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FAQ_TERMS_CATEGORY } from "@/lib/constants/faqCategories";
 import { splitPageLinks } from "@/lib/faq/pageLinks";
 import type { FAQEntry, FaqGroup } from "@/lib/faq/types";
+import { useScrollToId } from "@/lib/useScrollToId";
 
 type Props = {
   entries: FAQEntry[];
@@ -36,6 +37,7 @@ export function FAQList({ entries, groups, featured = [] }: Props) {
 
   // /faq#what-should-i-wear (from search results) opens that answer, whether
   // or not it is one of the questions the page opens on.
+  const scrollToId = useScrollToId();
   useEffect(() => {
     const openFromHash = () => {
       const slug = decodeURIComponent(window.location.hash.slice(1));
@@ -43,12 +45,12 @@ export function FAQList({ entries, groups, featured = [] }: Props) {
       setSearchQuery("");
       if (!featured.includes(slug)) setShowAll(true);
       setOpenSlug(slug);
-      requestAnimationFrame(() => document.getElementById(slug)?.scrollIntoView({ block: "start" }));
+      scrollToId(slug);
     };
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
-  }, [entries, featured]);
+  }, [entries, featured, scrollToId]);
 
   const rows = (list: FAQEntry[]) => (
     <div className="border-t border-line-soft">
