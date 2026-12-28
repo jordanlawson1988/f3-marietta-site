@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { paintBeforeReactRenders } from "./fixtures/earlyAnimationFrame";
 
 test.describe("Glossary page", () => {
   test("header and search render under the one name, F3 Terms", async ({ page }) => {
@@ -31,6 +32,26 @@ test.describe("Glossary page", () => {
   test("a link to a term opens that term's letter", async ({ page }) => {
     await page.goto("/glossary#merkin");
     await expect(page.locator("#merkin")).toBeVisible();
+    await expect(page.locator("#merkin")).toBeInViewport();
+  });
+
+  test("a link to a term lands on it even when the browser paints before the letter has rendered", async ({ page }) => {
+    await paintBeforeReactRenders(page);
+    await page.goto("/glossary#merkin");
+    await expect(page.locator("#merkin")).toBeInViewport();
+  });
+
+  test("following a link to another term while on the page moves to that term", async ({ page }) => {
+    await page.goto("/glossary");
+    const heading = page.getByTestId("glossary-letter").getByRole("heading", { level: 2 });
+    // The server sends letter A before the page is interactive. Wait until a
+    // click is answered, so the hash change reaches a page that is listening.
+    await expect(async () => {
+      await page.getByTestId("glossary-letters").getByRole("button", { name: "Letter B" }).click();
+      await expect(heading).toHaveText("B", { timeout: 1000 });
+    }).toPass();
+    await page.evaluate(() => { window.location.hash = "#merkin"; });
+    await expect(heading).toHaveText("M");
     await expect(page.locator("#merkin")).toBeInViewport();
   });
 });

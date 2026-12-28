@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { paintBeforeReactRenders } from "./fixtures/earlyAnimationFrame";
 import { CONTACT_EMAIL } from "../src/lib/constants/contact";
 
 const PAGES = [
@@ -132,5 +133,11 @@ test.describe("FAQ page", () => {
     await page.goto("/faq#is-f3-for-women-too");
     await expect(page.locator("#is-f3-for-women-too button")).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#is-f3-for-women-too").getByTestId("faq-answer")).toBeVisible();
+  });
+
+  test("a link to a question lands on it even when the browser paints before the answer has opened", async ({ page }) => {
+    await paintBeforeReactRenders(page);
+    await page.goto("/faq#is-f3-for-women-too");
+    await expect(page.locator("#is-f3-for-women-too")).toBeInViewport();
   });
 });
