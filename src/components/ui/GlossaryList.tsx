@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { lexiconEntries, exiconEntries, type GlossaryEntry } from "@/../data/f3Glossary";
 import { searchGlossaryEntries } from "@/lib/searchGlossary";
+import { useScrollToId } from "@/lib/useScrollToId";
 
 type Tab = "all" | "lexicon" | "exicon";
 
@@ -61,6 +62,7 @@ export function GlossaryList() {
   const letter = pickedLetter && groups[pickedLetter] ? pickedLetter : letters[0];
 
   // /glossary#merkin (from search results) opens that term's letter.
+  const scrollToId = useScrollToId();
   useEffect(() => {
     const openFromHash = () => {
       const id = decodeURIComponent(window.location.hash.slice(1));
@@ -69,12 +71,12 @@ export function GlossaryList() {
       setSearchQuery("");
       setActiveTab("all");
       setPickedLetter(firstLetter(entry.term));
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+      scrollToId(id);
     };
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     return () => window.removeEventListener("hashchange", openFromHash);
-  }, []);
+  }, [scrollToId]);
 
   const terms = (list: GlossaryEntry[]) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">

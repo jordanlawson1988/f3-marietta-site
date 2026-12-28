@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AOCard } from "@/components/ui/AOCard";
 import { groupWorkoutsByAo, type AoGroup } from "@/lib/workouts/scheduleDisplay";
+import { useScrollToId } from "@/lib/useScrollToId";
 import type { WorkoutWithRegion } from "@/types/workout";
 
 type Props = { workouts: WorkoutWithRegion[] };
@@ -42,17 +43,18 @@ export function WorkoutsFilter({ workouts }: Props) {
   }, [workouts]);
 
   // A link straight to a nearby card (from search) opens the nearby list.
+  const scrollToId = useScrollToId();
   useEffect(() => {
     const openForHash = () => {
       const id = decodeURIComponent(window.location.hash.slice(1));
       if (!id || !nearby.some((g) => g.id === id)) return;
       setNearbyOpen(true);
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+      scrollToId(id);
     };
     openForHash();
     window.addEventListener("hashchange", openForHash);
     return () => window.removeEventListener("hashchange", openForHash);
-  }, [nearby]);
+  }, [nearby, scrollToId]);
 
   const needle = search.trim().toLowerCase();
   const matches = (g: Group) =>
