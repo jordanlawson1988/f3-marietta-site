@@ -84,7 +84,6 @@ export default async function StatsAoPage({
   ]);
 
   const linkSuffix = rangeParam(range, compare);
-  const aoHref = (s: string) => `/stats/ao/${s}${linkSuffix}`;
   const paxHref = (paxKey: string) => {
     const label = stats.topPax.find((p) => p.key === paxKey)?.label ?? paxKey;
     const sep = linkSuffix ? "&" : "?";

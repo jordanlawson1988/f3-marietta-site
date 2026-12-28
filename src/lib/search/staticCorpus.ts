@@ -21,8 +21,7 @@ const KB_DIR = path.join(DATA_DIR, 'content');
 
 /**
  * The region knowledge docs, each split into one document per "## " section.
- * data/faq.md is not one of them: it was an older six-question copy of the
- * FAQ in data/content/faq, and indexing both listed the same answer twice.
+ * The FAQ is not one of them: it lives in data/content/faq, one file an entry.
  */
 const KNOWLEDGE_DOCS = [
   { id: 'about', file: 'f3-about.md', url: '/about' },

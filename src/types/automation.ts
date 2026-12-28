@@ -37,16 +37,6 @@ export interface Newsletter {
   posted_by: string | null;
 }
 
-export interface AgentRun {
-  id: string;
-  run_type: 'generate_drafts' | 'generate_newsletter' | 'publish_instagram' | 'publish_newsletter';
-  status: 'success' | 'failure' | 'partial';
-  details: Record<string, unknown> | null;
-  error_message: string | null;
-  started_at: string;
-  completed_at: string | null;
-}
-
 export interface DraftWithEvent extends InstagramDraft {
   f3_event: Pick<F3Event, 'ao_display_name' | 'event_date' | 'q_name' | 'pax_count' | 'content_text'>;
 }
