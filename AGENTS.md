@@ -10,7 +10,7 @@
 - **Next.js 16** (App Router, Turbopack), **React 19**, **TypeScript**, **Tailwind CSS 4**
 - **Database:** Neon (serverless Postgres, free tier) via `@neondatabase/serverless`
 - **Auth:** Better Auth (open source, sessions stored in Neon) with email/password
-- **AI:** OpenAI `gpt-4o-mini` for the public assistant; Anthropic Claude `claude-sonnet-4-20250514` for automation (Instagram captions, newsletters)
+- **AI:** Anthropic Claude for the public assistant, site search, the Beatdown Builder, Instagram captions and newsletters. Model IDs are declared once in `src/lib/constants/aiModels.ts`
 - **Slack:** `@slack/web-api` for backblast ingestion and user sync
 - **Email:** Resend (contact form, newsletters)
 - **Hosting:** Vercel with Vercel Blob for image storage
@@ -59,13 +59,10 @@ When reviewing code in this project:
 - Slack webhook must return 200 quickly to avoid retries (process inline, not async)
 
 ### Known Tech Debt to Flag
-- `@supabase/supabase-js` still in devDependencies (unused, leftover from migration)
-- CI workflow still references `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets
-- README.md references Supabase setup (outdated — project uses Neon now)
 - The legacy `f3-automation/` standalone project was removed; its functionality lives in the admin dashboard
 
 ### Performance-Sensitive Areas
-- AI assistant route (`/api/assistant`) — rate limited (10 req/min), OpenAI API call + glossary search
+- AI assistant route (`/api/assistant`) — rate limited (10 req/min), Claude API call + glossary search
 - Slack events route (`/api/slack/events`) — must respond < 3 seconds to avoid Slack retries
 - Backblasts page — server-rendered, paginated, queries Neon directly
 
@@ -94,7 +91,7 @@ When reviewing code in this project:
 - Responsive behavior (mobile + desktop viewports)
 
 ### What NOT to Test
-- Third-party API integrations directly (OpenAI, Slack, Anthropic)
+- Third-party API integrations directly (Slack, Anthropic)
 - Cron job execution (tested via manual API calls)
 - Database migration correctness (verified at migration time)
 - Static content accuracy (managed via markdown files)
@@ -109,7 +106,7 @@ When reviewing code in this project:
 ## Architecture / Planning Agent
 
 ### Business Constraints That Shape Technical Decisions
-- **F3 is a free, volunteer-run organization.** No budget for paid services beyond free tiers. Neon free tier, Vercel Hobby, OpenAI API costs kept minimal.
+- **F3 is a free, volunteer-run organization.** No budget for paid services beyond free tiers. Neon free tier, Vercel Hobby, Anthropic API spend capped at $5 a month.
 - **Jordan Lawson is the sole developer and an active F3 Marietta leader.** Admin tools are used by Jordan primarily. Public site is for the F3 Marietta community.
 - **Content is community-driven.** Backblasts come from Slack automatically. Glossary terms come from F3 Nation's Lexicon/Exicon. Knowledge base is markdown files curated by Jordan.
 - **The site represents a real community.** Accuracy of workout schedules, AO locations, and event data is critical — PAX rely on this information to show up.
