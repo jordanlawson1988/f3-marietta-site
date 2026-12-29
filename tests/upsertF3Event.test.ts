@@ -38,3 +38,79 @@ test('PAX count falls back to the COUNT line in the message blocks', async () =>
   } }), 'Kenmo');
   assert.equal(n.pax_count, 9);
 });
+
+// --- photos: every write goes through here, so this is where they reach Blob ---
+
+const LOW = 'https://storage.googleapis.com/f3-public-images/event_instance_images/77_low_res.png';
+const FULL = 'https://storage.googleapis.com/f3-public-images/event_instance_images/77.jpg';
+const withPhoto = {
+  slack_channel_id: 'C1', slack_message_ts: '100', event_kind: 'backblast' as const,
+  content_html: `<img src="${LOW}" />`,
+  content_json: {
+    blocks: [
+      { type: 'image', image_url: LOW },
+      { type: 'actions', elements: [{ action_id: 'edit-backblast', value: JSON.stringify({ file_ids: ['F1'], boyband_file: [FULL], boyband_file_low_rez: [LOW] }) }] },
+    ],
+  },
+  raw_envelope_json: { event: { blocks: [{ type: 'image', image_url: LOW }] } },
+  attendees: [], qs: [], blocks: [],
+};
+
+/** Answers the lookup of the saved message with `saved`, and records the write. */
+function photoSql(saved: unknown) {
+  const writes: unknown[][] = [];
+  let reads = 0;
+  const sql = ((s: TemplateStringsArray, ...v: unknown[]) => {
+    if (s.join('').trimStart().startsWith('SELECT')) {
+      reads++;
+      return Promise.resolve(saved ? [{ content_json: saved }] : []);
+    }
+    writes.push(v);
+    return Promise.resolve([{ id: 'row-1' }]);
+  }) as unknown as Parameters<typeof upsertF3Event>[0];
+  return { sql, writes, reads: () => reads };
+}
+
+const photoDeps = (puts: string[]) => ({
+  fetchFn: (async () => new Response(new Uint8Array([0xff, 0xd8, 0xff]))) as unknown as typeof fetch,
+  putFn: async (path: string) => {
+    puts.push(path);
+    return { url: `https://s.public.blob.vercel-storage.com/${path}` };
+  },
+});
+
+test('a new Slackblast photo is saved with its Blob links, and the raw Slack payload stays as sent', async () => {
+  const { sql, writes } = photoSql(null);
+  const puts: string[] = [];
+  await upsertF3Event(sql, withPhoto, 'Kenmo', undefined, photoDeps(puts));
+  assert.deepEqual(puts.sort(), ['backblasts/F1.jpg', 'backblasts/F1_low_res.jpg']);
+  const saved = writes[0].filter((v): v is string => typeof v === 'string');
+  const html = saved.find((v) => v.startsWith('<img'));
+  assert.equal(html, '<img src="https://s.public.blob.vercel-storage.com/backblasts/F1_low_res.jpg" />');
+  assert.ok(saved.some((v) => v.includes('"original_url":"https://s.public.blob.vercel-storage.com/backblasts/F1.jpg"')));
+  assert.ok(saved.includes(JSON.stringify(withPhoto.raw_envelope_json)));
+});
+
+test('re-reading a saved message keeps its Blob links without copying again', async () => {
+  const first = photoSql(null);
+  await upsertF3Event(first.sql, withPhoto, 'Kenmo', undefined, photoDeps([]));
+  const savedJson = first.writes[0].find((v) => typeof v === 'string' && v.includes('original_url')) as string;
+
+  const puts: string[] = [];
+  const second = photoSql(JSON.parse(savedJson));
+  await upsertF3Event(second.sql, withPhoto, 'Kenmo', undefined, photoDeps(puts));
+  assert.deepEqual(puts, []);
+  assert.ok(second.writes[0].includes(savedJson));
+});
+
+test('a message without a photo costs no extra query', async () => {
+  const { sql, reads } = photoSql(null);
+  await upsertF3Event(sql, { ...withPhoto, content_json: { blocks: [] } }, 'Kenmo');
+  assert.equal(reads(), 0);
+});
+
+test('the Slack webhook answers before it does any work, so copying a photo cannot run past the 3-second limit', () => {
+  const route = readFileSync('src/app/api/slack/events/route.ts', 'utf8');
+  assert.match(route, /after\(async \(\) => \{\s*try \{\s*await handleSlackEvent\(/);
+  assert.equal(route.match(/await handleSlackEvent\(/g)?.length, 1);
+});

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { SEARCH_BACKBLASTS_TAG } from '@/lib/search/liveCorpus';
 import { getSql } from '@/lib/db';
@@ -8,6 +8,9 @@ import { triageSlackEvent } from '@/lib/slack/triageSlackEvent';
 import { upsertF3Event } from '@/lib/slack/upsertF3Event';
 import { extractSlackImageFiles, rehostSlackImageFiles, appendImageBlocks } from '@/lib/slack/slackImages';
 import type { NormalizedEvent } from '@/types/f3Event';
+
+// Covers the work done after the response, mainly copying a photo to Blob.
+export const maxDuration = 60;
 
 // Slack event types
 interface SlackEvent {
@@ -73,9 +76,16 @@ export async function POST(request: NextRequest) {
 
         // Handle event callbacks
         if (payload.type === 'event_callback' && payload.event) {
-            // Process asynchronously but respond quickly to Slack
-            // Note: Vercel functions have time limits, so we process inline
-            await handleSlackEvent(payload.event, rawBody);
+            // Slack retries anything not answered within 3 seconds, and copying
+            // a photo can take longer, so answer first and work afterwards.
+            const event = payload.event;
+            after(async () => {
+                try {
+                    await handleSlackEvent(event, rawBody);
+                } catch (error) {
+                    console.error('Error processing Slack event:', error);
+                }
+            });
         }
 
         // Always respond 200 quickly to acknowledge receipt
