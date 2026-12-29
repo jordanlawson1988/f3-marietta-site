@@ -1,5 +1,7 @@
 import type { getSql } from '@/lib/db';
 import type { NormalizedEvent } from '@/types/f3Event';
+import type { RehostDeps } from '@/lib/slack/slackImages';
+import { storeSlackblastPhotos } from '@/lib/slack/storeSlackblastPhotos';
 
 /**
  * The one write path into f3_events, shared by the live Slack event handler
@@ -7,14 +9,27 @@ import type { NormalizedEvent } from '@/types/f3Event';
  *
  * Parsed details fall back to the stored value: a message re-read or edited
  * without its Slackblast metadata must not blank what was recorded earlier.
- * Content is the message itself, so it is always replaced.
+ * Content is the message itself, so it is always replaced, except that
+ * Slackblast photo links are swapped for our own Blob copies on the way in.
  */
 export async function upsertF3Event(
   sql: ReturnType<typeof getSql>,
-  event: NormalizedEvent,
+  incoming: NormalizedEvent,
   aoDisplayName: string,
-  editTs?: string
+  editTs?: string,
+  photoDeps?: RehostDeps
 ): Promise<string | null> {
+  const event = await storeSlackblastPhotos(
+    incoming,
+    async () => {
+      const saved = await sql`
+        SELECT content_json FROM f3_events
+        WHERE slack_channel_id = ${incoming.slack_channel_id} AND slack_message_ts = ${incoming.slack_message_ts}
+      `;
+      return saved[0]?.content_json;
+    },
+    photoDeps
+  );
   const rows = await sql`
     INSERT INTO f3_events (slack_channel_id, slack_message_ts, slack_permalink, ao_display_name, event_kind, title, event_date, event_time, location_text, q_slack_user_id, q_name, pax_count, content_text, content_html, content_json, raw_envelope_json, last_slack_edit_ts, is_deleted)
     VALUES (${event.slack_channel_id}, ${event.slack_message_ts}, ${event.slack_permalink || null}, ${aoDisplayName}, ${event.event_kind}, ${event.title || null}, ${event.event_date || null}, ${event.event_time || null}, ${event.location_text || null}, ${event.q_slack_user_id || null}, ${event.q_name || null}, ${event.pax_count || null}, ${event.content_text || null}, ${event.content_html || null}, ${JSON.stringify(event.content_json)}, ${JSON.stringify(event.raw_envelope_json)}, ${editTs || null}, ${false})
